@@ -28,7 +28,8 @@ namespace HendecamMod.Networking.Packets
         RequestRetreatCashOut = 20,
         RequestHoldEmAction = 21,
         RequestPlayUnoCard = 22,
-        RequestCallUno = 23
+        RequestCallUno = 23,
+        RequestToggleUnoFunMode = 24
     }
 
     public class SeatInfo
@@ -73,8 +74,8 @@ namespace HendecamMod.Networking.Packets
                 return CardGameLang.Get(mode == CardGameMode.TexasHoldEm ? "Titles.Folded" : "Titles.Lost");
             if (IsAllIn && mode == CardGameMode.TexasHoldEm && FinishRank == 0)
                 return CardGameLang.Get("Titles.AllIn");
-            if (mode == CardGameMode.Uno && CalledUno && Hand.Count == 1 && FinishRank == 0)
-                return CardGameLang.Get("Titles.UnoCalled");
+/*            if (mode == CardGameMode.Uno && CalledUno && Hand.Count == 1 && FinishRank == 0)
+                return CardGameLang.Get("Titles.UnoCalled");*/
             if (Type == SeatType.House && FinishRank == 0)
                 return CardGameLang.Get("Titles.House");
 
@@ -84,6 +85,18 @@ namespace HendecamMod.Networking.Packets
                 {
                     1 => CardGameLang.Get("Titles.Winner"),
                     4 => CardGameLang.Get("Titles.Lost"),
+                    _ => ""
+                };
+            }
+
+            if (mode == CardGameMode.Uno)
+            {
+                return FinishRank switch
+                {
+                    1 => CardGameLang.Get("Titles.FirstPlace"),
+                    2 => CardGameLang.Get("Titles.SecondPlace"),
+                    3 => CardGameLang.Get("Titles.ThirdPlace"),
+                    4 => CardGameLang.Get("Titles.FourthPlace"),
                     _ => ""
                 };
             }

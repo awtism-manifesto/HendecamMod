@@ -34,6 +34,75 @@ namespace HendecamMod.Common.Systems.CardGame
             Vector2 drawPos = center ? new Vector2(pos.X - (size.X * scale * 0.5f), pos.Y) : pos;
             ChatManager.DrawColorCodedStringWithShadow(sb, font, text, drawPos, color, 0f, Vector2.Zero, new Vector2(scale));
         }
+
+        public static void DrawWrapped(SpriteBatch sb, string text, Rectangle bounds, float maxScale, Color color, int maxLines = 2)
+        {
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+            float maxWidth = Math.Max(20f, bounds.Width);
+            Vector2 singleSize = ChatManager.GetStringSize(font, text, Vector2.One);
+
+            if (singleSize.X * maxScale <= maxWidth)
+            {
+                float y = bounds.Y + (bounds.Height - singleSize.Y * maxScale) * 0.5f + 2f;
+                ChatManager.DrawColorCodedStringWithShadow(sb, font, text, new Vector2(bounds.X, y), color, 0f, Vector2.Zero, new Vector2(maxScale));
+                return;
+            }
+
+            string[] words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            List<string> lines = new List<string>(maxLines);
+            string current = "";
+
+            for (int i = 0; i < words.Length; i++)
+            {
+                string candidate = string.IsNullOrEmpty(current) ? words[i] : $"{current} {words[i]}";
+                if (lines.Count < maxLines - 1 && ChatManager.GetStringSize(font, candidate, Vector2.One).X * maxScale > maxWidth && !string.IsNullOrEmpty(current))
+                {
+                    lines.Add(current);
+                    current = words[i];
+                }
+                else
+                {
+                    current = candidate;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(current))
+                lines.Add(current);
+
+            float scale = maxScale;
+            float widest = 0f;
+            for (int i = 0; i < lines.Count; i++)
+                widest = Math.Max(widest, ChatManager.GetStringSize(font, lines[i], Vector2.One).X);
+
+            if (widest * scale > maxWidth)
+                scale = maxWidth / widest;
+
+            float lineHeight = font.LineSpacing * scale * 0.88f;
+            float totalHeight = lines.Count * lineHeight;
+            if (totalHeight > bounds.Height)
+            {
+                scale *= bounds.Height / totalHeight;
+                lineHeight = font.LineSpacing * scale * 0.88f;
+                totalHeight = lines.Count * lineHeight;
+            }
+
+            float startY = bounds.Y + (bounds.Height - totalHeight) * 0.5f + 2f;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                ChatManager.DrawColorCodedStringWithShadow(
+                    sb,
+                    font,
+                    lines[i],
+                    new Vector2(bounds.X, startY + i * lineHeight),
+                    color,
+                    0f,
+                    Vector2.Zero,
+                    new Vector2(scale));
+            }
+        }
     }
 
     public class ResponsiveButton : UIPanel
@@ -46,6 +115,7 @@ namespace HendecamMod.Common.Systems.CardGame
         private int _flashTimer;
         private int _shakeTimer;
 
+        public bool IsDisabled;
         public bool GlowWhenAlert;
         public Color BaseColor = new Color(45, 75, 115, 240);
         public Color BaseBorderColor = new Color(20, 30, 45);
@@ -74,6 +144,13 @@ namespace HendecamMod.Common.Systems.CardGame
             Height.Set(height, 0f);
         }
 
+        public void SetX(float left)
+        {
+            _anchorLeft = left;
+            if (_shakeTimer <= 0)
+                Left.Set(left, 0f);
+        }
+
         public void SetText(string text) => _text = text ?? "";
 
         public void TriggerShake()
@@ -85,6 +162,9 @@ namespace HendecamMod.Common.Systems.CardGame
         public override void LeftMouseDown(UIMouseEvent evt)
         {
             base.LeftMouseDown(evt);
+            if (IsDisabled)
+                return;
+
             _flashTimer = 8;
             SoundEngine.PlaySound(SoundID.MenuTick);
             _onPress?.Invoke();
@@ -93,6 +173,9 @@ namespace HendecamMod.Common.Systems.CardGame
         public override void RightMouseDown(UIMouseEvent evt)
         {
             base.RightMouseDown(evt);
+            if (IsDisabled)
+                return;
+
             if (_onRightPress != null)
             {
                 _flashTimer = 8;
@@ -124,7 +207,12 @@ namespace HendecamMod.Common.Systems.CardGame
                 Recalculate();
             }
 
-            if (_flashTimer > 0)
+            if (IsDisabled)
+            {
+                BackgroundColor = BaseColor * 0.55f;
+                BorderColor = BaseBorderColor * 0.65f;
+            }
+            else if (_flashTimer > 0)
             {
                 _flashTimer--;
                 BackgroundColor = PressColor;
@@ -159,6 +247,7 @@ namespace HendecamMod.Common.Systems.CardGame
             float lineStep = 18f;
             float totalH = lines.Length * lineStep;
             float startY = dim.Y + (dim.Height - totalH) * 0.5f + 2f;
+            Color drawColor = IsDisabled ? TextColor * 0.45f : TextColor;
 
             for (int i = 0; i < lines.Length; i++)
             {
@@ -168,7 +257,7 @@ namespace HendecamMod.Common.Systems.CardGame
                     new Vector2(dim.X + dim.Width * 0.5f, startY + i * lineStep),
                     dim.Width - 12f,
                     _maxScale,
-                    TextColor,
+                    drawColor,
                     center: true);
             }
         }
@@ -213,11 +302,12 @@ namespace HendecamMod.Common.Systems.CardGame
             if (ContainsPoint(Main.MouseScreen))
                 Main.LocalPlayer.mouseInterface = true;
 
-            _animTick += 0.05f;
+            _animTick += 0.06f;
             var mgr = CardGameManager.Instance;
             ModeTheme theme = ModeTheme.ForMode(mgr.CurrentMode);
             SeatInfo seat = mgr.Seats[_seatIndex];
             int rank = seat.HasForfeited ? 4 : seat.FinishRank;
+            bool isActiveTurn = mgr.GameInProgress && mgr.CurrentTurnSeat == _seatIndex && rank == 0;
 
             if (rank != _lastFinishRank)
             {
@@ -266,7 +356,21 @@ namespace HendecamMod.Common.Systems.CardGame
                 _lastFinishRank = rank;
             }
 
-            if ((rank == 1 || rank == 2) && Main.rand.NextBool(rank == 1 ? 5 : 9))
+            if (isActiveTurn && Main.rand.NextBool(8))
+            {
+                _particles.Add(new SeatParticle
+                {
+                    Pos = new Vector2(Main.rand.NextFloat(10f, Width.Pixels - 10f), Main.rand.NextFloat(8f, Height.Pixels - 10f)),
+                    Vel = new Vector2(Main.rand.NextFloat(-0.25f, 0.25f), Main.rand.NextFloat(-0.85f, -0.35f)),
+                    Color = new Color(255, 235, 110),
+                    Scale = Main.rand.NextFloat(0.24f, 0.44f),
+                    Rotation = Main.rand.NextFloat(MathHelper.TwoPi),
+                    Life = 0,
+                    MaxLife = Main.rand.Next(20, 34),
+                    IsBadSmoke = false
+                });
+            }
+            else if ((rank == 1 || rank == 2) && Main.rand.NextBool(rank == 1 ? 5 : 9))
             {
                 Color c = rank == 1 ? new Color(255, 225, 75) : new Color(135, 235, 255);
                 _particles.Add(new SeatParticle
@@ -310,7 +414,7 @@ namespace HendecamMod.Common.Systems.CardGame
                     _particles[i] = p;
             }
 
-            float pulse = 0.5f + 0.5f * MathF.Sin((float)Main.timeForVisualEffects * 0.08f);
+            float pulse = 0.5f + 0.5f * MathF.Sin((float)Main.timeForVisualEffects * 0.11f);
             if (rank == 1)
             {
                 BackgroundColor = Color.Lerp(new Color(125, 95, 18, 245), new Color(165, 128, 28, 250), pulse);
@@ -331,15 +435,54 @@ namespace HendecamMod.Common.Systems.CardGame
                 BackgroundColor = new Color(68, 22, 26, 240);
                 BorderColor = IsMouseHovering ? Color.Yellow : new Color(185, 45, 50);
             }
-            else if (mgr.GameInProgress && mgr.CurrentTurnSeat == _seatIndex)
+            else if (isActiveTurn)
             {
-                BackgroundColor = new Color(45, 115, 65, 245);
-                BorderColor = Color.Gold;
+                bool isLocalSeat = _seatIndex == mgr.GetLocalControlledSeat();
+                Color c1 = isLocalSeat ? new Color(36, 132, 68, 252) : new Color(46, 116, 86, 248);
+                Color c2 = isLocalSeat ? new Color(58, 178, 96, 255) : new Color(70, 152, 114, 255);
+                BackgroundColor = Color.Lerp(c1, c2, pulse);
+                BorderColor = Color.Lerp(Color.Gold, Color.White, pulse * 0.7f);
+            }
+            else if (mgr.GameInProgress)
+            {
+                BackgroundColor = new Color((int)(theme.SeatBg.R * 0.62f), (int)(theme.SeatBg.G * 0.62f), (int)(theme.SeatBg.B * 0.62f), 205);
+                BorderColor = new Color(18, 22, 30, 210);
             }
             else
             {
                 BackgroundColor = IsMouseHovering ? theme.SeatHoverBg : theme.SeatBg;
                 BorderColor = IsMouseHovering ? Color.Yellow : new Color(20, 30, 45);
+            }
+        }
+
+        private static void DrawTurnGlowFrame(SpriteBatch spriteBatch, CalculatedStyle dim, float pulse)
+        {
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Color gold = Color.Lerp(new Color(255, 200, 40), new Color(255, 248, 165), pulse);
+            Color outerGlow = gold * (0.28f + 0.22f * pulse);
+
+            int x = (int)dim.X;
+            int y = (int)dim.Y;
+            int w = (int)dim.Width;
+            int h = (int)dim.Height;
+
+            spriteBatch.Draw(pixel, new Rectangle(x - 4, y - 4, w + 8, 4), outerGlow);
+            spriteBatch.Draw(pixel, new Rectangle(x - 4, y + h, w + 8, 4), outerGlow);
+            spriteBatch.Draw(pixel, new Rectangle(x - 4, y, 4, h), outerGlow);
+            spriteBatch.Draw(pixel, new Rectangle(x + w, y, 4, h), outerGlow);
+
+            spriteBatch.Draw(pixel, new Rectangle(x, y, w, 5), gold);
+            spriteBatch.Draw(pixel, new Rectangle(x, y + h - 3, w, 3), gold);
+            spriteBatch.Draw(pixel, new Rectangle(x, y, 3, h), gold);
+            spriteBatch.Draw(pixel, new Rectangle(x + w - 3, y, 3, h), gold);
+
+            int bob = (int)MathF.Round(MathF.Sin((float)Main.timeForVisualEffects * 0.16f) * 3f);
+            int arrowCy = y + 20;
+            for (int row = -5; row <= 5; row++)
+            {
+                int span = 6 - Math.Abs(row);
+                spriteBatch.Draw(pixel, new Rectangle(x + 9 + bob, arrowCy + row, span, 1), gold);
+                spriteBatch.Draw(pixel, new Rectangle(x + w - 9 - bob - span, arrowCy + row, span, 1), gold);
             }
         }
 
@@ -351,7 +494,15 @@ namespace HendecamMod.Common.Systems.CardGame
             var mgr = CardGameManager.Instance;
             SeatInfo s = mgr.Seats[_seatIndex];
             int rank = s.HasForfeited ? 4 : s.FinishRank;
+            bool isActiveTurn = mgr.GameInProgress && mgr.CurrentTurnSeat == _seatIndex && rank == 0;
+            bool isDimmed = mgr.GameInProgress && !isActiveTurn && rank == 0;
             bool canHostConfigure = mgr.IsLocalPlayerHost() && !mgr.GameInProgress;
+
+            if (isActiveTurn)
+            {
+                float pulse = 0.5f + 0.5f * MathF.Sin((float)Main.timeForVisualEffects * 0.11f);
+                DrawTurnGlowFrame(spriteBatch, dim, pulse);
+            }
 
             Texture2D tearTex = TextureAssets.Extra[ExtrasID.SharpTears].Value;
             Vector2 tearOrigin = tearTex.Size() * 0.5f;
@@ -391,8 +542,7 @@ namespace HendecamMod.Common.Systems.CardGame
                 spriteBatch.Draw(iconTex, badgePos, null, Color.White, MathF.Sin(_animTick) * 0.1f, iconTex.Size() * 0.5f, 0.88f, SpriteEffects.None, 0f);
             }
 
-            string turnMarker = (mgr.GameInProgress && mgr.CurrentTurnSeat == _seatIndex) ? ">> " : "";
-            string nameLine = $"{turnMarker}{s.GetDisplayName(_seatIndex)}";
+            string nameLine = s.GetDisplayName(_seatIndex);
 
             string midLine = "";
             if (s.Type != SeatType.Closed || s.HasForfeited)
@@ -433,30 +583,32 @@ namespace HendecamMod.Common.Systems.CardGame
             };
 
             float centerX = dim.X + dim.Width * 0.5f;
-            float maxTextW = dim.Width - 18f;
+            float maxTextW = dim.Width - (isActiveTurn ? 46f : 18f);
+            Color nameColor = isActiveTurn ? new Color(255, 250, 175) : (isDimmed ? Color.White * 0.65f : Color.White);
+            Color midColor = s.CalledUno ? Color.Gold : (isDimmed ? Color.LightGray * 0.65f : Color.LightGray);
 
-            UIFittedText.Draw(spriteBatch, nameLine, new Vector2(centerX, dim.Y + 8f), maxTextW, 0.82f, Color.White, center: true);
+            UIFittedText.Draw(spriteBatch, nameLine, new Vector2(centerX, dim.Y + 10f), maxTextW, isActiveTurn ? 0.92f : 0.85f, nameColor, center: true);
             if (!string.IsNullOrEmpty(midLine))
-                UIFittedText.Draw(spriteBatch, midLine, new Vector2(centerX, dim.Y + 32f), maxTextW, 0.75f, s.CalledUno ? Color.Gold : Color.LightGray, center: true);
+                UIFittedText.Draw(spriteBatch, midLine, new Vector2(centerX, dim.Y + 34f), dim.Width - 18f, 0.78f, midColor, center: true);
 
             if (mgr.CurrentMode == CardGameMode.Uno && s.Type != SeatType.Closed && s.Hand.Count > 0)
             {
-                DrawMiniUnoHandFan(spriteBatch, dim, s.Hand.Count);
+                DrawMiniUnoHandFan(spriteBatch, dim, s.Hand.Count, isDimmed ? 0.68f : 1f);
                 if (!string.IsNullOrEmpty(rawBadge))
-                    UIFittedText.Draw(spriteBatch, rawBadge, new Vector2(centerX, dim.Y + 98f), maxTextW, 0.78f, badgeColor, center: true);
+                    UIFittedText.Draw(spriteBatch, rawBadge, new Vector2(centerX, dim.Y + 96f), dim.Width - 18f, 0.8f, badgeColor, center: true);
             }
             else if (!string.IsNullOrEmpty(rawBadge))
             {
-                UIFittedText.Draw(spriteBatch, rawBadge, new Vector2(centerX, dim.Y + 60f), maxTextW, 1f, badgeColor, center: true);
+                UIFittedText.Draw(spriteBatch, rawBadge, new Vector2(centerX, dim.Y + 64f), dim.Width - 18f, 1.02f, badgeColor, center: true);
             }
         }
 
-        private static void DrawMiniUnoHandFan(SpriteBatch spriteBatch, CalculatedStyle dim, int cardCount)
+        private static void DrawMiniUnoHandFan(SpriteBatch spriteBatch, CalculatedStyle dim, int cardCount, float brightness)
         {
             int visibleIcons = Math.Min(cardCount, 12);
-            float iconW = 30f;
+            float iconW = 28f;
             float iconH = 38f;
-            float step = visibleIcons <= 1 ? 0f : Math.Min(16f, (dim.Width - 40f - iconW) / (visibleIcons - 1));
+            float step = visibleIcons <= 1 ? 0f : Math.Min(16f, (dim.Width - 36f - iconW) / (visibleIcons - 1));
             float totalW = iconW + (visibleIcons - 1) * step;
             float startX = dim.X + (dim.Width - totalW) * 0.5f;
             float topY = dim.Y + 58f;
@@ -466,17 +618,18 @@ namespace HendecamMod.Common.Systems.CardGame
                 ? ModContent.Request<Texture2D>(UICardElement.UnoBackPath).Value
                 : TextureAssets.MagicPixel.Value;
 
+            Color tint = Color.White * brightness;
             for (int i = 0; i < visibleIcons; i++)
             {
                 Rectangle r = new Rectangle((int)(startX + i * step), (int)topY, (int)iconW, (int)iconH);
                 if (hasUnoBack)
                 {
-                    spriteBatch.Draw(tex, r, Color.White);
+                    spriteBatch.Draw(tex, r, tint);
                 }
                 else
                 {
-                    spriteBatch.Draw(tex, new Rectangle(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2), Color.Gold);
-                    spriteBatch.Draw(tex, r, new Color(30, 30, 35));
+                    spriteBatch.Draw(tex, new Rectangle(r.X - 1, r.Y - 1, r.Width + 2, r.Height + 2), Color.Gold * brightness);
+                    spriteBatch.Draw(tex, r, new Color(30, 30, 35) * brightness);
                 }
             }
         }
@@ -485,10 +638,11 @@ namespace HendecamMod.Common.Systems.CardGame
     public class UIStatusBox : UIPanel
     {
         public string Text = "";
+        public Color AccentColor = Color.Gold;
 
         public UIStatusBox()
         {
-            BackgroundColor = new Color(14, 32, 23, 230);
+            BackgroundColor = new Color(14, 32, 23, 235);
             SetPadding(0f);
         }
 
@@ -496,7 +650,22 @@ namespace HendecamMod.Common.Systems.CardGame
         {
             base.DrawSelf(spriteBatch);
             CalculatedStyle dim = GetDimensions();
-            UIFittedText.Draw(spriteBatch, Text, new Vector2(dim.X + 10f, dim.Y + 6f), dim.Width - 20f, 0.82f, Color.Gold, center: false);
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            spriteBatch.Draw(pixel, new Rectangle((int)dim.X + 2, (int)dim.Y + 3, 5, (int)dim.Height - 6), AccentColor);
+
+            string cleanText = Text ?? "";
+            int turnIdx = cleanText.IndexOf(" | TURN:", StringComparison.Ordinal);
+            if (turnIdx >= 0)
+                cleanText = cleanText.Substring(0, turnIdx);
+
+            Rectangle textBounds = new Rectangle(
+                (int)dim.X + 18,
+                (int)dim.Y + 6,
+                (int)dim.Width - 32,
+                (int)dim.Height - 12);
+
+            UIFittedText.DrawWrapped(spriteBatch, cleanText, textBounds, 1.14f, Color.Gold, maxLines: 2);
         }
     }
 
@@ -510,8 +679,8 @@ namespace HendecamMod.Common.Systems.CardGame
         private Vector2 _currentDrawOffset;
         private float _currentLift;
         private float _currentRotation;
-        private float _currentScale = 1f;
-        private readonly float _baseScale;
+        private float _currentScale;
+        private float _baseScale;
 
         public const string SheetPath = "HendecamMod/Assets/Textures/Misc/CardDeck";
         public const string BackPath = "HendecamMod/Assets/Textures/Misc/CardBack";
@@ -523,11 +692,18 @@ namespace HendecamMod.Common.Systems.CardGame
             Card = card;
             Interactive = interactive;
             _baseScale = scale;
-            _currentScale = spawnOffset.HasValue ? scale * 0.75f : scale;
+            _currentScale = spawnOffset.HasValue ? scale * 0.78f : scale;
             _onCardPressed = onCardPressed;
             _currentDrawOffset = spawnOffset ?? Vector2.Zero;
             _currentRotation = spawnRotation;
 
+            Width.Set(56f * scale, 0f);
+            Height.Set(80f * scale, 0f);
+        }
+
+        public void SetScale(float scale)
+        {
+            _baseScale = scale;
             Width.Set(56f * scale, 0f);
             Height.Set(80f * scale, 0f);
         }
@@ -558,7 +734,7 @@ namespace HendecamMod.Common.Systems.CardGame
             _currentRotation = MathHelper.Lerp(_currentRotation, 0f, 0.22f);
             _currentScale = MathHelper.Lerp(_currentScale, _baseScale, 0.22f);
 
-            float targetLift = IsSelected ? -16f : (IsMouseHovering && Interactive ? -7f : 0f);
+            float targetLift = IsSelected ? -16f : (IsMouseHovering && Interactive ? -8f : 0f);
             _currentLift = MathHelper.Lerp(_currentLift, targetLift, 0.28f);
 
             if (IsMouseHovering)
@@ -576,8 +752,9 @@ namespace HendecamMod.Common.Systems.CardGame
             Rectangle rect = new Rectangle((int)(center.X - size.X * 0.5f), (int)(center.Y - size.Y * 0.5f), (int)size.X, (int)size.Y);
 
             Texture2D pixel = TextureAssets.MagicPixel.Value;
+            int pad = IsSelected ? 3 : 2;
             Color borderColor = IsSelected ? Color.Gold : (IsMouseHovering && Interactive ? Color.Yellow : new Color(20, 20, 30));
-            spriteBatch.Draw(pixel, new Rectangle(rect.X - 2, rect.Y - 2, rect.Width + 4, rect.Height + 4), borderColor);
+            spriteBatch.Draw(pixel, new Rectangle(rect.X - pad, rect.Y - pad, rect.Width + pad * 2, rect.Height + pad * 2), borderColor);
 
             bool isUno = CardGameManager.Instance.CurrentMode == CardGameMode.Uno;
             if (isUno)
@@ -654,13 +831,13 @@ namespace HendecamMod.Common.Systems.CardGame
             if (ModContent.HasAsset(activeBackPath))
             {
                 Texture2D backTex = ModContent.Request<Texture2D>(activeBackPath).Value;
-                Vector2 scale = new Vector2(48f / backTex.Width, 68f / backTex.Height);
+                Vector2 scale = new Vector2(56f / backTex.Width, 80f / backTex.Height);
                 spriteBatch.Draw(backTex, drawCenter, null, Color.White * 0.9f, _rotation, backTex.Size() * 0.5f, scale, SpriteEffects.None, 0f);
             }
             else
             {
                 Texture2D pixel = TextureAssets.MagicPixel.Value;
-                Rectangle r = new Rectangle((int)drawCenter.X - 24, (int)drawCenter.Y - 34, 48, 68);
+                Rectangle r = new Rectangle((int)drawCenter.X - 28, (int)drawCenter.Y - 40, 56, 80);
                 spriteBatch.Draw(pixel, r, new Color(140, 35, 45));
             }
         }
@@ -674,8 +851,8 @@ namespace HendecamMod.Common.Systems.CardGame
         public UIDisposedDeckElement(Action onClick)
         {
             _onClick = onClick;
-            Width.Set(165f, 0f);
-            Height.Set(175f, 0f);
+            Width.Set(180f, 0f);
+            Height.Set(198f, 0f);
             BackgroundColor = new Color(14, 32, 23, 225);
             BorderColor = new Color(25, 50, 38);
             SetPadding(0f);
@@ -695,7 +872,8 @@ namespace HendecamMod.Common.Systems.CardGame
                 Main.LocalPlayer.mouseInterface = true;
 
             _hoverLift = MathHelper.Lerp(_hoverLift, IsMouseHovering ? -5f : 0f, 0.25f);
-            BorderColor = IsMouseHovering ? Color.Gold : new Color(25, 50, 38);
+            ModeTheme theme = ModeTheme.ForMode(CardGameManager.Instance.CurrentMode);
+            BorderColor = IsMouseHovering ? Color.Gold : theme.AccentBorder * 0.55f;
         }
 
         protected override void DrawSelf(SpriteBatch spriteBatch)
@@ -705,11 +883,17 @@ namespace HendecamMod.Common.Systems.CardGame
             var mgr = CardGameManager.Instance;
             var disposed = mgr.DisposedPile;
 
+            float centerX = dim.X + dim.Width * 0.5f;
             string title = CardGameLang.Get("UI.DisposedDeckTitle");
-            UIFittedText.Draw(spriteBatch, title, new Vector2(dim.X + dim.Width * 0.5f, dim.Y + 8f), dim.Width - 16f, 0.82f, Color.White, center: true);
+            UIFittedText.Draw(spriteBatch, title, new Vector2(centerX, dim.Y + 8f), dim.Width - 16f, 0.88f, Color.White, center: true);
+
+            bool compact = dim.Height < 170f;
+            int cardW = compact ? 54 : 68;
+            int cardH = compact ? 76 : 96;
+            float cardTop = compact ? dim.Y + 32f : dim.Y + 38f;
 
             int stackLayers = disposed.Count == 0 ? 1 : Math.Min(4, 1 + disposed.Count / 6);
-            Vector2 baseCardPos = new Vector2(dim.X + (dim.Width - 56f) * 0.5f, dim.Y + 34f + _hoverLift);
+            Vector2 baseCardPos = new Vector2(centerX - cardW * 0.5f - (stackLayers - 1) * 1.5f, cardTop + _hoverLift);
             Texture2D pixel = TextureAssets.MagicPixel.Value;
 
             string activeBackPath = mgr.CurrentMode == CardGameMode.Uno
@@ -719,7 +903,7 @@ namespace HendecamMod.Common.Systems.CardGame
 
             for (int i = 0; i < stackLayers; i++)
             {
-                Rectangle cardRect = new Rectangle((int)baseCardPos.X + i * 3, (int)baseCardPos.Y - i * 2, 56, 80);
+                Rectangle cardRect = new Rectangle((int)baseCardPos.X + i * 3, (int)baseCardPos.Y - i * 2, cardW, cardH);
 
                 if (disposed.Count == 0)
                 {
@@ -739,8 +923,234 @@ namespace HendecamMod.Common.Systems.CardGame
 
             string countStr = CardGameLang.Get("UI.DisposedDeckCount", disposed.Count);
             string hintStr = CardGameLang.Get("UI.DisposedDeckClickHint");
-            UIFittedText.Draw(spriteBatch, countStr, new Vector2(dim.X + dim.Width * 0.5f, dim.Y + 124f), dim.Width - 16f, 0.8f, Color.Gold, center: true);
-            UIFittedText.Draw(spriteBatch, hintStr, new Vector2(dim.X + dim.Width * 0.5f, dim.Y + 146f), dim.Width - 16f, 0.72f, IsMouseHovering ? Color.Yellow : Color.LightGray, center: true);
+            float countY = dim.Y + dim.Height - 40f;
+            float hintY = dim.Y + dim.Height - 21f;
+
+            UIFittedText.Draw(spriteBatch, countStr, new Vector2(centerX, countY), dim.Width - 16f, 0.84f, Color.Gold, center: true);
+            UIFittedText.Draw(spriteBatch, hintStr, new Vector2(centerX, hintY), dim.Width - 16f, 0.76f, IsMouseHovering ? Color.Yellow : Color.LightGray, center: true);
+        }
+    }
+
+    public class UIUnoColorSwatchButton : UIElement
+    {
+        private readonly UnoColor _color;
+        private readonly Action _onPick;
+
+        public UIUnoColorSwatchButton(UnoColor color, Action onPick)
+        {
+            _color = color;
+            _onPick = onPick;
+        }
+
+        public override void LeftMouseDown(UIMouseEvent evt)
+        {
+            base.LeftMouseDown(evt);
+            SoundEngine.PlaySound(SoundID.MenuTick);
+            _onPick?.Invoke();
+        }
+
+        public override void Update(GameTime gameTime)
+        {
+            base.Update(gameTime);
+            if (ContainsPoint(Main.MouseScreen))
+            {
+                Main.LocalPlayer.mouseInterface = true;
+                Main.instance.MouseText(CardGameLang.Get($"UnoColors.{_color}"));
+            }
+        }
+
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            CalculatedStyle dim = GetDimensions();
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Color swatch = PlayingCard.GetUnoColorTint(_color);
+
+            Rectangle r = new Rectangle((int)dim.X, (int)dim.Y, (int)dim.Width, (int)dim.Height);
+            if (IsMouseHovering)
+                spriteBatch.Draw(pixel, new Rectangle(r.X - 2, r.Y - 2, r.Width + 4, r.Height + 4), Color.White);
+
+            spriteBatch.Draw(pixel, r, swatch);
+        }
+    }
+
+    public class UIUnoCenterHud : UIElement
+    {
+        private static Texture2D _generatedArrowTex;
+
+        public UIUnoCenterHud()
+        {
+            IgnoresMouseInteraction = true;
+        }
+
+        public static void UnloadTextures()
+        {
+            if (_generatedArrowTex != null)
+            {
+                Texture2D tex = _generatedArrowTex;
+                _generatedArrowTex = null;
+                Main.QueueMainThreadAction(() => tex.Dispose());
+            }
+        }
+
+        private static Texture2D GetArrowTexture()
+        {
+            if (_generatedArrowTex != null && !_generatedArrowTex.IsDisposed)
+                return _generatedArrowTex;
+
+            const int w = 44;
+            const int h = 30;
+            bool[,] mask = new bool[w, h];
+            float cy = (h - 1) * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float dy = MathF.Abs(y - cy);
+                for (int x = 0; x < w; x++)
+                {
+                    bool inShaft = x >= 4 && x <= 25 && dy <= 5.2f;
+                    bool inHead = x >= 23 && x <= 40 && dy <= (40 - x) * 0.78f;
+                    mask[x, y] = inShaft || inHead;
+                }
+            }
+
+            Color[] pixels = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int idx = y * w + x;
+                    if (mask[x, y])
+                    {
+                        bool topBevel = y < cy - 2f;
+                        pixels[idx] = topBevel ? Color.White : new Color(225, 225, 225, 255);
+                        continue;
+                    }
+
+                    bool nearFill = false;
+                    for (int oy = -2; oy <= 2 && !nearFill; oy++)
+                    {
+                        for (int ox = -2; ox <= 2; ox++)
+                        {
+                            int nx = x + ox;
+                            int ny = y + oy;
+                            if (nx >= 0 && nx < w && ny >= 0 && ny < h && mask[nx, ny])
+                            {
+                                nearFill = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    pixels[idx] = nearFill ? new Color(16, 12, 18, 240) : Color.Transparent;
+                }
+            }
+
+            _generatedArrowTex = new Texture2D(Main.graphics.GraphicsDevice, w, h);
+            _generatedArrowTex.SetData(pixels);
+            return _generatedArrowTex;
+        }
+
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            var mgr = CardGameManager.Instance;
+            if (mgr.CurrentMode != CardGameMode.Uno)
+                return;
+
+            CalculatedStyle dim = GetDimensions();
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+
+            if (mgr.CenterPile.Count == 0)
+            {
+                UIFittedText.Draw(
+                    spriteBatch,
+                    CardGameLang.Get("UI.CenterPileEmpty"),
+                    new Vector2(dim.X + dim.Width * 0.5f, dim.Y + dim.Height * 0.5f - 10f),
+                    dim.Width - 32f,
+                    0.96f,
+                    Color.LightGray,
+                    center: true);
+                return;
+            }
+
+            PlayingCard topCard = mgr.CenterPile[mgr.CenterPile.Count - 1];
+            Color activeCol = PlayingCard.GetUnoColorTint(mgr.ActiveUnoColor);
+            string colorName = CardGameLang.Get($"UnoColors.{mgr.ActiveUnoColor}").ToUpperInvariant();
+            string topName = topCard.GetUnoFullName();
+
+            float t = (float)Main.timeForVisualEffects;
+            float pulse = 0.5f + 0.5f * MathF.Sin(t * 0.12f);
+
+            Rectangle topBar = new Rectangle((int)dim.X + 4, (int)dim.Y + 4, (int)dim.Width - 8, 36);
+            spriteBatch.Draw(pixel, topBar, new Color(18, 8, 12, 210));
+            spriteBatch.Draw(pixel, new Rectangle(topBar.X, topBar.Bottom - 2, topBar.Width, 2), activeCol * 0.75f);
+
+            Rectangle colorPill = new Rectangle(topBar.X + 8, topBar.Y + 4, 152, 28);
+            spriteBatch.Draw(pixel, new Rectangle(colorPill.X - 2, colorPill.Y - 2, colorPill.Width + 4, colorPill.Height + 4), Color.Lerp(activeCol, Color.White, pulse * 0.35f));
+            spriteBatch.Draw(pixel, colorPill, activeCol * 0.28f);
+            Rectangle swatch = new Rectangle(colorPill.X + 6, colorPill.Y + 5, 22, 18);
+            spriteBatch.Draw(pixel, new Rectangle(swatch.X - 1, swatch.Y - 1, swatch.Width + 2, swatch.Height + 2), Color.White);
+            spriteBatch.Draw(pixel, swatch, activeCol);
+            UIFittedText.Draw(spriteBatch, colorName, new Vector2(swatch.Right + 10f, colorPill.Y + 4f), colorPill.Width - 42f, 0.96f, Color.Lerp(activeCol, Color.White, 0.35f), center: false);
+
+            Rectangle cardPill = new Rectangle(colorPill.Right + 12, topBar.Y + 4, 240, 28);
+            spriteBatch.Draw(pixel, cardPill, new Color(48, 22, 28, 210));
+            spriteBatch.Draw(pixel, new Rectangle(cardPill.X, cardPill.Y, 4, cardPill.Height), activeCol);
+            UIFittedText.Draw(spriteBatch, topName, new Vector2(cardPill.X + 12f, cardPill.Y + 4f), cardPill.Width - 18f, 0.96f, Color.White, center: false);
+
+            if (mgr.UnoFunMode && mgr.UnoPendingDrawCount > 0)
+            {
+                Rectangle stackPill = new Rectangle(topBar.Right - 172, topBar.Y + 3, 164, 30);
+                Color warnBg = Color.Lerp(new Color(165, 24, 24, 245), new Color(235, 95, 25, 255), pulse);
+                Color warnBorder = Color.Lerp(Color.Gold, Color.White, pulse);
+                spriteBatch.Draw(pixel, new Rectangle(stackPill.X - 2, stackPill.Y - 2, stackPill.Width + 4, stackPill.Height + 4), warnBorder);
+                spriteBatch.Draw(pixel, stackPill, warnBg);
+                UIFittedText.Draw(
+                    spriteBatch,
+                    CardGameLang.Get("UI.UnoStackBadge", mgr.UnoPendingDrawCount),
+                    new Vector2(stackPill.X + stackPill.Width * 0.5f, stackPill.Y + 5f),
+                    stackPill.Width - 12f,
+                    0.98f,
+                    Color.White,
+                    center: true);
+            }
+            else if (mgr.UnoFunMode)
+            {
+                Rectangle funPill = new Rectangle(topBar.Right - 134, topBar.Y + 5, 126, 26);
+                spriteBatch.Draw(pixel, funPill, new Color(130, 50, 20, 215));
+                UIFittedText.Draw(
+                    spriteBatch,
+                    CardGameLang.Get("UI.UnoFunModeBadge"),
+                    new Vector2(funPill.X + funPill.Width * 0.5f, funPill.Y + 4f),
+                    funPill.Width - 10f,
+                    0.8f,
+                    Color.Gold,
+                    center: true);
+            }
+
+            float stageCenterX = dim.X + dim.Width * 0.5f;
+            float stageCenterY = dim.Y + 42f + (dim.Height - 48f) * 0.5f;
+            Rectangle cardHalo = new Rectangle((int)(stageCenterX - 44f), (int)(stageCenterY - 56f), 88, 112);
+            spriteBatch.Draw(pixel, cardHalo, activeCol * (0.16f + 0.08f * pulse));
+
+            Texture2D arrowTex = GetArrowTexture();
+            Vector2 arrowOrigin = arrowTex.Size() * 0.5f;
+            bool clockwise = mgr.UnoPlayDirection >= 0;
+            SpriteEffects arrowFx = clockwise ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+            float dirSign = clockwise ? 1f : -1f;
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                int seqIdx = side == -1 ? 0 : 1;
+                float phase = (t * 0.10f) - (clockwise ? seqIdx : (1 - seqIdx)) * 0.85f;
+                float wave = 0.5f + 0.5f * MathF.Sin(phase);
+                float drift = MathF.Sin(phase) * 4f * dirSign;
+
+                Vector2 pos = new Vector2(stageCenterX + side * 98f + drift, stageCenterY);
+                float scale = 0.92f + wave * 0.16f;
+                Color tint = Color.Lerp(activeCol * 0.65f, Color.Lerp(activeCol, Color.White, 0.35f), wave);
+
+                spriteBatch.Draw(arrowTex, pos, null, tint, 0f, arrowOrigin, scale, arrowFx, 0f);
+            }
         }
     }
 }

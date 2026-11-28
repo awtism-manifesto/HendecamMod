@@ -61,6 +61,11 @@ Titles: {
 	ViceScum: "[VICE SCUM]"
 	Scum: "[SCUM]"
 	Winner: "[WINNER]"
+	FirstPlace: "[1ST PLACE]"
+	SecondPlace: "[2ND PLACE]"
+	ThirdPlace: "[3RD PLACE]"
+	FourthPlace: "[4TH PLACE]"
+	UnoCalled: "[CALLED]"
 }
 
 Seats: {
@@ -144,6 +149,13 @@ UI: {
 	UnoCenterHeader: Top Card: {0} | Color: {1} | Turn Order: {2}
 	UnoDirClockwise: Clockwise ->
 	UnoDirCounter: <- Counter-Clockwise
+	UnoFunModeTag: "[FUN MODE]"
+	UnoFunModeOnButton: Fun Mode: ON
+	UnoFunModeOffButton: Fun Mode: OFF
+	UnoFunModeTooltip: Draw Stacking: Stack +2 or Wild +4 cards to pass a growing draw penalty.
+	DrawStackButton: Draw +{0}
+	UnoStackBadge: STACK: +{0}
+	UnoFunModeBadge: DRAW STACK
 	HoldEmCommunityHeader: Community Cards ({0}) | Current Bet: {1}
 	DisposedDeckTitle: Disposed
 	DisposedDeckCount: "{0} Cards"
@@ -238,4 +250,12 @@ Messages: {
 	UnoWrongSelfPenalty: False UNO call! {0} drew 2 penalty cards!
 	UnoCaughtOpponent: "{0} caught {1} not saying UNO! {1} drew 2 penalty cards!"
 	UnoWrongOpponentPenalty: False UNO accusation by {0} against {1}! {0} drew 2 penalty cards!
+	MustBeInAuraToJoin: Step inside the card table aura before the game starts to join.
+	UnoFunModeEnabled: UNO Fun Mode ON: +2 and +4 cards can be stacked!
+	UnoFunModeDisabled: UNO Fun Mode OFF: Standard UNO rules.
+	UnoMustStackOrDraw: Stack active (+{0})! Play a +2 or +4 to stack, or draw +{0}.
+	UnoStackedDrawTwo: "{0} stacked {1}! Draw stack is now +{2}!"
+	UnoStackedWildFour: "{0} stacked Wild +4 ({1})! Draw stack is now +{2}!"
+	UnoDrewStackPenalty: "{0} couldn't stack and drew {1} cards!"
+	UnoFinishedPlace: " {0} finished {1}!"
 }

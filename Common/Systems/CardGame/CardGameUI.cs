@@ -30,6 +30,7 @@ namespace HendecamMod.Common.Systems.CardGame
 
         public override void Unload()
         {
+            UIUnoCenterHud.UnloadTextures();
             CardTableInterface = null;
             CardTableUI = null;
         }
@@ -155,8 +156,8 @@ namespace HendecamMod.Common.Systems.CardGame
                 new Color(18, 28, 48, 245),
                 new Color(10, 16, 30, 255),
                 new Color(14, 22, 38, 245),
-                new Color(12, 20, 36, 225),
-                new Color(15, 24, 42, 225),
+                new Color(12, 20, 36, 228),
+                new Color(15, 24, 42, 228),
                 new Color(24, 38, 64, 225),
                 new Color(36, 56, 92, 245),
                 new Color(80, 150, 235)
@@ -165,8 +166,8 @@ namespace HendecamMod.Common.Systems.CardGame
                 new Color(52, 20, 24, 245),
                 new Color(32, 10, 14, 255),
                 new Color(42, 15, 18, 245),
-                new Color(36, 12, 16, 225),
-                new Color(44, 16, 20, 225),
+                new Color(36, 12, 16, 228),
+                new Color(44, 16, 20, 228),
                 new Color(68, 26, 30, 225),
                 new Color(92, 36, 42, 245),
                 new Color(240, 85, 75)
@@ -175,8 +176,8 @@ namespace HendecamMod.Common.Systems.CardGame
                 new Color(20, 46, 34, 245),
                 new Color(12, 28, 20, 255),
                 new Color(16, 36, 26, 245),
-                new Color(14, 32, 23, 225),
-                new Color(16, 38, 28, 225),
+                new Color(14, 32, 23, 228),
+                new Color(16, 38, 28, 228),
                 new Color(32, 64, 48, 225),
                 new Color(48, 92, 70, 245),
                 new Color(65, 165, 110)
@@ -186,12 +187,25 @@ namespace HendecamMod.Common.Systems.CardGame
 
     public class CardGameUIState : UIState
     {
-        private const float PanelWidth = 1080f;
-        private const float PanelHeight = 660f;
+        private const float PanelWidth = 1120f;
+        private const float PanelHeight = 700f;
+        private const float SidePad = 16f;
+        private const float InnerWidth = PanelWidth - SidePad * 2f;
+
+        private const float TitleBarHeight = 36f;
+        private const float ModeBarHeight = 42f;
+        private const float StatusBoxHeight = 62f;
+        private const float BodyTop = TitleBarHeight + ModeBarHeight + StatusBoxHeight + 12f;
+
+        private const float DisposedWidth = 180f;
+        private const float CenterGap = 12f;
+        private const float CenterTableWidth = InnerWidth - DisposedWidth - CenterGap;
+
+        private const float HandCardScale = 1.20f;
 
         private UIPanel _mainPanel;
         private UIPanel _topHeader;
-        private UIPanel _subHeaderPanel;
+        private UIPanel _modeBarPanel;
         private ResponsiveButton _tabPresidentBtn;
         private ResponsiveButton _tabHoldEmBtn;
         private ResponsiveButton _tabUnoBtn;
@@ -200,7 +214,7 @@ namespace HendecamMod.Common.Systems.CardGame
         private UIStatusBox _statusBox;
         private UIElement _tableBodyContainer;
 
-        private Vector2 _basePanelPos = new Vector2(140f, 80f);
+        private Vector2 _basePanelPos = new Vector2(120f, 40f);
         private float _animProgress = 1f;
         private bool _isDragging;
         private Vector2 _dragOffset;
@@ -209,12 +223,13 @@ namespace HendecamMod.Common.Systems.CardGame
         private ResponsiveButton _exitBtn;
         private ResponsiveButton _testBotBtn;
         private ResponsiveButton _houseModeBtn;
-        private ResponsiveButton _setCardsBtn;
         private ResponsiveButton _hardModeBtn;
+        private ResponsiveButton _unoFunModeBtn;
         private ResponsiveButton _betBtn;
         private ResponsiveButton _dealCardsBtn;
 
         private UIPanel _centerTable;
+        private UIUnoCenterHud _unoCenterHud;
         private UIPanel _handPanel;
         private ResponsiveButton _addBuyInBtn;
         private ResponsiveButton _sellItemBtn;
@@ -238,7 +253,6 @@ namespace HendecamMod.Common.Systems.CardGame
         private ResponsiveButton _acceptBtn;
         private ResponsiveButton _declineBtn;
 
-        private UIPanel _riggedDrawerPanel;
         private UIPanel _disposedDrawerPanel;
         private UIDisposedDeckElement _disposedDeckWidget;
         private UIElement _handContainer;
@@ -252,8 +266,8 @@ namespace HendecamMod.Common.Systems.CardGame
         private readonly List<FlyingCardBackElement> _flyingDiscards = new List<FlyingCardBackElement>();
         private readonly Dictionary<byte, UICardElement> _activeHandElements = new Dictionary<byte, UICardElement>();
 
-        private bool _showRiggedPicker;
         private bool _showDisposedViewer;
+        private bool _wasGameInProgress;
         private int _lastDisposedCount;
         private CardGameMode _lastRenderedMode = (CardGameMode)255;
         private readonly HashSet<byte> _selectedHandCardIds = new HashSet<byte>();
@@ -266,7 +280,7 @@ namespace HendecamMod.Common.Systems.CardGame
         {
             _animProgress = Math.Clamp(progress, 0f, 1f);
             float eased = 1f - MathF.Pow(1f - _animProgress, 3f);
-            float slideOffsetY = (1f - eased) * 48f;
+            float slideOffsetY = (1f - eased) * 44f;
 
             ModeTheme theme = ModeTheme.ForMode(CardGameManager.Instance.CurrentMode);
             _mainPanel.Left.Set(_basePanelPos.X, 0f);
@@ -282,7 +296,9 @@ namespace HendecamMod.Common.Systems.CardGame
             if (!_hasCenteredOnce && Main.screenWidth > 0 && Main.screenHeight > 0)
             {
                 _hasCenteredOnce = true;
-                _basePanelPos = new Vector2((Main.screenWidth - PanelWidth) * 0.5f, (Main.screenHeight - PanelHeight) * 0.5f);
+                _basePanelPos = new Vector2(
+                    Math.Max(8f, (Main.screenWidth - PanelWidth) * 0.5f),
+                    Math.Max(8f, (Main.screenHeight - PanelHeight) * 0.5f));
             }
             RefreshStaticLocalization();
             SyncActiveViewMode();
@@ -298,8 +314,8 @@ namespace HendecamMod.Common.Systems.CardGame
             _exitBtn?.SetText(CardGameLang.Get("UI.ExitButton"));
             _testBotBtn?.SetText(CardGameLang.Get("UI.BotModeButton"));
             _houseModeBtn?.SetText(CardGameLang.Get("UI.HouseModeButton"));
-            _setCardsBtn?.SetText(CardGameLang.Get("UI.SetCardsButton"));
             _hardModeBtn?.SetText(CardGameLang.Get(mgr.HardMode ? "UI.HardModeOnButton" : "UI.HardModeOffButton"));
+            _unoFunModeBtn?.SetText(CardGameLang.Get(mgr.UnoFunMode ? "UI.UnoFunModeOnButton" : "UI.UnoFunModeOffButton"));
             _betBtn?.SetText(CardGameLang.Get("UI.BetButton", CardGameLang.FormatCoins(mgr.BetAmountCopper)));
             _addBuyInBtn?.SetText(CardGameLang.Get("UI.AddBuyInButton"));
             _sellItemBtn?.SetText(CardGameLang.Get("UI.SellItemButton"));
@@ -347,7 +363,7 @@ namespace HendecamMod.Common.Systems.CardGame
 
             _topHeader = new UIPanel();
             _topHeader.Width.Set(PanelWidth, 0f);
-            _topHeader.Height.Set(40f, 0f);
+            _topHeader.Height.Set(TitleBarHeight, 0f);
             _topHeader.SetPadding(0f);
             _topHeader.OnLeftMouseDown += (evt, _) =>
             {
@@ -360,36 +376,9 @@ namespace HendecamMod.Common.Systems.CardGame
             _topHeader.OnLeftMouseUp += (_, _) => _isDragging = false;
             _mainPanel.Append(_topHeader);
 
-            _tabPresidentBtn = new ResponsiveButton(CardGameLang.Get("UI.TabPresident"), 0.8f, () =>
+            _titleText = new UIText(CardGameLang.Get("UI.TitleDraggable"), 0.94f)
             {
-                _selectedHandCardIds.Clear();
-                _pendingWildCard = null;
-                CardGameManager.Instance.RequestSetGameMode(CardGameMode.President);
-            });
-            _tabPresidentBtn.SetBounds(12f, 5f, 114f, 30f);
-            _mainPanel.Append(_tabPresidentBtn);
-
-            _tabHoldEmBtn = new ResponsiveButton(CardGameLang.Get("UI.TabHoldEm"), 0.8f, () =>
-            {
-                _selectedHandCardIds.Clear();
-                _pendingWildCard = null;
-                CardGameManager.Instance.RequestSetGameMode(CardGameMode.TexasHoldEm);
-            });
-            _tabHoldEmBtn.SetBounds(132f, 5f, 132f, 30f);
-            _mainPanel.Append(_tabHoldEmBtn);
-
-            _tabUnoBtn = new ResponsiveButton(CardGameLang.Get("UI.TabUno"), 0.8f, () =>
-            {
-                _selectedHandCardIds.Clear();
-                _pendingWildCard = null;
-                CardGameManager.Instance.RequestSetGameMode(CardGameMode.Uno);
-            });
-            _tabUnoBtn.SetBounds(270f, 5f, 96f, 30f);
-            _mainPanel.Append(_tabUnoBtn);
-
-            _titleText = new UIText(CardGameLang.Get("UI.TitleDraggable"), 0.85f)
-            {
-                Left = { Pixels = 384f },
+                HAlign = 0.5f,
                 VAlign = 0.5f,
                 IgnoresMouseInteraction = true
             };
@@ -401,50 +390,63 @@ namespace HendecamMod.Common.Systems.CardGame
                 ModContent.GetInstance<CardGameUISystem>().CloseUI();
             })
             {
-                BaseColor = new Color(150, 40, 40, 245),
-                HoverColor = new Color(200, 60, 60, 255)
+                BaseColor = new Color(155, 42, 42, 245),
+                HoverColor = new Color(205, 62, 62, 255)
             };
-            _exitBtn.SetBounds(PanelWidth - 62f, 5f, 50f, 30f);
+            _exitBtn.SetBounds(PanelWidth - 54f, 4f, 46f, 28f);
             _mainPanel.Append(_exitBtn);
 
-            _subHeaderPanel = new UIPanel();
-            _subHeaderPanel.Left.Set(0f, 0f);
-            _subHeaderPanel.Top.Set(40f, 0f);
-            _subHeaderPanel.Width.Set(PanelWidth, 0f);
-            _subHeaderPanel.Height.Set(28f, 0f);
-            _subHeaderPanel.SetPadding(0f);
-            _mainPanel.Append(_subHeaderPanel);
+            _modeBarPanel = new UIPanel();
+            _modeBarPanel.Left.Set(0f, 0f);
+            _modeBarPanel.Top.Set(TitleBarHeight, 0f);
+            _modeBarPanel.Width.Set(PanelWidth, 0f);
+            _modeBarPanel.Height.Set(ModeBarHeight, 0f);
+            _modeBarPanel.SetPadding(0f);
+            _mainPanel.Append(_modeBarPanel);
 
-            _potInfoText = new UIText("", 0.8f)
+            _tabPresidentBtn = new ResponsiveButton(CardGameLang.Get("UI.TabPresident"), 0.82f, () => TrySwitchMode(CardGameMode.President));
+            _tabPresidentBtn.SetBounds(16f, 5f, 124f, 32f);
+            _modeBarPanel.Append(_tabPresidentBtn);
+
+            _tabHoldEmBtn = new ResponsiveButton(CardGameLang.Get("UI.TabHoldEm"), 0.82f, () => TrySwitchMode(CardGameMode.TexasHoldEm));
+            _tabHoldEmBtn.SetBounds(148f, 5f, 144f, 32f);
+            _modeBarPanel.Append(_tabHoldEmBtn);
+
+            _tabUnoBtn = new ResponsiveButton(CardGameLang.Get("UI.TabUno"), 0.82f, () => TrySwitchMode(CardGameMode.Uno));
+            _tabUnoBtn.SetBounds(300f, 5f, 104f, 32f);
+            _modeBarPanel.Append(_tabUnoBtn);
+
+            _potInfoText = new UIText("", 0.88f)
             {
-                Left = { Pixels = 16f },
+                Left = { Pixels = 424f },
                 VAlign = 0.5f,
                 TextColor = Color.Gold,
+                DynamicallyScaleDownToWidth = true,
                 IgnoresMouseInteraction = true
             };
-            _subHeaderPanel.Append(_potInfoText);
+            _modeBarPanel.Append(_potInfoText);
 
             _statusBox = new UIStatusBox();
-            _statusBox.Left.Set(16f, 0f);
-            _statusBox.Top.Set(72f, 0f);
-            _statusBox.Width.Set(PanelWidth - 32f, 0f);
-            _statusBox.Height.Set(32f, 0f);
+            _statusBox.Left.Set(SidePad, 0f);
+            _statusBox.Top.Set(TitleBarHeight + ModeBarHeight + 6f, 0f);
+            _statusBox.Width.Set(InnerWidth, 0f);
+            _statusBox.Height.Set(StatusBoxHeight, 0f);
             _mainPanel.Append(_statusBox);
 
             _tableBodyContainer = new UIElement();
             _tableBodyContainer.Left.Set(0f, 0f);
-            _tableBodyContainer.Top.Set(108f, 0f);
+            _tableBodyContainer.Top.Set(BodyTop, 0f);
             _tableBodyContainer.Width.Set(PanelWidth, 0f);
-            _tableBodyContainer.Height.Set(PanelHeight - 108f, 0f);
+            _tableBodyContainer.Height.Set(PanelHeight - BodyTop, 0f);
             _mainPanel.Append(_tableBodyContainer);
 
-            _testBotBtn = CreateBodyButton(CardGameLang.Get("UI.BotModeButton"), 16f, 0f, 92f, 34f, () =>
+            _testBotBtn = CreateBodyButton(CardGameLang.Get("UI.BotModeButton"), 16f, 0f, 98f, 36f, () =>
             {
                 CardGameManager.Instance.SetupBotTestMode(Main.myPlayer);
                 _selectedHandCardIds.Clear();
             });
 
-            _houseModeBtn = CreateBodyButton(CardGameLang.Get("UI.HouseModeButton"), 112f, 0f, 94f, 34f, () =>
+            _houseModeBtn = CreateBodyButton(CardGameLang.Get("UI.HouseModeButton"), 122f, 0f, 102f, 36f, () =>
             {
                 CardGameManager.Instance.RequestSetupHouseMode();
                 _selectedHandCardIds.Clear();
@@ -452,25 +454,19 @@ namespace HendecamMod.Common.Systems.CardGame
             _houseModeBtn.BaseColor = new Color(95, 45, 115, 240);
             _houseModeBtn.HoverColor = new Color(135, 65, 165, 255);
 
-            _setCardsBtn = CreateBodyButton(CardGameLang.Get("UI.SetCardsButton"), 210f, 0f, 92f, 34f, () =>
-            {
-                var mgr = CardGameManager.Instance;
-                if (!CardGameManager.HideCheats && mgr.IsLocalPlayerHost() && !mgr.GameInProgress)
-                {
-                    _showDisposedViewer = false;
-                    _showRiggedPicker = !_showRiggedPicker;
-                    RebuildModals();
-                }
-            });
-
-            _hardModeBtn = CreateBodyButton(CardGameLang.Get("UI.HardModeOffButton"), 306f, 0f, 112f, 34f, () =>
+            _hardModeBtn = CreateBodyButton(CardGameLang.Get("UI.HardModeOffButton"), 232f, 0f, 118f, 36f, () =>
             {
                 CardGameManager.Instance.RequestToggleHardMode();
             });
 
+            _unoFunModeBtn = CreateBodyButton(CardGameLang.Get("UI.UnoFunModeOffButton"), 232f, 0f, 126f, 36f, () =>
+            {
+                CardGameManager.Instance.RequestToggleUnoFunMode();
+            });
+
             _betBtn = new ResponsiveButton(
                 CardGameLang.Get("UI.BetButton", CardGameLang.FormatCoins(CardGameManager.MinBetCopper)),
-                0.76f,
+                0.8f,
                 onPress: () => CardGameManager.Instance.CycleBetAmount(1),
                 onRightPress: () => CardGameManager.Instance.CycleBetAmount(-1))
             {
@@ -478,33 +474,33 @@ namespace HendecamMod.Common.Systems.CardGame
                 HoverColor = new Color(155, 120, 32, 255),
                 BaseBorderColor = Color.Gold
             };
-            _betBtn.SetBounds(422f, 0f, 138f, 34f);
+            _betBtn.SetBounds(366f, 0f, 146f, 36f);
             _tableBodyContainer.Append(_betBtn);
 
-            _dealCardsBtn = CreateBodyButton(CardGameLang.Get("UI.StartGameButton"), 564f, 0f, 102f, 34f, () =>
+            _dealCardsBtn = CreateBodyButton(CardGameLang.Get("UI.StartGameButton"), 520f, 0f, 112f, 36f, () =>
             {
                 _selectedHandCardIds.Clear();
                 _pendingWildCard = null;
                 CardGameManager.Instance.RequestStartGame();
                 SoundEngine.PlaySound(SoundID.Grab);
             });
-            _dealCardsBtn.BaseColor = new Color(35, 110, 75, 245);
-            _dealCardsBtn.HoverColor = new Color(50, 150, 100, 255);
+            _dealCardsBtn.BaseColor = new Color(35, 115, 75, 245);
+            _dealCardsBtn.HoverColor = new Color(50, 155, 100, 255);
 
-            _playBtn = CreateBodyButton(CardGameLang.Get("UI.PlayHandButton"), 672f, 0f, 104f, 34f, OnPressPlayButton);
-            _playBtn.BaseColor = new Color(35, 120, 65, 240);
-            _playBtn.HoverColor = new Color(50, 165, 90, 255);
+            _playBtn = CreateBodyButton(CardGameLang.Get("UI.PlayHandButton"), 690f, 0f, 122f, 36f, OnPressPlayButton);
+            _playBtn.BaseColor = new Color(35, 125, 65, 245);
+            _playBtn.HoverColor = new Color(50, 170, 90, 255);
 
-            _passBtn = CreateBodyButton(CardGameLang.Get("UI.PassTurnButton"), 780f, 0f, 96f, 34f, () =>
+            _passBtn = CreateBodyButton(CardGameLang.Get("UI.PassTurnButton"), 820f, 0f, 118f, 36f, () =>
             {
                 _pendingWildCard = null;
                 CardGameManager.Instance.RequestPassTurn();
                 _selectedHandCardIds.Clear();
             });
-            _passBtn.BaseColor = new Color(125, 75, 35, 240);
+            _passBtn.BaseColor = new Color(125, 75, 35, 245);
             _passBtn.HoverColor = new Color(170, 105, 50, 255);
 
-            _selfUnoBtn = CreateBodyButton(CardGameLang.Get("UI.CallUnoSelfButton"), 880f, 0f, 104f, 34f, () =>
+            _selfUnoBtn = CreateBodyButton(CardGameLang.Get("UI.CallUnoSelfButton"), 946f, 0f, 106f, 36f, () =>
             {
                 var mgr = CardGameManager.Instance;
                 int mySeat = mgr.GetLocalControlledSeat();
@@ -518,52 +514,56 @@ namespace HendecamMod.Common.Systems.CardGame
             _selfUnoBtn.HoverColor = new Color(245, 160, 30, 255);
             _selfUnoBtn.BaseBorderColor = Color.Gold;
 
-            _holdEmCheckCallBtn = CreateBodyButton(CardGameLang.Get("UI.CheckButton"), 672f, 0f, 118f, 34f, () =>
+            _holdEmCheckCallBtn = CreateBodyButton(CardGameLang.Get("UI.CheckButton"), 660f, 0f, 130f, 36f, () =>
             {
                 CardGameManager.Instance.RequestHoldEmAction(HoldEmActionType.CheckOrCall);
             });
-            _holdEmCheckCallBtn.BaseColor = new Color(35, 120, 65, 240);
-            _holdEmCheckCallBtn.HoverColor = new Color(50, 165, 90, 255);
+            _holdEmCheckCallBtn.BaseColor = new Color(35, 125, 65, 245);
+            _holdEmCheckCallBtn.HoverColor = new Color(50, 170, 90, 255);
 
-            _holdEmRaiseBtn = CreateBodyButton(CardGameLang.Get("UI.RaiseButton", "0"), 794f, 0f, 118f, 34f, () =>
+            _holdEmRaiseBtn = CreateBodyButton(CardGameLang.Get("UI.RaiseButton", "0"), 798f, 0f, 130f, 36f, () =>
             {
                 CardGameManager.Instance.RequestHoldEmAction(HoldEmActionType.Raise);
             });
-            _holdEmRaiseBtn.BaseColor = new Color(135, 95, 25, 240);
+            _holdEmRaiseBtn.BaseColor = new Color(135, 95, 25, 245);
             _holdEmRaiseBtn.HoverColor = new Color(180, 130, 35, 255);
 
-            _holdEmAllInBtn = CreateBodyButton(CardGameLang.Get("UI.AllInButton"), 916f, 0f, 70f, 34f, () =>
+            _holdEmAllInBtn = CreateBodyButton(CardGameLang.Get("UI.AllInButton"), 936f, 0f, 80f, 36f, () =>
             {
                 CardGameManager.Instance.RequestHoldEmAction(HoldEmActionType.AllIn);
             });
-            _holdEmAllInBtn.BaseColor = new Color(155, 45, 25, 240);
+            _holdEmAllInBtn.BaseColor = new Color(155, 45, 25, 245);
             _holdEmAllInBtn.HoverColor = new Color(205, 65, 35, 255);
 
-            _forfeitBtn = CreateBodyButton(CardGameLang.Get("UI.ForfeitButton"), 990f, 0f, 74f, 34f, () =>
+            _forfeitBtn = CreateBodyButton(CardGameLang.Get("UI.ForfeitButton"), 1020f, 0f, 84f, 36f, () =>
             {
                 _pendingWildCard = null;
                 CardGameManager.Instance.RequestForfeitRound();
                 _selectedHandCardIds.Clear();
             });
-            _forfeitBtn.BaseColor = new Color(135, 35, 45, 240);
+            _forfeitBtn.BaseColor = new Color(135, 35, 45, 245);
             _forfeitBtn.HoverColor = new Color(185, 50, 60, 255);
 
+            float seatGap = 12f;
+            float seatWidth = (InnerWidth - seatGap * (CardGameManager.MaxSeats - 1)) / CardGameManager.MaxSeats;
             for (int i = 0; i < CardGameManager.MaxSeats; i++)
             {
                 int seatIdx = i;
+                float seatX = SidePad + i * (seatWidth + seatGap);
+
                 var seatPanel = new UISeatElement(seatIdx, () =>
                 {
                     if (!CardGameManager.Instance.GameInProgress && CardGameManager.Instance.IsLocalPlayerHost())
                         CardGameManager.Instance.CycleSeatConfiguration(seatIdx);
                 });
-                seatPanel.Left.Set(16f + (i * 264f), 0f);
-                seatPanel.Top.Set(40f, 0f);
-                seatPanel.Width.Set(256f, 0f);
-                seatPanel.Height.Set(100f, 0f);
+                seatPanel.Left.Set(seatX, 0f);
+                seatPanel.Top.Set(44f, 0f);
+                seatPanel.Width.Set(seatWidth, 0f);
+                seatPanel.Height.Set(104f, 0f);
                 _seatPanels[i] = seatPanel;
                 _tableBodyContainer.Append(seatPanel);
 
-                var catchBtn = new ResponsiveButton(CardGameLang.Get("UI.CatchUnoButton"), 0.75f, () =>
+                var catchBtn = new ResponsiveButton(CardGameLang.Get("UI.CatchUnoButton"), 0.78f, () =>
                 {
                     CardGameManager.Instance.RequestCallUno(seatIdx);
                     SoundEngine.PlaySound(SoundID.Item4);
@@ -573,22 +573,27 @@ namespace HendecamMod.Common.Systems.CardGame
                     HoverColor = new Color(220, 70, 45, 255),
                     BaseBorderColor = Color.Gold
                 };
-                catchBtn.SetBounds(16f + (i * 264f) + 38f, 168f, 180f, 24f);
+                catchBtn.SetBounds(seatX + (seatWidth - 196f) * 0.5f, 168f, 196f, 26f);
                 _catchUnoButtons[i] = catchBtn;
             }
 
-            float centerTableWidth = PanelWidth - 32f - 177f;
             _centerTable = new UIPanel();
-            _centerTable.Width.Set(centerTableWidth, 0f);
-            _centerTable.Height.Set(184f, 0f);
-            _centerTable.Left.Set(16f, 0f);
-            _centerTable.Top.Set(196f, 0f);
+            _centerTable.Width.Set(CenterTableWidth, 0f);
+            _centerTable.Height.Set(198f, 0f);
+            _centerTable.Left.Set(SidePad, 0f);
+            _centerTable.Top.Set(158f, 0f);
             _centerTable.SetPadding(0f);
             _tableBodyContainer.Append(_centerTable);
 
-            _pileComboText = new UIText(CardGameLang.Get("UI.CenterPileEmpty"), 0.84f)
+            _unoCenterHud = new UIUnoCenterHud();
+            _unoCenterHud.Width.Set(CenterTableWidth, 0f);
+            _unoCenterHud.Height.Set(164f, 0f);
+            _unoCenterHud.Left.Set(0f, 0f);
+            _unoCenterHud.Top.Set(0f, 0f);
+
+            _pileComboText = new UIText(CardGameLang.Get("UI.CenterPileEmpty"), 0.92f)
             {
-                Left = { Pixels = 14f },
+                Left = { Pixels = 16f },
                 Top = { Pixels = 8f },
                 DynamicallyScaleDownToWidth = true,
                 IgnoresMouseInteraction = true
@@ -596,40 +601,40 @@ namespace HendecamMod.Common.Systems.CardGame
             _centerTable.Append(_pileComboText);
 
             _pileContainer = new UIElement();
-            _pileContainer.Width.Set(centerTableWidth - 28f, 0f);
-            _pileContainer.Height.Set(140f, 0f);
+            _pileContainer.Width.Set(CenterTableWidth - 28f, 0f);
+            _pileContainer.Height.Set(154f, 0f);
             _pileContainer.Left.Set(14f, 0f);
             _pileContainer.Top.Set(34f, 0f);
             _centerTable.Append(_pileContainer);
 
             _disposedDeckWidget = new UIDisposedDeckElement(() =>
             {
-                _showRiggedPicker = false;
                 _showDisposedViewer = !_showDisposedViewer;
                 RebuildModals();
             });
-            _disposedDeckWidget.Left.Set(PanelWidth - 16f - 165f, 0f);
-            _disposedDeckWidget.Top.Set(196f, 0f);
-            _disposedDeckWidget.Height.Set(184f, 0f);
+            _disposedDeckWidget.Left.Set(SidePad + CenterTableWidth + CenterGap, 0f);
+            _disposedDeckWidget.Top.Set(158f, 0f);
+            _disposedDeckWidget.Width.Set(DisposedWidth, 0f);
+            _disposedDeckWidget.Height.Set(198f, 0f);
             _tableBodyContainer.Append(_disposedDeckWidget);
 
             _handPanel = new UIPanel();
-            _handPanel.Width.Set(PanelWidth - 32f, 0f);
-            _handPanel.Height.Set(158f, 0f);
-            _handPanel.Left.Set(16f, 0f);
-            _handPanel.Top.Set(386f, 0f);
+            _handPanel.Width.Set(InnerWidth, 0f);
+            _handPanel.Height.Set(164f, 0f);
+            _handPanel.Left.Set(SidePad, 0f);
+            _handPanel.Top.Set(372f, 0f);
             _handPanel.SetPadding(0f);
             _tableBodyContainer.Append(_handPanel);
 
-            _handHeader = new UIText(CardGameLang.Get("UI.YourHandHeader"), 0.82f)
+            _handHeader = new UIText(CardGameLang.Get("UI.YourHandHeader"), 0.9f)
             {
-                Left = { Pixels = 14f },
+                Left = { Pixels = 16f },
                 Top = { Pixels = 8f },
                 IgnoresMouseInteraction = true
             };
             _handPanel.Append(_handHeader);
 
-            _addBuyInBtn = new ResponsiveButton(CardGameLang.Get("UI.AddBuyInButton"), 0.75f, () =>
+            _addBuyInBtn = new ResponsiveButton(CardGameLang.Get("UI.AddBuyInButton"), 0.76f, () =>
             {
                 CardGameManager.Instance.RequestAddBuyIn();
             })
@@ -637,9 +642,9 @@ namespace HendecamMod.Common.Systems.CardGame
                 BaseColor = new Color(35, 95, 130, 240),
                 HoverColor = new Color(55, 130, 175, 255)
             };
-            _addBuyInBtn.SetBounds(PanelWidth - 32f - 355f, 4f, 110f, 26f);
+            _addBuyInBtn.SetBounds(InnerWidth - 360f, 5f, 112f, 26f);
 
-            _sellItemBtn = new ResponsiveButton(CardGameLang.Get("UI.SellItemButton"), 0.75f, () =>
+            _sellItemBtn = new ResponsiveButton(CardGameLang.Get("UI.SellItemButton"), 0.76f, () =>
             {
                 CardGameManager.Instance.RequestSellHeldItem();
             })
@@ -647,9 +652,9 @@ namespace HendecamMod.Common.Systems.CardGame
                 BaseColor = new Color(95, 75, 30, 240),
                 HoverColor = new Color(145, 115, 45, 255)
             };
-            _sellItemBtn.SetBounds(PanelWidth - 32f - 238f, 4f, 112f, 26f);
+            _sellItemBtn.SetBounds(InnerWidth - 242f, 5f, 114f, 26f);
 
-            _retreatBtn = new ResponsiveButton(CardGameLang.Get("UI.RetreatButton"), 0.75f, () =>
+            _retreatBtn = new ResponsiveButton(CardGameLang.Get("UI.RetreatButton"), 0.76f, () =>
             {
                 CardGameManager.Instance.RequestRetreatCashOut();
             })
@@ -657,11 +662,11 @@ namespace HendecamMod.Common.Systems.CardGame
                 BaseColor = new Color(135, 55, 35, 240),
                 HoverColor = new Color(185, 80, 50, 255)
             };
-            _retreatBtn.SetBounds(PanelWidth - 32f - 118f, 4f, 106f, 26f);
+            _retreatBtn.SetBounds(InnerWidth - 122f, 5f, 108f, 26f);
 
             _handContainer = new UIElement();
-            _handContainer.Width.Set(PanelWidth - 60f, 0f);
-            _handContainer.Height.Set(118f, 0f);
+            _handContainer.Width.Set(InnerWidth - 28f, 0f);
+            _handContainer.Height.Set(122f, 0f);
             _handContainer.Left.Set(14f, 0f);
             _handContainer.Top.Set(34f, 0f);
             _handPanel.Append(_handContainer);
@@ -670,31 +675,53 @@ namespace HendecamMod.Common.Systems.CardGame
             BuildInviteAndDrawerPanels();
         }
 
+        private void TrySwitchMode(CardGameMode mode)
+        {
+            var mgr = CardGameManager.Instance;
+            if (mgr.GameInProgress || !mgr.IsLocalPlayerHost())
+                return;
+
+            _selectedHandCardIds.Clear();
+            _pendingWildCard = null;
+            mgr.RequestSetGameMode(mode);
+        }
+
         private void BuildWildColorModal()
         {
+            const float modalW = 244f;
+            const float modalH = 194f;
             _wildColorModal = new UIPanel();
-            _wildColorModal.Width.Set(420f, 0f);
-            _wildColorModal.Height.Set(96f, 0f);
-            _wildColorModal.Left.Set((PanelWidth - 420f) * 0.5f, 0f);
-            _wildColorModal.Top.Set(235f, 0f);
-            _wildColorModal.BackgroundColor = new Color(24, 12, 16, 250);
+            _wildColorModal.Width.Set(modalW, 0f);
+            _wildColorModal.Height.Set(modalH, 0f);
+            _wildColorModal.Left.Set((PanelWidth - modalW) * 0.5f, 0f);
+            _wildColorModal.Top.Set(186f, 0f);
+            _wildColorModal.BackgroundColor = new Color(22, 12, 16, 252);
             _wildColorModal.BorderColor = Color.Gold;
             _wildColorModal.SetPadding(0f);
 
-            var prompt = new UIText(CardGameLang.Get("UI.ChooseWildColorPrompt"), 0.84f)
+            var prompt = new UIText(CardGameLang.Get("UI.ChooseWildColorPrompt"), 0.88f)
             {
                 HAlign = 0.5f,
                 Top = { Pixels = 10f },
-                TextColor = Color.Gold
+                TextColor = Color.Gold,
+                IgnoresMouseInteraction = true
             };
             _wildColorModal.Append(prompt);
 
-            UnoColor[] colors = { UnoColor.Red, UnoColor.Yellow, UnoColor.Green, UnoColor.Blue };
-            for (int i = 0; i < colors.Length; i++)
+            UnoColor[] gridColors = { UnoColor.Red, UnoColor.Blue, UnoColor.Yellow, UnoColor.Green };
+            const float swatchW = 98f;
+            const float swatchH = 62f;
+            const float gap = 12f;
+            float startX = (modalW - (swatchW * 2f + gap)) * 0.5f;
+            float startY = 42f;
+
+            for (int i = 0; i < 4; i++)
             {
-                UnoColor col = colors[i];
-                Color tint = PlayingCard.GetUnoColorTint(col);
-                var colBtn = new ResponsiveButton(CardGameLang.Get($"UnoColors.{col}"), 0.78f, () =>
+                UnoColor col = gridColors[i];
+                int colIdx = i % 2;
+                int rowIdx = i / 2;
+
+                var swatch = new UIUnoColorSwatchButton(col, () =>
                 {
                     if (_pendingWildCard.HasValue)
                     {
@@ -703,14 +730,12 @@ namespace HendecamMod.Common.Systems.CardGame
                         _pendingWildCard = null;
                         SoundEngine.PlaySound(SoundID.Item1);
                     }
-                })
-                {
-                    BaseColor = tint * 0.85f,
-                    HoverColor = tint,
-                    TextColor = col == UnoColor.Yellow ? Color.Black : Color.White
-                };
-                colBtn.SetBounds(16f + i * 98f, 40f, 90f, 42f);
-                _wildColorModal.Append(colBtn);
+                });
+                swatch.Left.Set(startX + colIdx * (swatchW + gap), 0f);
+                swatch.Top.Set(startY + rowIdx * (swatchH + gap), 0f);
+                swatch.Width.Set(swatchW, 0f);
+                swatch.Height.Set(swatchH, 0f);
+                _wildColorModal.Append(swatch);
             }
         }
 
@@ -772,33 +797,30 @@ namespace HendecamMod.Common.Systems.CardGame
             _declineBtn.SetBounds(295f, 98f, 175f, 44f);
             _inviteBanner.Append(_declineBtn);
 
-            _riggedDrawerPanel = new UIPanel();
-            _riggedDrawerPanel.Width.Set(PanelWidth - 32f, 0f);
-            _riggedDrawerPanel.Height.Set(495f, 0f);
-            _riggedDrawerPanel.Left.Set(16f, 0f);
-            _riggedDrawerPanel.Top.Set(146f, 0f);
-            _riggedDrawerPanel.BackgroundColor = new Color(18, 22, 36, 255);
-            _riggedDrawerPanel.SetPadding(0f);
-
+            float drawerHeight = PanelHeight - BodyTop - 16f;
             _disposedDrawerPanel = new UIPanel();
-            _disposedDrawerPanel.Width.Set(PanelWidth - 32f, 0f);
-            _disposedDrawerPanel.Height.Set(495f, 0f);
-            _disposedDrawerPanel.Left.Set(16f, 0f);
-            _disposedDrawerPanel.Top.Set(146f, 0f);
+            _disposedDrawerPanel.Width.Set(InnerWidth, 0f);
+            _disposedDrawerPanel.Height.Set(drawerHeight, 0f);
+            _disposedDrawerPanel.Left.Set(SidePad, 0f);
+            _disposedDrawerPanel.Top.Set(BodyTop, 0f);
             _disposedDrawerPanel.BackgroundColor = new Color(16, 28, 24, 255);
             _disposedDrawerPanel.SetPadding(0f);
         }
 
         private ResponsiveButton CreateBodyButton(string text, float left, float top, float width, float height, Action onPress)
         {
-            var btn = new ResponsiveButton(text, 0.78f, onPress);
+            var btn = new ResponsiveButton(text, 0.82f, onPress);
             btn.SetBounds(left, top, width, height);
             _tableBodyContainer.Append(btn);
             return btn;
         }
 
+        // In CardGameUIState.OnPressPlayButton
         private void OnPressPlayButton()
         {
+            if (_pendingWildCard.HasValue)
+                return;
+
             var mgr = CardGameManager.Instance;
             int mySeat = mgr.GetLocalControlledSeat();
             var cards = mySeat != -1
@@ -818,6 +840,8 @@ namespace HendecamMod.Common.Systems.CardGame
                 if (unoCard.IsUnoWild)
                 {
                     _pendingWildCard = unoCard;
+                    foreach (var elem in _activeHandElements.Values)
+                        elem.Interactive = false;
                     return;
                 }
 
@@ -831,8 +855,7 @@ namespace HendecamMod.Common.Systems.CardGame
             _selectedHandCardIds.Clear();
             SoundEngine.PlaySound(SoundID.Item1);
         }
-
-        private void ApplyModeThemeAndLayout(CardGameMode mode)
+        private void ApplyModeThemeAndLayout(CardGameMode mode, bool isMyTurn)
         {
             ModeTheme theme = ModeTheme.ForMode(mode);
             float eased = 1f - MathF.Pow(1f - _animProgress, 3f);
@@ -840,22 +863,64 @@ namespace HendecamMod.Common.Systems.CardGame
             _mainPanel.BackgroundColor = theme.MainBg * eased;
             _mainPanel.BorderColor = theme.AccentBorder;
             _topHeader.BackgroundColor = theme.HeaderBg;
-            _subHeaderPanel.BackgroundColor = theme.SubHeaderBg;
+            _modeBarPanel.BackgroundColor = theme.SubHeaderBg;
+            _statusBox.BackgroundColor = theme.CenterBg;
+            _statusBox.AccentColor = theme.AccentBorder;
+            _statusBox.BorderColor = theme.AccentBorder * 0.75f;
             _centerTable.BackgroundColor = theme.CenterBg;
             _handPanel.BackgroundColor = theme.HandBg;
             _disposedDeckWidget.BackgroundColor = theme.CenterBg;
 
+            var mgr = CardGameManager.Instance;
             bool isUno = mode == CardGameMode.Uno;
-            float seatHeight = isUno ? 124f : 100f;
-            float centerTop = isUno ? 198f : 150f;
-            float centerHeight = isUno ? 180f : 228f;
+
+            if (isUno && mgr.GameInProgress && mgr.CenterPile.Count > 0)
+                _centerTable.BorderColor = PlayingCard.GetUnoColorTint(mgr.ActiveUnoColor) * 0.9f;
+            else
+                _centerTable.BorderColor = theme.AccentBorder * 0.55f;
+
+            if (isMyTurn)
+            {
+                float pulse = 0.5f + 0.5f * MathF.Sin((float)Main.timeForVisualEffects * 0.1f);
+                _handPanel.BorderColor = Color.Lerp(Color.Gold, Color.LightYellow, pulse);
+                _handHeader.TextColor = Color.Gold;
+            }
+            else
+            {
+                _handPanel.BorderColor = theme.AccentBorder * 0.55f;
+                _handHeader.TextColor = Color.White;
+            }
+
+            float seatHeight = isUno ? 120f : 104f;
+            float centerTop = isUno ? 200f : 158f;
+            float centerHeight = isUno ? 164f : 206f;
+            float pileTop = isUno ? 42f : 34f;
 
             for (int i = 0; i < CardGameManager.MaxSeats; i++)
                 _seatPanels[i].Height.Set(seatHeight, 0f);
 
             _centerTable.Top.Set(centerTop, 0f);
             _centerTable.Height.Set(centerHeight, 0f);
-            _pileContainer.Height.Set(centerHeight - 42f, 0f);
+            _unoCenterHud.Height.Set(centerHeight, 0f);
+            _pileContainer.Top.Set(pileTop, 0f);
+            _pileContainer.Height.Set(centerHeight - pileTop - 6f, 0f);
+
+            if (isUno)
+            {
+                _pileComboText.Remove();
+                if (_unoCenterHud.Parent == null)
+                {
+                    _centerTable.Append(_unoCenterHud);
+                    _pileContainer.Remove();
+                    _centerTable.Append(_pileContainer);
+                }
+            }
+            else
+            {
+                _unoCenterHud.Remove();
+                if (_pileComboText.Parent == null)
+                    _centerTable.Append(_pileComboText);
+            }
 
             _disposedDeckWidget.Top.Set(centerTop, 0f);
             _disposedDeckWidget.Height.Set(centerHeight, 0f);
@@ -863,112 +928,14 @@ namespace HendecamMod.Common.Systems.CardGame
 
         private void RebuildModals()
         {
-            _riggedDrawerPanel.Remove();
             _disposedDrawerPanel.Remove();
 
             var mgr = CardGameManager.Instance;
-
-            if (!CardGameManager.HideCheats && _showRiggedPicker && mgr.IsLocalPlayerHost() && !mgr.GameInProgress)
-            {
-                _riggedDrawerPanel.RemoveAllChildren();
-                int maxPick = mgr.CurrentMode == CardGameMode.TexasHoldEm ? 2 : (mgr.CurrentMode == CardGameMode.Uno ? 7 : 13);
-
-                var header = new UIText(CardGameLang.Get("UI.RiggedHeader", mgr.RiggedCardIds.Count), 0.85f)
-                {
-                    Left = { Pixels = 16f },
-                    Top = { Pixels = 12f }
-                };
-                _riggedDrawerPanel.Append(header);
-
-                if (mgr.CurrentMode == CardGameMode.President)
-                {
-                    var fourTwosBtn = new ResponsiveButton(CardGameLang.Get("UI.ForceFourTwosButton"), 0.78f, () =>
-                    {
-                        for (byte s = 0; s < 4; s++)
-                            mgr.RiggedCardIds.Add(new PlayingCard(CardRank.Two, (CardSuit)s).Id);
-                        RebuildModals();
-                    });
-                    fourTwosBtn.SetBounds(560f, 8f, 150f, 32f);
-                    _riggedDrawerPanel.Append(fourTwosBtn);
-                }
-
-                var clearBtn = new ResponsiveButton(CardGameLang.Get("UI.ClearButton"), 0.78f, () =>
-                {
-                    mgr.RiggedCardIds.Clear();
-                    RebuildModals();
-                });
-                clearBtn.SetBounds(720f, 8f, 100f, 32f);
-                _riggedDrawerPanel.Append(clearBtn);
-
-                var doneBtn = new ResponsiveButton(CardGameLang.Get("UI.DoneButton"), 0.78f, () =>
-                {
-                    _showRiggedPicker = false;
-                    RebuildModals();
-                });
-                doneBtn.SetBounds(830f, 8f, 100f, 32f);
-                _riggedDrawerPanel.Append(doneBtn);
-
-                if (mgr.CurrentMode == CardGameMode.Uno)
-                {
-                    for (int v = 0; v < 15; v++)
-                    {
-                        for (int c = 0; c < 4; c++)
-                        {
-                            PlayingCard card = PlayingCard.CreateUno((UnoColor)c, (UnoValue)v, c);
-                            bool picked = mgr.RiggedCardIds.Contains(card.Id);
-                            Color tint = card.IsUnoWild ? new Color(60, 60, 75) : PlayingCard.GetUnoColorTint((UnoColor)c) * 0.75f;
-
-                            var cardBtn = new ResponsiveButton($"{card.GetUnoValueName()}\n{card.GetUnoColorName()}", 0.65f, () =>
-                            {
-                                if (mgr.RiggedCardIds.Contains(card.Id))
-                                    mgr.RiggedCardIds.Remove(card.Id);
-                                else if (mgr.RiggedCardIds.Count < maxPick)
-                                    mgr.RiggedCardIds.Add(card.Id);
-                                RebuildModals();
-                            })
-                            {
-                                BaseColor = picked ? new Color(45, 180, 75) : tint
-                            };
-                            cardBtn.SetBounds(14f + v * 68f, 54f + c * 102f, 64f, 92f);
-                            _riggedDrawerPanel.Append(cardBtn);
-                        }
-                    }
-                }
-                else
-                {
-                    for (int r = 0; r < 13; r++)
-                    {
-                        for (int s = 0; s < 4; s++)
-                        {
-                            PlayingCard card = new PlayingCard((CardRank)(r + 3), (CardSuit)s);
-                            bool picked = mgr.RiggedCardIds.Contains(card.Id);
-
-                            var cardBtn = new ResponsiveButton($"{card.GetRankName()}\n{card.GetSuitName()}", 0.7f, () =>
-                            {
-                                if (mgr.RiggedCardIds.Contains(card.Id))
-                                    mgr.RiggedCardIds.Remove(card.Id);
-                                else if (mgr.RiggedCardIds.Count < maxPick)
-                                    mgr.RiggedCardIds.Add(card.Id);
-                                RebuildModals();
-                            })
-                            {
-                                BaseColor = picked ? new Color(45, 160, 70) : new Color(40, 50, 80)
-                            };
-                            cardBtn.SetBounds(18f + r * 78f, 54f + s * 102f, 70f, 92f);
-                            _riggedDrawerPanel.Append(cardBtn);
-                        }
-                    }
-                }
-
-                _mainPanel.Append(_riggedDrawerPanel);
-                return;
-            }
-
             if (_showDisposedViewer)
             {
                 _disposedDrawerPanel.RemoveAllChildren();
 
-                var header = new UIText(CardGameLang.Get("UI.DisposedModalHeader", mgr.DisposedPile.Count), 0.88f)
+                var header = new UIText(CardGameLang.Get("UI.DisposedModalHeader", mgr.DisposedPile.Count), 0.92f)
                 {
                     Left = { Pixels = 18f },
                     Top = { Pixels = 12f },
@@ -976,17 +943,17 @@ namespace HendecamMod.Common.Systems.CardGame
                 };
                 _disposedDrawerPanel.Append(header);
 
-                var closeBtn = new ResponsiveButton(CardGameLang.Get("UI.CloseViewerButton"), 0.8f, () =>
+                var closeBtn = new ResponsiveButton(CardGameLang.Get("UI.CloseViewerButton"), 0.82f, () =>
                 {
                     _showDisposedViewer = false;
                     RebuildModals();
                 });
-                closeBtn.SetBounds(PanelWidth - 32f - 170f, 8f, 155f, 32f);
+                closeBtn.SetBounds(InnerWidth - 172f, 8f, 158f, 34f);
                 _disposedDrawerPanel.Append(closeBtn);
 
                 if (mgr.DisposedPile.Count == 0)
                 {
-                    var emptyLabel = new UIText(CardGameLang.Get("UI.DisposedModalEmpty"), 0.85f)
+                    var emptyLabel = new UIText(CardGameLang.Get("UI.DisposedModalEmpty"), 0.9f)
                     {
                         HAlign = 0.5f,
                         VAlign = 0.5f,
@@ -1001,14 +968,86 @@ namespace HendecamMod.Common.Systems.CardGame
                     {
                         int col = idx % 13;
                         int row = idx / 13;
-                        var cardElem = new UICardElement(mgr.DisposedPile[idx], interactive: false, scale: 1f, spawnOffset: new Vector2(0f, 20f));
-                        cardElem.Left.Set(22f + col * 78f, 0f);
-                        cardElem.Top.Set(54f + row * 104f, 0f);
+                        var cardElem = new UICardElement(mgr.DisposedPile[idx], interactive: false, scale: 1.12f, spawnOffset: new Vector2(0f, 20f));
+                        cardElem.Left.Set(24f + col * 80f, 0f);
+                        cardElem.Top.Set(56f + row * 110f, 0f);
                         _disposedDrawerPanel.Append(cardElem);
                     }
                 }
 
                 _mainPanel.Append(_disposedDrawerPanel);
+            }
+        }
+
+        private void LayoutActionBar(bool canHostConfigure, bool isPresident, bool isHoldEm, bool isUno, int mySeat)
+        {
+            var mgr = CardGameManager.Instance;
+
+            float leftX = SidePad;
+            const float gap = 8f;
+
+            void PlaceLeft(ResponsiveButton btn, bool show)
+            {
+                if (show)
+                {
+                    btn.SetX(leftX);
+                    leftX += btn.Width.Pixels + gap;
+                    if (btn.Parent == null) _tableBodyContainer.Append(btn);
+                }
+                else
+                {
+                    btn.Remove();
+                }
+            }
+
+            PlaceLeft(_testBotBtn, canHostConfigure);
+            PlaceLeft(_houseModeBtn, canHostConfigure && isHoldEm);
+            PlaceLeft(_hardModeBtn, canHostConfigure && isPresident);
+            PlaceLeft(_unoFunModeBtn, canHostConfigure && isUno);
+            PlaceLeft(_betBtn, canHostConfigure);
+            PlaceLeft(_dealCardsBtn, canHostConfigure);
+
+            float rightX = PanelWidth - SidePad;
+
+            void PlaceRight(ResponsiveButton btn, bool show)
+            {
+                if (show)
+                {
+                    rightX -= btn.Width.Pixels;
+                    btn.SetX(rightX);
+                    rightX -= gap;
+                    if (btn.Parent == null) _tableBodyContainer.Append(btn);
+                }
+                else
+                {
+                    btn.Remove();
+                }
+            }
+
+            bool canForfeit = mgr.GameInProgress && mySeat >= 0 && mgr.Seats[mySeat].IsActiveInRound;
+            bool showSelfUno = isUno && mgr.GameInProgress && mySeat >= 0 && mgr.Seats[mySeat].IsActiveInRound;
+
+            PlaceRight(_forfeitBtn, canForfeit);
+
+            if (isHoldEm)
+            {
+                _playBtn.Remove();
+                _passBtn.Remove();
+                _selfUnoBtn.Remove();
+
+                PlaceRight(_holdEmAllInBtn, mgr.GameInProgress);
+                PlaceRight(_holdEmRaiseBtn, mgr.GameInProgress);
+                PlaceRight(_holdEmCheckCallBtn, mgr.GameInProgress);
+            }
+            else
+            {
+                _holdEmAllInBtn.Remove();
+                _holdEmRaiseBtn.Remove();
+                _holdEmCheckCallBtn.Remove();
+
+                PlaceRight(_selfUnoBtn, showSelfUno);
+                PlaceRight(_passBtn, mgr.GameInProgress);
+                PlaceRight(_playBtn, mgr.GameInProgress);
             }
         }
 
@@ -1025,6 +1064,14 @@ namespace HendecamMod.Common.Systems.CardGame
                 return;
             }
 
+            if (_wasGameInProgress && !mgr.GameInProgress)
+            {
+                _selectedHandCardIds.Clear();
+                _pendingWildCard = null;
+                _activeHandElements.Clear();
+            }
+            _wasGameInProgress = mgr.GameInProgress;
+
             if (_mainPanel.ContainsPoint(Main.MouseScreen))
                 Main.LocalPlayer.mouseInterface = true;
 
@@ -1033,65 +1080,46 @@ namespace HendecamMod.Common.Systems.CardGame
 
             if (_isDragging)
             {
-                _basePanelPos.X = Math.Clamp(Main.mouseX - _dragOffset.X, 10f, Math.Max(10f, Main.screenWidth - PanelWidth - 10f));
-                _basePanelPos.Y = Math.Clamp(Main.mouseY - _dragOffset.Y, 10f, Math.Max(10f, Main.screenHeight - PanelHeight - 10f));
+                _basePanelPos.X = Math.Clamp(Main.mouseX - _dragOffset.X, 8f, Math.Max(8f, Main.screenWidth - PanelWidth - 8f));
+                _basePanelPos.Y = Math.Clamp(Main.mouseY - _dragOffset.Y, 8f, Math.Max(8f, Main.screenHeight - PanelHeight - 8f));
                 SetAnimationProgress(_animProgress);
             }
 
-            ApplyModeThemeAndLayout(mgr.CurrentMode);
+            int mySeat = mgr.GetLocalControlledSeat();
+            int myStack = mySeat >= 0 ? mgr.Seats[mySeat].StackCopper : 0;
+            bool isMyTurn = mgr.GameInProgress && mySeat >= 0 && mgr.CurrentTurnSeat == mySeat;
+
+            ApplyModeThemeAndLayout(mgr.CurrentMode, isMyTurn);
 
             bool isPresident = mgr.CurrentMode == CardGameMode.President;
             bool isHoldEm = mgr.CurrentMode == CardGameMode.TexasHoldEm;
             bool isUno = mgr.CurrentMode == CardGameMode.Uno;
 
-            StyleModeTab(_tabPresidentBtn, isPresident, new Color(40, 125, 75, 250));
-            StyleModeTab(_tabHoldEmBtn, isHoldEm, new Color(40, 85, 155, 250));
-            StyleModeTab(_tabUnoBtn, isUno, new Color(175, 45, 45, 250));
-
             bool isHost = mgr.IsLocalPlayerHost();
             bool canHostConfigure = isHost && !mgr.GameInProgress;
+
+            StyleModeTab(_tabPresidentBtn, isPresident, new Color(40, 125, 75, 250), !canHostConfigure);
+            StyleModeTab(_tabHoldEmBtn, isHoldEm, new Color(40, 85, 155, 250), !canHostConfigure);
+            StyleModeTab(_tabUnoBtn, isUno, new Color(175, 45, 45, 250), !canHostConfigure);
 
             int seatedCount = mgr.Seats.Count(s => s.Type != SeatType.Closed);
             int displayPot = mgr.GameInProgress ? mgr.TotalPotCopper : mgr.BetAmountCopper * Math.Max(2, seatedCount);
 
+            LayoutActionBar(canHostConfigure, isPresident, isHoldEm, isUno, mySeat);
+
             if (canHostConfigure)
             {
-                if (_testBotBtn.Parent == null) _tableBodyContainer.Append(_testBotBtn);
-
-                if (isHoldEm)
-                {
-                    if (_houseModeBtn.Parent == null) _tableBodyContainer.Append(_houseModeBtn);
-                }
-                else
-                {
-                    _houseModeBtn.Remove();
-                }
-
-                if (!CardGameManager.HideCheats)
-                {
-                    if (_setCardsBtn.Parent == null) _tableBodyContainer.Append(_setCardsBtn);
-                }
-                else
-                {
-                    _setCardsBtn.Remove();
-                }
-
-                if (isPresident)
-                {
-                    if (_hardModeBtn.Parent == null) _tableBodyContainer.Append(_hardModeBtn);
-                }
-                else
-                {
-                    _hardModeBtn.Remove();
-                }
-
-                if (_betBtn.Parent == null) _tableBodyContainer.Append(_betBtn);
-                if (_dealCardsBtn.Parent == null) _tableBodyContainer.Append(_dealCardsBtn);
-
                 _hardModeBtn.SetText(CardGameLang.Get(mgr.HardMode ? "UI.HardModeOnButton" : "UI.HardModeOffButton"));
                 _hardModeBtn.BaseColor = mgr.HardMode ? new Color(170, 55, 25, 245) : new Color(45, 75, 115, 240);
                 _hardModeBtn.HoverColor = mgr.HardMode ? new Color(215, 80, 40, 255) : new Color(75, 115, 170, 255);
                 _hardModeBtn.BaseBorderColor = mgr.HardMode ? Color.Gold : new Color(20, 30, 45);
+
+                _unoFunModeBtn.SetText(CardGameLang.Get(mgr.UnoFunMode ? "UI.UnoFunModeOnButton" : "UI.UnoFunModeOffButton"));
+                _unoFunModeBtn.BaseColor = mgr.UnoFunMode ? new Color(185, 70, 25, 245) : new Color(68, 42, 72, 240);
+                _unoFunModeBtn.HoverColor = mgr.UnoFunMode ? new Color(230, 95, 35, 255) : new Color(102, 62, 110, 255);
+                _unoFunModeBtn.BaseBorderColor = mgr.UnoFunMode ? Color.Gold : new Color(20, 30, 45);
+                if (_unoFunModeBtn.IsMouseHovering)
+                    Main.instance.MouseText(CardGameLang.Get("UI.UnoFunModeTooltip"));
 
                 _betBtn.SetText(CardGameLang.Get("UI.BetButton", CardGameLang.FormatCoins(mgr.BetAmountCopper)));
                 if (_betBtn.IsMouseHovering)
@@ -1101,33 +1129,14 @@ namespace HendecamMod.Common.Systems.CardGame
                         CardGameLang.FormatCoins(displayPot)));
                 }
             }
-            else
-            {
-                _testBotBtn.Remove();
-                _houseModeBtn.Remove();
-                _setCardsBtn.Remove();
-                _hardModeBtn.Remove();
-                _betBtn.Remove();
-                _dealCardsBtn.Remove();
-                if (_showRiggedPicker)
-                {
-                    _showRiggedPicker = false;
-                    RebuildModals();
-                }
-            }
 
-            int mySeat = mgr.GetLocalControlledSeat();
-            int myStack = mySeat >= 0 ? mgr.Seats[mySeat].StackCopper : 0;
+            bool pickingWildColor = _pendingWildCard.HasValue;
+            bool handCanInteract = !isHoldEm && !pickingWildColor;
+            foreach (var elem in _activeHandElements.Values)
+                elem.Interactive = handCanInteract;
 
             if (isHoldEm)
             {
-                _playBtn.Remove();
-                _passBtn.Remove();
-                _selfUnoBtn.Remove();
-                if (_holdEmCheckCallBtn.Parent == null) _tableBodyContainer.Append(_holdEmCheckCallBtn);
-                if (_holdEmRaiseBtn.Parent == null) _tableBodyContainer.Append(_holdEmRaiseBtn);
-                if (_holdEmAllInBtn.Parent == null) _tableBodyContainer.Append(_holdEmAllInBtn);
-
                 if (mySeat >= 0)
                 {
                     int toCall = Math.Max(0, mgr.CurrentStreetHighBetCopper - mgr.Seats[mySeat].CurrentStreetBetCopper);
@@ -1136,49 +1145,58 @@ namespace HendecamMod.Common.Systems.CardGame
                         : CardGameLang.Get("UI.CheckButton"));
                     _holdEmRaiseBtn.SetText(CardGameLang.Get("UI.RaiseButton", CardGameLang.FormatCoins(mgr.GetRaiseStepCopper())));
                 }
+                _holdEmCheckCallBtn.IsDisabled = !isMyTurn;
+                _holdEmRaiseBtn.IsDisabled = !isMyTurn;
+                _holdEmAllInBtn.IsDisabled = !isMyTurn;
             }
             else
             {
-                _holdEmCheckCallBtn.Remove();
-                _holdEmRaiseBtn.Remove();
-                _holdEmAllInBtn.Remove();
-                if (_playBtn.Parent == null) _tableBodyContainer.Append(_playBtn);
-                if (_passBtn.Parent == null) _tableBodyContainer.Append(_passBtn);
-
                 if (isUno)
                 {
                     _playBtn.SetText(CardGameLang.Get("UI.PlayCardButton"));
-                    _passBtn.SetText(CardGameLang.Get(mgr.UnoHasDrawnThisTurn && mgr.CurrentTurnSeat == mySeat
-                        ? "UI.PassTurnButton"
-                        : "UI.DrawCardButton"));
-
-                    if (mgr.GameInProgress && mySeat >= 0 && mgr.Seats[mySeat].IsActiveInRound)
+                    bool hasStackPenalty = mgr.UnoFunMode && mgr.UnoPendingDrawCount > 0;
+                    if (hasStackPenalty && isMyTurn)
                     {
-                        bool shouldGlow = !mgr.Seats[mySeat].CalledUno &&
-                            (mgr.Seats[mySeat].Hand.Count == 1 || (mgr.Seats[mySeat].Hand.Count == 2 && mgr.CurrentTurnSeat == mySeat));
-                        _selfUnoBtn.GlowWhenAlert = shouldGlow;
-                        if (_selfUnoBtn.Parent == null)
-                            _tableBodyContainer.Append(_selfUnoBtn);
+                        _passBtn.SetText(CardGameLang.Get("UI.DrawStackButton", mgr.UnoPendingDrawCount));
+                        _passBtn.GlowWhenAlert = !pickingWildColor;
                     }
                     else
                     {
-                        _selfUnoBtn.Remove();
+                        _passBtn.SetText(CardGameLang.Get(mgr.UnoHasDrawnThisTurn && mgr.CurrentTurnSeat == mySeat
+                            ? "UI.PassTurnButton"
+                            : "UI.DrawCardButton"));
+                        _passBtn.GlowWhenAlert = false;
                     }
+
+                    if (mgr.GameInProgress && mySeat >= 0 && mgr.Seats[mySeat].IsActiveInRound)
+                    {
+                        bool shouldGlow = !pickingWildColor && !mgr.Seats[mySeat].CalledUno &&
+                            (mgr.Seats[mySeat].Hand.Count == 1 || (mgr.Seats[mySeat].Hand.Count == 2 && mgr.CurrentTurnSeat == mySeat));
+                        _selfUnoBtn.GlowWhenAlert = shouldGlow;
+                    }
+                    _selfUnoBtn.IsDisabled = pickingWildColor;
                 }
                 else
                 {
                     _playBtn.SetText(CardGameLang.Get("UI.PlayHandButton"));
                     _passBtn.SetText(CardGameLang.Get("UI.PassTurnButton"));
-                    _selfUnoBtn.Remove();
+                    _passBtn.GlowWhenAlert = false;
                 }
+
+                _playBtn.IsDisabled = !isMyTurn || pickingWildColor;
+                _passBtn.IsDisabled = !isMyTurn || pickingWildColor;
             }
+
+            _forfeitBtn.SetText(CardGameLang.Get(isHoldEm ? "UI.FoldButton" : "UI.ForfeitButton"));
+            _forfeitBtn.IsDisabled = pickingWildColor;
 
             for (int i = 0; i < CardGameManager.MaxSeats; i++)
             {
                 bool showCatchBtn = isUno && mgr.GameInProgress && i != mySeat && mgr.Seats[i].IsActiveInRound;
                 if (showCatchBtn)
                 {
-                    _catchUnoButtons[i].GlowWhenAlert = mgr.Seats[i].Hand.Count == 1 && !mgr.Seats[i].CalledUno;
+                    _catchUnoButtons[i].IsDisabled = pickingWildColor;
+                    _catchUnoButtons[i].GlowWhenAlert = !pickingWildColor && mgr.Seats[i].Hand.Count == 1 && !mgr.Seats[i].CalledUno;
                     if (_catchUnoButtons[i].Parent == null)
                         _tableBodyContainer.Append(_catchUnoButtons[i]);
                 }
@@ -1237,27 +1255,20 @@ namespace HendecamMod.Common.Systems.CardGame
                 _retreatBtn.Remove();
             }
 
-            bool canForfeit = mgr.GameInProgress && mySeat >= 0 && mgr.Seats[mySeat].IsActiveInRound;
-            if (canForfeit)
-            {
-                _forfeitBtn.SetText(CardGameLang.Get(isHoldEm ? "UI.FoldButton" : "UI.ForfeitButton"));
-                if (_forfeitBtn.Parent == null) _tableBodyContainer.Append(_forfeitBtn);
-            }
-            else
-            {
-                _forfeitBtn.Remove();
-            }
-
-            bool anyModalOpen = _showRiggedPicker || _showDisposedViewer;
-            if (anyModalOpen)
+            if (_showDisposedViewer)
                 _tableBodyContainer.Remove();
             else if (_tableBodyContainer.Parent == null)
                 _mainPanel.Append(_tableBodyContainer);
 
             string baseTitle = CardGameLang.Get(mgr.GameInProgress ? "UI.TitleLocked" : "UI.TitleDraggable");
-            string hardTag = (isPresident && mgr.HardMode) ? $" {CardGameLang.Get("UI.HardModeTag")}" : "";
-            _titleText.SetText(baseTitle + hardTag);
-            _titleText.TextColor = (isPresident && mgr.HardMode) ? new Color(255, 180, 90) : Color.White;
+            string modeTag = "";
+            if (isPresident && mgr.HardMode)
+                modeTag = $" {CardGameLang.Get("UI.HardModeTag")}";
+            else if (isUno && mgr.UnoFunMode)
+                modeTag = $" {CardGameLang.Get("UI.UnoFunModeTag")}";
+
+            _titleText.SetText(baseTitle + modeTag);
+            _titleText.TextColor = !string.IsNullOrEmpty(modeTag) ? new Color(255, 190, 95) : Color.White;
 
             _potInfoText.SetText(!isHoldEm
                 ? CardGameLang.Get("UI.PotHeaderSimple",
@@ -1277,23 +1288,7 @@ namespace HendecamMod.Common.Systems.CardGame
                     CardGameLang.FormatCoins(mgr.CurrentStreetHighBetCopper)));
                 _pileComboText.TextColor = Color.White;
             }
-            else if (isUno)
-            {
-                if (mgr.CenterPile.Count > 0)
-                {
-                    PlayingCard top = mgr.CenterPile[mgr.CenterPile.Count - 1];
-                    string dirStr = mgr.UnoPlayDirection >= 0 ? CardGameLang.Get("UI.UnoDirClockwise") : CardGameLang.Get("UI.UnoDirCounter");
-                    string colStr = CardGameLang.Get($"UnoColors.{mgr.ActiveUnoColor}");
-                    _pileComboText.SetText(CardGameLang.Get("UI.UnoCenterHeader", top.GetUnoFullName(), colStr, dirStr));
-                    _pileComboText.TextColor = PlayingCard.GetUnoColorTint(mgr.ActiveUnoColor);
-                }
-                else
-                {
-                    _pileComboText.SetText(CardGameLang.Get("UI.CenterPileEmpty"));
-                    _pileComboText.TextColor = Color.White;
-                }
-            }
-            else
+            else if (!isUno)
             {
                 _pileComboText.TextColor = Color.White;
             }
@@ -1301,11 +1296,12 @@ namespace HendecamMod.Common.Systems.CardGame
             if (mgr.DisposedPile.Count > _lastDisposedCount)
             {
                 int added = Math.Min(4, mgr.DisposedPile.Count - _lastDisposedCount);
+                float flyY = _centerTable.Top.Pixels + _centerTable.Height.Pixels * 0.5f;
                 for (int i = 0; i < added; i++)
                 {
                     var fly = new FlyingCardBackElement(
-                        new Vector2(400f + i * 25f, 250f),
-                        new Vector2(PanelWidth - 98f, 250f));
+                        new Vector2(420f + i * 25f, flyY),
+                        new Vector2(PanelWidth - SidePad - DisposedWidth * 0.5f, flyY));
                     _tableBodyContainer.Append(fly);
                     _flyingDiscards.Add(fly);
                 }
@@ -1345,9 +1341,10 @@ namespace HendecamMod.Common.Systems.CardGame
             }
         }
 
-        private static void StyleModeTab(ResponsiveButton tab, bool active, Color activeColor)
+        private static void StyleModeTab(ResponsiveButton tab, bool active, Color activeColor, bool locked)
         {
-            tab.BaseColor = active ? activeColor : new Color(26, 34, 42, 215);
+            tab.IsDisabled = locked && !active;
+            tab.BaseColor = active ? activeColor : new Color(26, 34, 42, locked ? 150 : 220);
             tab.BaseBorderColor = active ? Color.Gold : new Color(20, 30, 45);
         }
 
@@ -1358,7 +1355,7 @@ namespace HendecamMod.Common.Systems.CardGame
 
             if (pile.Count == 0)
             {
-                if (mgr.CurrentMode == CardGameMode.President)
+                if (mgr.CurrentMode == CardGameMode.President || mgr.CurrentMode == CardGameMode.TexasHoldEm)
                     _pileComboText.SetText(CardGameLang.Get("UI.CenterPileEmpty"));
                 return;
             }
@@ -1371,21 +1368,25 @@ namespace HendecamMod.Common.Systems.CardGame
 
             Vector2 spawnOffset = (fromSeat == localSeat)
                 ? new Vector2(0f, 165f)
-                : new Vector2((Math.Max(0, fromSeat) * 254f) - 290f, -100f);
+                : new Vector2((Math.Max(0, fromSeat) * 265f) - 310f, -110f);
+
+            float cardScale = mgr.CurrentMode == CardGameMode.Uno ? 1.24f : 1.38f;
+            float cardWidth = 56f * cardScale;
+            float cardHeight = 80f * cardScale;
 
             float usableWidth = _pileContainer.Width.Pixels - 16f;
-            float cardWidth = 56f;
-            float maxStep = 66f;
+            float maxStep = cardWidth + 14f;
             float step = pile.Count <= 1 ? 0f : Math.Min(maxStep, (usableWidth - cardWidth) / (pile.Count - 1));
             float totalOccupiedWidth = cardWidth + (pile.Count - 1) * step;
             float startX = Math.Max(8f, (_pileContainer.Width.Pixels - totalOccupiedWidth) * 0.5f);
+            float topY = Math.Max(4f, (_pileContainer.Height.Pixels - cardHeight) * 0.5f);
 
             for (int i = 0; i < pile.Count; i++)
             {
-                float startRot = mgr.CurrentMode == CardGameMode.TexasHoldEm ? 0f : (i - (pile.Count - 1) * 0.5f) * 0.18f;
-                var cardElem = new UICardElement(pile[i], interactive: false, scale: 1f, spawnOffset: spawnOffset, spawnRotation: startRot);
+                float startRot = mgr.CurrentMode == CardGameMode.TexasHoldEm ? 0f : (i - (pile.Count - 1) * 0.5f) * 0.16f;
+                var cardElem = new UICardElement(pile[i], interactive: false, scale: cardScale, spawnOffset: spawnOffset, spawnRotation: startRot);
                 cardElem.Left.Set(startX + i * step, 0f);
-                cardElem.Top.Set(18f, 0f);
+                cardElem.Top.Set(topY, 0f);
                 _pileContainer.Append(cardElem);
             }
         }
@@ -1400,13 +1401,14 @@ namespace HendecamMod.Common.Systems.CardGame
             }
 
             var mgr = CardGameManager.Instance;
-            bool interactiveHand = mgr.CurrentMode != CardGameMode.TexasHoldEm;
+            bool interactiveHand = mgr.CurrentMode != CardGameMode.TexasHoldEm && !_pendingWildCard.HasValue; float cardWidth = 56f * HandCardScale;
+            float cardHeight = 80f * HandCardScale;
             float usableWidth = _handContainer.Width.Pixels - 16f;
-            float cardWidth = 56f;
-            float maxStep = 64f;
+            float maxStep = cardWidth + 9f;
             float step = myHand.Count <= 1 ? 0f : Math.Min(maxStep, (usableWidth - cardWidth) / (myHand.Count - 1));
             float totalOccupiedWidth = cardWidth + (myHand.Count - 1) * step;
             float startX = Math.Max(8f, (_handContainer.Width.Pixels - totalOccupiedWidth) * 0.5f);
+            float targetY = Math.Max(14f, (_handContainer.Height.Pixels - cardHeight) * 0.5f + 4f);
 
             var nextDict = new Dictionary<byte, UICardElement>();
 
@@ -1414,12 +1416,12 @@ namespace HendecamMod.Common.Systems.CardGame
             {
                 PlayingCard card = myHand[i];
                 float targetX = startX + i * step;
-                float targetY = 18f;
 
                 if (_activeHandElements.TryGetValue(card.Id, out var existingElem))
                 {
                     existingElem.Card = card;
                     existingElem.Interactive = interactiveHand;
+                    existingElem.SetScale(HandCardScale);
                     existingElem.SetSlideTarget(targetX, targetY);
                     existingElem.IsSelected = interactiveHand && _selectedHandCardIds.Contains(card.Id);
                     _handContainer.Append(existingElem);
@@ -1427,9 +1429,9 @@ namespace HendecamMod.Common.Systems.CardGame
                 }
                 else
                 {
-                    var newElem = new UICardElement(card, interactive: interactiveHand, scale: 1f, onCardPressed: elem =>
+                    var newElem = new UICardElement(card, interactive: interactiveHand, scale: HandCardScale, onCardPressed: elem =>
                     {
-                        if (!elem.Interactive)
+                        if (!elem.Interactive || _pendingWildCard.HasValue)
                             return;
 
                         if (CardGameManager.Instance.CurrentMode == CardGameMode.Uno)

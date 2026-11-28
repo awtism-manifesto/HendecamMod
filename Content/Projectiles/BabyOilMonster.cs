@@ -429,8 +429,20 @@ public class BabyOilMonster : ModProjectile
 
     private bool IsGapAhead(int dir)
     {
-        Vector2 footCheck = new(Projectile.Center.X + dir * (Projectile.width * 0.5f + 8f) - 4f, Projectile.Bottom.Y + 2f);
-        return Collision.TileCollision(footCheck, new Vector2(0f, 24f), 8, 8, fallThrough: false).Y >= 24f;
+        int tileX = (int)((Projectile.Center.X + dir * (Projectile.width * 0.5f + 8f)) / 16f);
+        int startY = (int)((Projectile.Bottom.Y + 2f) / 16f);
+
+        for (int y = startY; y <= startY + 1; y++)
+        {
+            if (!WorldGen.InWorld(tileX, y, 1))
+                continue;
+
+            Tile tile = Main.tile[tileX, y];
+            if (tile.HasUnactuatedTile && (Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]))
+                return false;
+        }
+
+        return true;
     }
 
     private bool CheckActive(Player owner)

@@ -36,7 +36,7 @@ public class ChinookSupplyCrate : ModProjectile
     {
         Projectile.ai[0]++;
         float sway = MathF.Sin(Projectile.ai[0] * 0.08f + Projectile.whoAmI) * 0.12f;
-        Projectile.velocity.X = MathHelper.Lerp(Projectile.velocity.X, sway * 12f, 0.04f);
+        Projectile.velocity.X *= 0.9f;
         Projectile.velocity.Y = MathHelper.Clamp(Projectile.velocity.Y + 0.15f, -10f, 10f);
         Projectile.rotation = MathHelper.Lerp(Projectile.rotation, Projectile.velocity.X * 0.06f, 0.15f);
 
