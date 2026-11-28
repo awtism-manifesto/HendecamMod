@@ -66,7 +66,7 @@ public class RednecksRustBucket : ModItem
         Item.noUseGraphic = false;
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/HeavyShotgun")
         {
-            Volume = 1.1f,
+            Volume = 0.4f,
             PitchVariance = 0.2f,
             MaxInstances = 10,
 

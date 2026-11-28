@@ -70,7 +70,7 @@ public class PortableTower : ModItem
             // Create a projectile.
             Projectile.NewProjectileDirect(source, position, newVelocity, type, damage, knockback, player.whoAmI);
         }
-        SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/HeatLaser") { Volume = 0.45f, PitchVariance = 0, MaxInstances = 333 });
+        SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/HeatLaser") { Volume = 0.175f, PitchVariance = 0, MaxInstances = 333 });
         return false; // Return false because we don't want tModLoader to shoot projectile
     }
 

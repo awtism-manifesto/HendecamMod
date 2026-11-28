@@ -53,19 +53,19 @@ public class AmmoRecycler : ModItem
     {
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/ThiccShotgun")
         {
-            Volume = 0.67f,
+            Volume = 0.3f,
 
             MaxInstances = 100,
         });
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/AmmoGun2")
         {
-            Volume = 1.15f,
+            Volume = 0.6f,
 
             MaxInstances = 100,
         });
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/AmmoGun1")
         {
-            Volume = 1.15f,
+            Volume = 0.6f,
 
             MaxInstances = 100,
         });

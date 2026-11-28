@@ -25,7 +25,7 @@ public class UraniumShotgun : ModItem
         Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
         Item.UseSound = new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/HeavyShotgun")
         {
-            Volume = 2.1f,
+            Volume = 0.7f,
             PitchVariance = 0.2f,
             MaxInstances = 10,
         };

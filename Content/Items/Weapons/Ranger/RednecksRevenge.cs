@@ -61,7 +61,7 @@ public class RednecksRevenge : ModItem
 
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/HeavyShotgun")
         {
-            Volume = 0.85f,
+            Volume = 0.45f,
             PitchVariance = 0.2f,
             MaxInstances = 10,
 

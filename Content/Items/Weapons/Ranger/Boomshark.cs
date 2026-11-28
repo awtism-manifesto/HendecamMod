@@ -19,7 +19,7 @@ public class Boomshark : ModItem
         Item.autoReuse = true;
         Item.UseSound = new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/HeavyShotgun")
         {
-            Volume = 0.67f,
+            Volume = 0.29f,
             Pitch = 0.5f,
             PitchVariance = 0.2f,
             MaxInstances = 10,

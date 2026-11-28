@@ -19,7 +19,7 @@ public class AA12 : ModItem
         Item.autoReuse = true; 
         Item.UseSound = new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/HeavyShotgun")
         {
-            Volume = 0.67f,
+            Volume = 0.25f,
             PitchVariance = 0.2f,
             MaxInstances = 10,
         };
