@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HendecamMod.Networking.Packets;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria;
 using Terraria.Audio;
@@ -80,16 +81,16 @@ namespace HendecamMod.Common.Systems.CardGame
             if (widest * scale > maxWidth)
                 scale = maxWidth / widest;
 
-            float lineHeight = font.LineSpacing * scale * 0.88f;
-            float totalHeight = lines.Count * lineHeight;
+            float lineHeight = font.LineSpacing * scale * 0.92f;
+            float totalHeight = lines.Count * lineHeight + 4f;
             if (totalHeight > bounds.Height)
             {
                 scale *= bounds.Height / totalHeight;
-                lineHeight = font.LineSpacing * scale * 0.88f;
-                totalHeight = lines.Count * lineHeight;
+                lineHeight = font.LineSpacing * scale * 0.92f;
+                totalHeight = lines.Count * lineHeight + 4f;
             }
 
-            float startY = bounds.Y + (bounds.Height - totalHeight) * 0.5f + 2f;
+            float startY = bounds.Y + MathF.Max(0f, (bounds.Height - totalHeight) * 0.5f);
             for (int i = 0; i < lines.Count; i++)
             {
                 ChatManager.DrawColorCodedStringWithShadow(
@@ -613,9 +614,10 @@ namespace HendecamMod.Common.Systems.CardGame
             float startX = dim.X + (dim.Width - totalW) * 0.5f;
             float topY = dim.Y + 58f;
 
-            bool hasUnoBack = ModContent.HasAsset(UICardElement.UnoBackPath);
+            string backPath = UICardElement.GetActiveBackPath();
+            bool hasUnoBack = ModContent.HasAsset(backPath);
             Texture2D tex = hasUnoBack
-                ? ModContent.Request<Texture2D>(UICardElement.UnoBackPath).Value
+                ? ModContent.Request<Texture2D>(backPath, AssetRequestMode.ImmediateLoad).Value
                 : TextureAssets.MagicPixel.Value;
 
             Color tint = Color.White * brightness;
@@ -685,7 +687,182 @@ namespace HendecamMod.Common.Systems.CardGame
         public const string SheetPath = "HendecamMod/Assets/Textures/Misc/CardDeck";
         public const string BackPath = "HendecamMod/Assets/Textures/Misc/CardBack";
         public const string UnoSheetPath = "HendecamMod/Assets/Textures/Misc/UnoDeck";
+        public const string UnoOverlayPath = "HendecamMod/Assets/Textures/Misc/UnoDeckOverlay";
         public const string UnoBackPath = "HendecamMod/Assets/Textures/Misc/UnoBack";
+        public const string UnoMercySheetPath = "HendecamMod/Assets/Textures/Misc/UnoDeck_Mercy";
+        public const string UnoMercyBackPath = "HendecamMod/Assets/Textures/Misc/UnoBack_Mercy";
+
+        private const int UnoMercyTotalFrames = 21;
+        private static readonly Dictionary<UnoColor, Texture2D> _mercyBaseTextures = new Dictionary<UnoColor, Texture2D>();
+
+        public static string GetActiveBackPath()
+        {
+            var mgr = CardGameManager.Instance;
+            if (mgr.CurrentMode == CardGameMode.Uno)
+                return mgr.IsUnoMercy ? UnoMercyBackPath : UnoBackPath;
+
+            return BackPath;
+        }
+
+        public static void UnloadTextures()
+        {
+            if (_mercyBaseTextures.Count == 0)
+                return;
+
+            var toDispose = new List<Texture2D>(_mercyBaseTextures.Values);
+            _mercyBaseTextures.Clear();
+            Main.QueueMainThreadAction(() =>
+            {
+                foreach (var tex in toDispose)
+                {
+                    if (tex != null && !tex.IsDisposed)
+                        tex.Dispose();
+                }
+            });
+        }
+
+        private static void GetMercyPalette(UnoColor color, out Color deep, out Color mid, out Color bright)
+        {
+            switch (color)
+            {
+                case UnoColor.Red:
+                    deep = new Color(110, 12, 18);
+                    mid = new Color(182, 24, 30);
+                    bright = new Color(230, 56, 48);
+                    break;
+                case UnoColor.Yellow:
+                    deep = new Color(142, 92, 6);
+                    mid = new Color(208, 154, 14);
+                    bright = new Color(246, 206, 46);
+                    break;
+                case UnoColor.Green:
+                    deep = new Color(12, 76, 30);
+                    mid = new Color(26, 138, 54);
+                    bright = new Color(62, 188, 86);
+                    break;
+                case UnoColor.Blue:
+                    deep = new Color(10, 48, 118);
+                    mid = new Color(20, 96, 194);
+                    bright = new Color(58, 152, 238);
+                    break;
+                default:
+                    deep = new Color(36, 36, 42);
+                    mid = new Color(64, 64, 72);
+                    bright = new Color(96, 96, 108);
+                    break;
+            }
+        }
+
+        private static float Hash01(int x, int y, int seed)
+        {
+            unchecked
+            {
+                uint h = (uint)(x * 374761393 + y * 668265263 + seed * 1442695041);
+                h = (h ^ (h >> 13)) * 1274126177u;
+                return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
+            }
+        }
+
+        private static Texture2D GetOrCreateMercyBaseTexture(Texture2D mercySheet, UnoColor color)
+        {
+            if (_mercyBaseTextures.TryGetValue(color, out Texture2D cached) && cached != null && !cached.IsDisposed)
+                return cached;
+
+            int frameW = mercySheet.Width;
+            int frameH = mercySheet.Height / UnoMercyTotalFrames;
+            if (frameW <= 0 || frameH <= 0)
+                return null;
+
+            Color[] src = new Color[frameW * frameH];
+            mercySheet.GetData(0, new Rectangle(0, 0, frameW, frameH), src, 0, src.Length);
+            Color[] dst = new Color[src.Length];
+
+            GetMercyPalette(color, out Color deepCol, out Color midCol, out Color brightCol);
+
+            float halfW = frameW * 0.5f;
+            float halfH = frameH * 0.5f;
+            int seed = (int)color * 97 + 13;
+
+            for (int y = 0; y < frameH; y++)
+            {
+                float ny = (y + 0.5f - halfH) / halfH;
+                for (int x = 0; x < frameW; x++)
+                {
+                    int idx = y * frameW + x;
+                    Color px = src[idx];
+                    if (px.A == 0)
+                    {
+                        dst[idx] = Color.Transparent;
+                        continue;
+                    }
+
+                    // Keep the black border and black tilted oval outline untinted
+                    float lum = (px.R + px.G + px.B) / (3f * 255f);
+                    if (lum < 0.22f)
+                    {
+                        dst[idx] = px;
+                        continue;
+                    }
+
+                    // Approximate the tilted No Mercy oval coordinate space (~30 deg tilt)
+                    float rx = nx_rot(x, halfW, ny, 0.866f, -0.5f);
+                    float ry = ny_rot(x, halfW, ny, 0.5f, 0.866f);
+                    float ovalDist = MathF.Sqrt((rx / 0.62f) * (rx / 0.62f) + (ry / 0.94f) * (ry / 0.94f));
+                    bool insideOval = ovalDist < 1.0f;
+
+                    float nx = (x + 0.5f - halfW) / halfW;
+                    // Diagonal satin sweep across the card (brighter upper-center/right, deeper lower-left & corners)
+                    float diagSweep = MathHelper.Clamp(0.52f + nx * 0.24f - ny * 0.42f, 0f, 1f);
+                    float sheenBand = MathF.Exp(-MathF.Pow((rx * 0.85f + ry * 0.45f + 0.12f) / 0.46f, 2f));
+
+                    Color shaded;
+                    if (insideOval)
+                    {
+                        float centerLift = MathHelper.Clamp(1f - ovalDist * 0.42f, 0f, 1f);
+                        float t = MathHelper.Clamp(diagSweep * 0.6f + sheenBand * 0.35f + centerLift * 0.22f, 0f, 1f);
+                        shaded = t < 0.5f
+                            ? Color.Lerp(deepCol, midCol, t * 2f)
+                            : Color.Lerp(midCol, brightCol, (t - 0.5f) * 2f);
+                    }
+                    else
+                    {
+                        float edgeDarken = MathHelper.Clamp((ovalDist - 0.95f) * 0.85f, 0f, 1f);
+                        float t = MathHelper.Clamp(diagSweep * 0.55f - edgeDarken * 0.45f, 0f, 1f);
+                        shaded = Color.Lerp(deepCol, midCol, t);
+                    }
+
+                    // Subtle real-life distressed grunge specks and fine diagonal scuff lines
+                    float nSpeck = Hash01(x, y, seed);
+                    float nStreak = Hash01((x + y) / 2, y - x / 3, seed + 5);
+                    if (nSpeck > 0.965f)
+                        shaded = Color.Lerp(shaded, Color.White, 0.28f);
+                    else if (nStreak > 0.95f && MathF.Abs(nx) > 0.35f)
+                        shaded = Color.Lerp(shaded, Color.White, 0.16f);
+                    else if (nSpeck < 0.055f)
+                        shaded = Color.Lerp(shaded, Color.Black, 0.14f);
+
+                    shaded.A = px.A;
+                    dst[idx] = shaded;
+                }
+            }
+
+            Texture2D generated = new Texture2D(Main.graphics.GraphicsDevice, frameW, frameH);
+            generated.SetData(dst);
+            _mercyBaseTextures[color] = generated;
+            return generated;
+        }
+
+        private static float nx_rot(int x, float halfW, float ny, float c, float s)
+        {
+            float nx = (x + 0.5f - halfW) / halfW;
+            return nx * c + ny * s;
+        }
+
+        private static float ny_rot(int x, float halfW, float ny, float s, float c)
+        {
+            float nx = (x + 0.5f - halfW) / halfW;
+            return nx * s + ny * c;
+        }
 
         public UICardElement(PlayingCard card, bool interactive, float scale = 1f, Action<UICardElement> onCardPressed = null, Vector2? spawnOffset = null, float spawnRotation = 0f)
         {
@@ -699,6 +876,20 @@ namespace HendecamMod.Common.Systems.CardGame
 
             Width.Set(56f * scale, 0f);
             Height.Set(80f * scale, 0f);
+        }
+
+        public override bool ContainsPoint(Vector2 point)
+        {
+            CalculatedStyle dim = GetDimensions();
+            float centerX = dim.X + dim.Width * 0.5f + _currentDrawOffset.X;
+            float centerY = dim.Y + dim.Height * 0.5f + _currentDrawOffset.Y + _currentLift;
+            float halfW = (56f * _currentScale) * 0.5f + 5f;
+            float halfH = (80f * _currentScale) * 0.5f;
+
+            return point.X >= centerX - halfW
+                && point.X <= centerX + halfW
+                && point.Y >= centerY - halfH - 14f
+                && point.Y <= centerY + halfH + 10f;
         }
 
         public void SetScale(float scale)
@@ -739,8 +930,11 @@ namespace HendecamMod.Common.Systems.CardGame
 
             if (IsMouseHovering)
             {
-                bool isUno = CardGameManager.Instance.CurrentMode == CardGameMode.Uno;
-                Main.instance.MouseText(isUno ? Card.GetUnoFullName() : Card.GetFullName());
+                var mgr = CardGameManager.Instance;
+                string tooltip = mgr.CurrentMode == CardGameMode.Uno
+                    ? (mgr.IsUnoMercy ? Card.GetMercyFullName() : Card.GetUnoFullName())
+                    : Card.GetFullName();
+                Main.instance.MouseText(tooltip);
             }
         }
 
@@ -756,39 +950,113 @@ namespace HendecamMod.Common.Systems.CardGame
             Color borderColor = IsSelected ? Color.Gold : (IsMouseHovering && Interactive ? Color.Yellow : new Color(20, 20, 30));
             spriteBatch.Draw(pixel, new Rectangle(rect.X - pad, rect.Y - pad, rect.Width + pad * 2, rect.Height + pad * 2), borderColor);
 
-            bool isUno = CardGameManager.Instance.CurrentMode == CardGameMode.Uno;
+            var mgr = CardGameManager.Instance;
+            bool isUno = mgr.CurrentMode == CardGameMode.Uno;
             if (isUno)
             {
-                if (ModContent.HasAsset(UnoSheetPath))
+                if (mgr.IsUnoMercy && ModContent.HasAsset(UnoMercySheetPath))
                 {
-                    Texture2D unoSheet = ModContent.Request<Texture2D>(UnoSheetPath).Value;
-                    int frameW = unoSheet.Width;
-                    int frameH = unoSheet.Height / 16;
-                    Rectangle src = Card.GetUnoSheetSourceRect(frameW, frameH);
-                    Vector2 origin = new Vector2(frameW * 0.5f, frameH * 0.5f);
-                    Vector2 drawScale = new Vector2((56f / frameW) * _currentScale, (80f / frameH) * _currentScale);
+                    Texture2D mercySheet = ModContent.Request<Texture2D>(UnoMercySheetPath, AssetRequestMode.ImmediateLoad).Value;
+                    if (mercySheet != null && mercySheet.Width > 0 && mercySheet.Height >= UnoMercyTotalFrames)
+                    {
+                        int frameW = mercySheet.Width;
+                        int frameH = mercySheet.Height / UnoMercyTotalFrames;
+                        Rectangle faceSrc = Card.GetMercySheetSourceRect(frameW, frameH);
+                        Vector2 origin = new Vector2(frameW * 0.5f, frameH * 0.5f);
+                        Vector2 drawScale = new Vector2((56f / frameW) * _currentScale, (80f / frameH) * _currentScale);
 
-                    Color tint = Card.IsUnoWild ? Color.White : Card.GetUnoTintColor();
-                    spriteBatch.Draw(unoSheet, center, src, tint, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
-                    return;
+                        if (!Card.IsMercyWild)
+                        {
+                            Texture2D baseTex = GetOrCreateMercyBaseTexture(mercySheet, Card.MercyUnoCol);
+                            if (baseTex != null)
+                                spriteBatch.Draw(baseTex, center, null, Color.White, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
+
+                            spriteBatch.Draw(mercySheet, center, faceSrc, Color.White, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
+                        }
+                        else
+                        {
+                            spriteBatch.Draw(mercySheet, center, faceSrc, Color.White, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
+                        }
+                        return;
+                    }
                 }
 
-                Color fallbackBg = Card.IsUnoWild ? new Color(25, 25, 30) : Card.GetUnoTintColor();
+                if (!mgr.IsUnoMercy && ModContent.HasAsset(UnoSheetPath))
+                {
+                    Texture2D unoSheet = ModContent.Request<Texture2D>(UnoSheetPath, AssetRequestMode.ImmediateLoad).Value;
+                    if (unoSheet != null && unoSheet.Width > 0 && unoSheet.Height >= 16)
+                    {
+                        int frameW = unoSheet.Width;
+                        int frameH = unoSheet.Height / 16;
+                        Rectangle src = Card.GetUnoSheetSourceRect(frameW, frameH);
+                        Vector2 origin = new Vector2(frameW * 0.5f, frameH * 0.5f);
+                        Vector2 drawScale = new Vector2((56f / frameW) * _currentScale, (80f / frameH) * _currentScale);
+
+                        if (!Card.IsUnoWild)
+                        {
+                            Rectangle baseSrc = new Rectangle(0, 0, frameW, frameH);
+                            spriteBatch.Draw(unoSheet, center, baseSrc, Color.White, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
+                            spriteBatch.Draw(unoSheet, center, src, Card.GetUnoTintColor(), _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
+
+                            if (ModContent.HasAsset(UnoOverlayPath))
+                            {
+                                Texture2D unoOverlay = ModContent.Request<Texture2D>(UnoOverlayPath, AssetRequestMode.ImmediateLoad).Value;
+                                if (unoOverlay != null && unoOverlay.Width > 0 && unoOverlay.Height >= 13)
+                                {
+                                    int overlayFrames = unoOverlay.Height == unoSheet.Height ? 16 : 13;
+                                    int overlayFrameW = unoOverlay.Width;
+                                    int overlayFrameH = unoOverlay.Height / overlayFrames;
+                                    int overlayIdx = overlayFrames == 16 ? (int)Card.UnoVal + 1 : (int)Card.UnoVal;
+
+                                    if (overlayIdx >= 0 && overlayIdx < overlayFrames)
+                                    {
+                                        Rectangle overlaySrc = new Rectangle(0, overlayIdx * overlayFrameH, overlayFrameW, overlayFrameH);
+                                        Vector2 overlayOrigin = new Vector2(overlayFrameW * 0.5f, overlayFrameH * 0.5f);
+                                        Vector2 overlayScale = new Vector2((56f / overlayFrameW) * _currentScale, (80f / overlayFrameH) * _currentScale);
+                                        spriteBatch.Draw(unoOverlay, center, overlaySrc, Color.White, _currentRotation, overlayOrigin, overlayScale, SpriteEffects.None, 0f);
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            spriteBatch.Draw(unoSheet, center, src, Color.White, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
+                        }
+                        return;
+                    }
+                }
+
+                bool fallbackWild = mgr.IsUnoMercy ? Card.IsMercyWild : Card.IsUnoWild;
+                Color fallbackBg = fallbackWild
+                    ? new Color(25, 25, 30)
+                    : (mgr.IsUnoMercy ? Card.GetMercyTintColor() : Card.GetUnoTintColor());
+                string fallbackText = mgr.IsUnoMercy ? Card.GetMercyValueName() : Card.GetUnoValueName();
                 spriteBatch.Draw(pixel, rect, fallbackBg);
-                Terraria.Utils.DrawBorderString(spriteBatch, Card.GetUnoValueName(), new Vector2(rect.X + 5, rect.Y + 26), Color.White, 0.75f * _currentScale);
+                Terraria.Utils.DrawBorderString(spriteBatch, fallbackText, new Vector2(rect.X + 5, rect.Y + 26), Color.White, 0.75f * _currentScale);
                 return;
             }
 
             if (ModContent.HasAsset(SheetPath))
             {
-                Texture2D sheet = ModContent.Request<Texture2D>(SheetPath).Value;
-                int frameW = sheet.Width / 13;
-                int frameH = sheet.Height / 4;
-                Rectangle src = Card.GetSheetSourceRect(frameW, frameH);
-                Vector2 origin = new Vector2(frameW * 0.5f, frameH * 0.5f);
-                Vector2 drawScale = new Vector2((56f / frameW) * _currentScale, (80f / frameH) * _currentScale);
-                spriteBatch.Draw(sheet, center, src, Color.White, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
-                return;
+                Texture2D sheet = ModContent.Request<Texture2D>(SheetPath, AssetRequestMode.ImmediateLoad).Value;
+                if (sheet != null && sheet.Width >= 13 && sheet.Height >= 4)
+                {
+                    int frameW = sheet.Width / 13;
+                    int frameH = sheet.Height / 4;
+                    Rectangle src = Card.GetSheetSourceRect(frameW, frameH);
+
+                    if (MathF.Abs(_currentRotation) < 0.001f)
+                    {
+                        spriteBatch.Draw(sheet, rect, src, Color.White);
+                    }
+                    else
+                    {
+                        Vector2 origin = new Vector2(frameW * 0.5f, frameH * 0.5f);
+                        Vector2 drawScale = new Vector2((56f / frameW) * _currentScale, (80f / frameH) * _currentScale);
+                        spriteBatch.Draw(sheet, center, src, Color.White, _currentRotation, origin, drawScale, SpriteEffects.None, 0f);
+                    }
+                    return;
+                }
             }
 
             spriteBatch.Draw(pixel, rect, IsSelected ? new Color(255, 252, 220) : new Color(245, 242, 235));
@@ -824,14 +1092,11 @@ namespace HendecamMod.Common.Systems.CardGame
             CalculatedStyle parentDim = Parent.GetDimensions();
             Vector2 drawCenter = new Vector2(parentDim.X, parentDim.Y) + _pos;
 
-            string activeBackPath = CardGameManager.Instance.CurrentMode == CardGameMode.Uno
-                ? UICardElement.UnoBackPath
-                : UICardElement.BackPath;
+            string activeBackPath = UICardElement.GetActiveBackPath();
 
             if (ModContent.HasAsset(activeBackPath))
             {
-                Texture2D backTex = ModContent.Request<Texture2D>(activeBackPath).Value;
-                Vector2 scale = new Vector2(56f / backTex.Width, 80f / backTex.Height);
+                Texture2D backTex = ModContent.Request<Texture2D>(activeBackPath, AssetRequestMode.ImmediateLoad).Value; Vector2 scale = new Vector2(56f / backTex.Width, 80f / backTex.Height);
                 spriteBatch.Draw(backTex, drawCenter, null, Color.White * 0.9f, _rotation, backTex.Size() * 0.5f, scale, SpriteEffects.None, 0f);
             }
             else
@@ -896,9 +1161,7 @@ namespace HendecamMod.Common.Systems.CardGame
             Vector2 baseCardPos = new Vector2(centerX - cardW * 0.5f - (stackLayers - 1) * 1.5f, cardTop + _hoverLift);
             Texture2D pixel = TextureAssets.MagicPixel.Value;
 
-            string activeBackPath = mgr.CurrentMode == CardGameMode.Uno
-                ? UICardElement.UnoBackPath
-                : UICardElement.BackPath;
+            string activeBackPath = UICardElement.GetActiveBackPath();
             bool hasBackAsset = ModContent.HasAsset(activeBackPath);
 
             for (int i = 0; i < stackLayers; i++)
@@ -911,7 +1174,7 @@ namespace HendecamMod.Common.Systems.CardGame
                 }
                 else if (hasBackAsset)
                 {
-                    Texture2D backTex = ModContent.Request<Texture2D>(activeBackPath).Value;
+                    Texture2D backTex = ModContent.Request<Texture2D>(activeBackPath, AssetRequestMode.ImmediateLoad).Value;
                     spriteBatch.Draw(backTex, cardRect, Color.White);
                 }
                 else
@@ -963,7 +1226,9 @@ namespace HendecamMod.Common.Systems.CardGame
         {
             CalculatedStyle dim = GetDimensions();
             Texture2D pixel = TextureAssets.MagicPixel.Value;
-            Color swatch = PlayingCard.GetUnoColorTint(_color);
+            Color swatch = CardGameManager.Instance.IsUnoMercy
+                ? PlayingCard.GetUnoMercyColorTint(_color)
+                : PlayingCard.GetUnoColorTint(_color);
 
             Rectangle r = new Rectangle((int)dim.X, (int)dim.Y, (int)dim.Width, (int)dim.Height);
             if (IsMouseHovering)
@@ -1073,9 +1338,11 @@ namespace HendecamMod.Common.Systems.CardGame
             }
 
             PlayingCard topCard = mgr.CenterPile[mgr.CenterPile.Count - 1];
-            Color activeCol = PlayingCard.GetUnoColorTint(mgr.ActiveUnoColor);
+            Color activeCol = mgr.IsUnoMercy
+                ? PlayingCard.GetUnoMercyColorTint(mgr.ActiveUnoColor)
+                : PlayingCard.GetUnoColorTint(mgr.ActiveUnoColor);
             string colorName = CardGameLang.Get($"UnoColors.{mgr.ActiveUnoColor}").ToUpperInvariant();
-            string topName = topCard.GetUnoFullName();
+            string topName = mgr.IsUnoMercy ? topCard.GetMercyFullName() : topCard.GetUnoFullName();
 
             float t = (float)Main.timeForVisualEffects;
             float pulse = 0.5f + 0.5f * MathF.Sin(t * 0.12f);
@@ -1097,20 +1364,37 @@ namespace HendecamMod.Common.Systems.CardGame
             spriteBatch.Draw(pixel, new Rectangle(cardPill.X, cardPill.Y, 4, cardPill.Height), activeCol);
             UIFittedText.Draw(spriteBatch, topName, new Vector2(cardPill.X + 12f, cardPill.Y + 4f), cardPill.Width - 18f, 0.96f, Color.White, center: false);
 
-            if (mgr.UnoFunMode && mgr.UnoPendingDrawCount > 0)
+            if ((mgr.UnoFunMode || mgr.IsUnoMercy) && mgr.UnoPendingDrawCount > 0)
             {
-                Rectangle stackPill = new Rectangle(topBar.Right - 172, topBar.Y + 3, 164, 30);
+                Rectangle stackPill = new Rectangle(topBar.Right - 196, topBar.Y + 3, 188, 30);
                 Color warnBg = Color.Lerp(new Color(165, 24, 24, 245), new Color(235, 95, 25, 255), pulse);
                 Color warnBorder = Color.Lerp(Color.Gold, Color.White, pulse);
                 spriteBatch.Draw(pixel, new Rectangle(stackPill.X - 2, stackPill.Y - 2, stackPill.Width + 4, stackPill.Height + 4), warnBorder);
                 spriteBatch.Draw(pixel, stackPill, warnBg);
+                string stackText = (mgr.IsUnoMercy && !mgr.MercyAllowLowerStacking)
+                    ? CardGameLang.Get("UI.UnoMercyStackBadge", mgr.UnoPendingDrawCount, Math.Max(2, mgr.UnoLastStackDrawValue))
+                    : CardGameLang.Get("UI.UnoStackBadge", mgr.UnoPendingDrawCount);
                 UIFittedText.Draw(
                     spriteBatch,
-                    CardGameLang.Get("UI.UnoStackBadge", mgr.UnoPendingDrawCount),
+                    stackText,
                     new Vector2(stackPill.X + stackPill.Width * 0.5f, stackPill.Y + 5f),
                     stackPill.Width - 12f,
-                    0.98f,
+                    0.94f,
                     Color.White,
+                    center: true);
+            }
+            else if (mgr.IsUnoMercy)
+            {
+                Rectangle mercyPill = new Rectangle(topBar.Right - 178, topBar.Y + 4, 170, 28);
+                spriteBatch.Draw(pixel, new Rectangle(mercyPill.X - 1, mercyPill.Y - 1, mercyPill.Width + 2, mercyPill.Height + 2), new Color(245, 165, 35));
+                spriteBatch.Draw(pixel, mercyPill, new Color(150, 18, 18, 235));
+                UIFittedText.Draw(
+                    spriteBatch,
+                    CardGameLang.Get(mgr.MercyEnableKnockout ? "UI.UnoMercyBadge" : "UI.UnoMercyNoKoBadge"),
+                    new Vector2(mercyPill.X + mercyPill.Width * 0.5f, mercyPill.Y + 5f),
+                    mercyPill.Width - 10f,
+                    0.82f,
+                    new Color(255, 215, 70),
                     center: true);
             }
             else if (mgr.UnoFunMode)
@@ -1151,6 +1435,119 @@ namespace HendecamMod.Common.Systems.CardGame
 
                 spriteBatch.Draw(arrowTex, pos, null, tint, 0f, arrowOrigin, scale, arrowFx, 0f);
             }
+        }
+    }
+    public class UIRulesRowElement : UIPanel
+    {
+        private readonly string _title;
+        private readonly string _description;
+        private readonly Color _accent;
+        private readonly float _previewWidth;
+
+        public UIRulesRowElement(string title, string description, Color accent, float rowWidth, float rowHeight, params PlayingCard[] exampleCards)
+        {
+            _title = title;
+            _description = description;
+            _accent = accent;
+
+            Width.Set(rowWidth, 0f);
+            Height.Set(rowHeight, 0f);
+            BackgroundColor = new Color(22, 30, 42, 225);
+            BorderColor = accent * 0.65f;
+            SetPadding(0f);
+
+            const float cardScale = 0.85f;
+            float cardW = 56f * cardScale;
+            float cardH = 80f * cardScale;
+
+            if (exampleCards != null && exampleCards.Length > 0)
+            {
+                float step = exampleCards.Length <= 1 ? 0f : Math.Min(cardW + 6f, (320f - cardW) / (exampleCards.Length - 1));
+                float totalW = cardW + (exampleCards.Length - 1) * step;
+                _previewWidth = totalW + 24f;
+                float startX = rowWidth - totalW - 14f;
+                float topY = (rowHeight - cardH) * 0.5f;
+
+                for (int i = 0; i < exampleCards.Length; i++)
+                {
+                    var cardElem = new UICardElement(exampleCards[i], interactive: false, scale: cardScale);
+                    cardElem.Left.Set(startX + i * step, 0f);
+                    cardElem.Top.Set(topY, 0f);
+                    Append(cardElem);
+                }
+            }
+        }
+
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            base.DrawSelf(spriteBatch);
+            CalculatedStyle dim = GetDimensions();
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            spriteBatch.Draw(pixel, new Rectangle((int)dim.X + 2, (int)dim.Y + 3, 5, (int)dim.Height - 6), _accent);
+
+            float textMaxW = dim.Width - _previewWidth - 28f;
+            UIFittedText.Draw(spriteBatch, _title, new Vector2(dim.X + 16f, dim.Y + 8f), textMaxW, 0.94f, Color.Gold, center: false);
+
+            Rectangle descBounds = new Rectangle(
+                (int)dim.X + 16,
+                (int)dim.Y + 32,
+                (int)Math.Max(60f, textMaxW),
+                (int)dim.Height - 40);
+
+            UIFittedText.DrawWrapped(spriteBatch, _description, descBounds, 0.84f, Color.White, maxLines: 4);
+        }
+    }
+    public class UIMercySettingRowElement : UIPanel
+    {
+        private readonly string _title;
+        private readonly string _description;
+        private readonly Color _accent;
+
+        public UIMercySettingRowElement(string title, string description, Color accent, float rowWidth, float rowHeight, bool isOn, bool canEdit, Action onToggle)
+        {
+            _title = title;
+            _description = description;
+            _accent = accent;
+
+            Width.Set(rowWidth, 0f);
+            Height.Set(rowHeight, 0f);
+            BackgroundColor = new Color(26, 14, 18, 230);
+            BorderColor = accent * 0.7f;
+            SetPadding(0f);
+
+            var toggleBtn = new ResponsiveButton(
+                CardGameLang.Get(isOn ? "UI.SettingOnButton" : "UI.SettingOffButton"),
+                0.88f,
+                onToggle)
+            {
+                IsDisabled = !canEdit,
+                BaseColor = isOn ? new Color(36, 138, 66, 245) : new Color(125, 36, 40, 245),
+                HoverColor = isOn ? new Color(52, 180, 88, 255) : new Color(175, 54, 58, 255),
+                BaseBorderColor = isOn ? Color.Gold : new Color(45, 25, 30)
+            };
+            toggleBtn.SetBounds(rowWidth - 124f, (rowHeight - 40f) * 0.5f, 108f, 40f);
+            Append(toggleBtn);
+        }
+
+        protected override void DrawSelf(SpriteBatch spriteBatch)
+        {
+            base.DrawSelf(spriteBatch);
+            CalculatedStyle dim = GetDimensions();
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            spriteBatch.Draw(pixel, new Rectangle((int)dim.X + 2, (int)dim.Y + 3, 5, (int)dim.Height - 6), _accent);
+
+            float textMaxW = dim.Width - 156f;
+            UIFittedText.Draw(spriteBatch, _title, new Vector2(dim.X + 16f, dim.Y + 12f), textMaxW, 0.96f, Color.Gold, center: false);
+
+            Rectangle descBounds = new Rectangle(
+                (int)dim.X + 16,
+                (int)dim.Y + 38,
+                (int)Math.Max(60f, textMaxW),
+                (int)dim.Height - 46);
+
+            UIFittedText.DrawWrapped(spriteBatch, _description, descBounds, 0.86f, Color.White, maxLines: 3);
         }
     }
 }

@@ -13,6 +13,8 @@ namespace HendecamMod.Networking.Packets
 {
     public partial class CardGameManager
     {
+        public const int MercyKnockoutCardCount = 25;
+
         private static PlayingCard DrawCardWithLuck(List<PlayingCard> deck, float playerLuck, bool isHoldEm)
         {
             if (deck.Count <= 1 || Math.Abs(playerLuck) < 0.01f)
@@ -151,6 +153,8 @@ namespace HendecamMod.Networking.Packets
             PotDistributed = false;
             TotalPotCopper = 0;
             UnoPendingDrawCount = 0;
+            UnoLastStackDrawValue = 0;
+            UnoAwaitingRouletteColor = false;
 
             if (CurrentMode == CardGameMode.Uno)
             {
@@ -262,16 +266,77 @@ namespace HendecamMod.Networking.Packets
                     deck.Add(new PlayingCard((byte)(offset1 + c * 15 + v)));
             }
 
-            for (int i = deck.Count - 1; i > 0; i--)
-            {
-                int swap = Main.rand.Next(i + 1);
-                (deck[i], deck[swap]) = (deck[swap], deck[i]);
-            }
+            ShuffleCards(deck);
             return deck;
         }
 
-        private static void SortUnoHand(List<PlayingCard> hand)
+        private static List<PlayingCard> BuildFullMercyUnoDeck()
         {
+            List<PlayingCard> deck = new List<PlayingCard>(164);
+
+            for (int c = 0; c < 4; c++)
+            {
+                UnoColor col = (UnoColor)c;
+                for (int v = 0; v <= 9; v++)
+                {
+                    deck.Add(PlayingCard.CreateMercyUno(col, (MercyUnoValue)v, 0));
+                    deck.Add(PlayingCard.CreateMercyUno(col, (MercyUnoValue)v, 1));
+                }
+
+                for (int copy = 0; copy < 3; copy++)
+                {
+                    deck.Add(PlayingCard.CreateMercyUno(col, MercyUnoValue.Skip, copy));
+                    deck.Add(PlayingCard.CreateMercyUno(col, MercyUnoValue.Reverse, copy));
+                    deck.Add(PlayingCard.CreateMercyUno(col, MercyUnoValue.DiscardAll, copy));
+                }
+
+                for (int copy = 0; copy < 2; copy++)
+                {
+                    deck.Add(PlayingCard.CreateMercyUno(col, MercyUnoValue.DrawTwo, copy));
+                    deck.Add(PlayingCard.CreateMercyUno(col, MercyUnoValue.DrawFour, copy));
+                    deck.Add(PlayingCard.CreateMercyUno(col, MercyUnoValue.SkipEveryone, copy));
+                }
+            }
+
+            for (int copy = 0; copy < 8; copy++)
+            {
+                deck.Add(PlayingCard.CreateMercyUno(UnoColor.Wild, MercyUnoValue.WildReverseDrawFour, copy));
+                deck.Add(PlayingCard.CreateMercyUno(UnoColor.Wild, MercyUnoValue.WildColorRoulette, copy));
+            }
+
+            for (int copy = 0; copy < 4; copy++)
+            {
+                deck.Add(PlayingCard.CreateMercyUno(UnoColor.Wild, MercyUnoValue.WildDrawSix, copy));
+                deck.Add(PlayingCard.CreateMercyUno(UnoColor.Wild, MercyUnoValue.WildDrawTen, copy));
+            }
+
+            ShuffleCards(deck);
+            return deck;
+        }
+
+        private static void ShuffleCards(List<PlayingCard> cards)
+        {
+            for (int i = cards.Count - 1; i > 0; i--)
+            {
+                int swap = Main.rand.Next(i + 1);
+                (cards[i], cards[swap]) = (cards[swap], cards[i]);
+            }
+        }
+
+        private void SortUnoHand(List<PlayingCard> hand)
+        {
+            if (IsUnoMercy)
+            {
+                hand.Sort((a, b) =>
+                {
+                    int colCmp = a.MercyUnoCol.CompareTo(b.MercyUnoCol);
+                    if (colCmp != 0) return colCmp;
+                    int valCmp = a.MercyUnoVal.CompareTo(b.MercyUnoVal);
+                    return valCmp != 0 ? valCmp : a.Id.CompareTo(b.Id);
+                });
+                return;
+            }
+
             hand.Sort((a, b) =>
             {
                 int colCmp = a.UnoCol.CompareTo(b.UnoCol);
@@ -287,7 +352,7 @@ namespace HendecamMod.Networking.Packets
                 Seats[seatIdx].StackCopper -= BetAmountCopper;
 
             TotalPotCopper = BetAmountCopper * activeSeatIndices.Count;
-            RoundDeck = BuildFullUnoDeck(0);
+            RoundDeck = IsUnoMercy ? BuildFullMercyUnoDeck() : BuildFullUnoDeck(0);
 
             int riggedTarget = activeSeatIndices[0];
             if (!HideCheats && forcedSeat0Cards != null && forcedSeat0Cards.Count > 0)
@@ -310,23 +375,31 @@ namespace HendecamMod.Networking.Packets
                 SortUnoHand(Seats[seatIdx].Hand);
             }
 
-            int startCardIdx = RoundDeck.FindIndex(c => !c.IsUnoWild && (int)c.UnoVal <= 9);
+            int startCardIdx = IsUnoMercy
+                ? RoundDeck.FindIndex(c => !c.IsMercyWild && (int)c.MercyUnoVal <= 9 &&
+                    (!MercyEnableZeroSeven || (c.MercyUnoVal != MercyUnoValue.Zero && c.MercyUnoVal != MercyUnoValue.Seven)))
+                : RoundDeck.FindIndex(c => !c.IsUnoWild && (int)c.UnoVal <= 9);
             if (startCardIdx < 0) startCardIdx = 0;
+
             PlayingCard startCard = RoundDeck[startCardIdx];
             RoundDeck.RemoveAt(startCardIdx);
 
             CenterPile.Add(startCard);
-            ActiveUnoColor = startCard.UnoCol == UnoColor.Wild ? UnoColor.Red : startCard.UnoCol;
+            UnoColor startCol = IsUnoMercy ? startCard.MercyUnoCol : startCard.UnoCol;
+            ActiveUnoColor = startCol == UnoColor.Wild ? UnoColor.Red : startCol;
             UnoPlayDirection = 1;
             UnoHasDrawnThisTurn = false;
             UnoPendingDrawCount = 0;
+            UnoLastStackDrawValue = 0;
+            UnoAwaitingRouletteColor = false;
 
             DealerSeatIndex = activeSeatIndices[(DealerSeatIndex + 1) % activeSeatIndices.Count];
             GameInProgress = true;
             CurrentTurnSeat = FindNextUnoSeat(DealerSeatIndex, 1);
 
+            string startCardName = IsUnoMercy ? startCard.GetMercyFullName() : startCard.GetUnoFullName();
             StatusMessage = CardGameLang.Get("Messages.UnoStartedLead",
-                startCard.GetUnoFullName(),
+                startCardName,
                 Seats[CurrentTurnSeat].GetDisplayName(CurrentTurnSeat));
         }
 
@@ -336,15 +409,27 @@ namespace HendecamMod.Networking.Packets
             {
                 RoundDeck.AddRange(DisposedPile);
                 DisposedPile.Clear();
-                for (int i = RoundDeck.Count - 1; i > 0; i--)
-                {
-                    int swap = Main.rand.Next(i + 1);
-                    (RoundDeck[i], RoundDeck[swap]) = (RoundDeck[swap], RoundDeck[i]);
-                }
+                ShuffleCards(RoundDeck);
             }
 
             if (RoundDeck.Count == 0)
-                RoundDeck = BuildFullUnoDeck(1);
+            {
+                if (IsUnoMercy)
+                {
+                    var used = new HashSet<byte>();
+                    foreach (var c in CenterPile) used.Add(c.Id);
+                    for (int i = 0; i < MaxSeats; i++)
+                        foreach (var c in Seats[i].Hand)
+                            used.Add(c.Id);
+
+                    var fresh = BuildFullMercyUnoDeck().Where(c => !used.Contains(c.Id)).ToList();
+                    RoundDeck = fresh.Count > 0 ? fresh : BuildFullMercyUnoDeck();
+                }
+                else
+                {
+                    RoundDeck = BuildFullUnoDeck(1);
+                }
+            }
 
             PlayingCard drawn = RoundDeck[0];
             RoundDeck.RemoveAt(0);
@@ -365,9 +450,92 @@ namespace HendecamMod.Networking.Packets
                 seat.CalledUno = false;
         }
 
+        private bool CheckMercyKnockout(int seatIdx, out bool roundEnded)
+        {
+            roundEnded = false;
+            if (!IsUnoMercy || !MercyEnableKnockout || seatIdx < 0 || seatIdx >= MaxSeats)
+                return false;
+
+            SeatInfo seat = Seats[seatIdx];
+            if (!seat.IsActiveInRound || seat.Hand.Count < MercyKnockoutCardCount)
+                return false;
+
+            int finalCount = seat.Hand.Count;
+            string pName = seat.GetDisplayName(seatIdx);
+
+            DisposedPile.AddRange(seat.Hand);
+            DisposedPile.Sort();
+            seat.Hand.Clear();
+            seat.HasForfeited = true;
+            seat.HasPassed = true;
+            seat.CalledUno = false;
+            seat.FinishRank = 4;
+
+            StatusMessage += CardGameLang.Get("Messages.UnoMercyKnockedOut", pName, finalCount);
+
+            var remainingSeats = Enumerable.Range(0, MaxSeats).Where(i => Seats[i].IsActiveInRound).ToList();
+            if (remainingSeats.Count <= 1)
+            {
+                if (remainingSeats.Count == 1)
+                {
+                    int lastIdx = remainingSeats[0];
+                    Seats[lastIdx].FinishRank = NextFinishRank;
+                    string msgKey = NextFinishRank == 1 ? "Messages.WinnerAnnouncement" : "Messages.UnoFinishedPlace";
+                    StatusMessage += CardGameLang.Get(msgKey, Seats[lastIdx].GetDisplayName(lastIdx), Seats[lastIdx].GetTitleBadge(CurrentMode));
+                }
+
+                StatusMessage += DistributeRoundPot() + CardGameLang.Get("Messages.RoundOver");
+                ClearTableOnRoundEnd();
+                roundEnded = true;
+            }
+
+            return true;
+        }
+
         public bool CanPlayUnoCard(PlayingCard played, out string reason)
         {
             reason = "";
+            if (UnoAwaitingRouletteColor)
+            {
+                reason = CardGameLang.Get("Messages.UnoMustChooseRouletteColor", Seats[CurrentTurnSeat].GetDisplayName(CurrentTurnSeat));
+                return false;
+            }
+
+            if (IsUnoMercy)
+            {
+                if (UnoPendingDrawCount > 0)
+                {
+                    int drawVal = played.MercyDrawAmount;
+                    if (MercyAllowLowerStacking)
+                    {
+                        if (drawVal > 0)
+                            return true;
+
+                        reason = CardGameLang.Get("Messages.UnoMustStackMercyAny", UnoPendingDrawCount);
+                        return false;
+                    }
+
+                    int required = Math.Max(2, UnoLastStackDrawValue);
+                    if (drawVal >= required)
+                        return true;
+
+                    reason = CardGameLang.Get("Messages.UnoMustStackMercy", UnoPendingDrawCount, required);
+                    return false;
+                }
+
+                if (CenterPile.Count == 0)
+                    return true;
+
+                PlayingCard topMercy = CenterPile[CenterPile.Count - 1];
+                if (played.IsMercyWild || played.MercyUnoCol == ActiveUnoColor || (!topMercy.IsMercyWild && played.MercyUnoVal == topMercy.MercyUnoVal))
+                    return true;
+
+                reason = CardGameLang.Get("Messages.UnoMustMatch",
+                    CardGameLang.Get($"UnoColors.{ActiveUnoColor}"),
+                    topMercy.GetMercyValueName());
+                return false;
+            }
+
             if (UnoFunMode && UnoPendingDrawCount > 0)
             {
                 if (played.UnoVal == UnoValue.DrawTwo || played.UnoVal == UnoValue.WildDrawFour)
@@ -409,9 +577,9 @@ namespace HendecamMod.Networking.Packets
             return cur;
         }
 
-        public void RequestPlayUnoCard(PlayingCard card, UnoColor chosenWildColor)
+        public void RequestPlayUnoCard(PlayingCard card, UnoColor chosenWildColor, int swapTargetSeat = -1)
         {
-            if (!GameInProgress || CurrentMode != CardGameMode.Uno)
+            if (!GameInProgress || CurrentMode != CardGameMode.Uno || UnoAwaitingRouletteColor)
                 return;
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -420,18 +588,85 @@ namespace HendecamMod.Networking.Packets
                 packet.Write((byte)CardPacketType.RequestPlayUnoCard);
                 packet.Write(card.Id);
                 packet.Write((byte)chosenWildColor);
+                packet.Write((sbyte)swapTargetSeat);
                 packet.Send();
                 return;
             }
 
-            ExecutePlayUnoCard(CurrentTurnSeat, card, chosenWildColor);
+            ExecutePlayUnoCard(CurrentTurnSeat, card, chosenWildColor, swapTargetSeat);
             SyncStateToClients();
         }
 
-        public bool ExecutePlayUnoCard(int seatIdx, PlayingCard card, UnoColor chosenWildColor)
+        public void RequestUnoRouletteColor(UnoColor chosenColor)
         {
-            if (!GameInProgress || CurrentMode != CardGameMode.Uno || seatIdx != CurrentTurnSeat)
+            if (!GameInProgress || !IsUnoMercy || !UnoAwaitingRouletteColor)
+                return;
+
+            UnoColor validColor = chosenColor == UnoColor.Wild ? UnoColor.Red : chosenColor;
+
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                ModPacket packet = Mod.GetPacket();
+                packet.Write((byte)CardPacketType.RequestUnoRouletteColor);
+                packet.Write((byte)validColor);
+                packet.Send();
+                return;
+            }
+
+            int mySeat = GetLocalControlledSeat();
+            if (mySeat == CurrentTurnSeat)
+            {
+                ExecuteUnoColorRoulette(CurrentTurnSeat, validColor);
+                SyncStateToClients();
+            }
+        }
+
+        public void ExecuteUnoColorRoulette(int victimSeat, UnoColor chosenColor)
+        {
+            if (!GameInProgress || !IsUnoMercy || !UnoAwaitingRouletteColor || victimSeat != CurrentTurnSeat)
+                return;
+
+            UnoColor targetCol = chosenColor == UnoColor.Wild ? UnoColor.Red : chosenColor;
+            UnoAwaitingRouletteColor = false;
+            ActiveUnoColor = targetCol;
+
+            SeatInfo victim = Seats[victimSeat];
+            int drawnCount = 0;
+            const int safetyCap = 40;
+
+            for (int i = 0; i < safetyCap; i++)
+            {
+                PlayingCard drawn = DrawSingleUnoCard();
+                drawnCount++;
+                if (!victim.Hand.Contains(drawn))
+                    victim.Hand.Add(drawn);
+
+                if (!drawn.IsMercyWild && drawn.MercyUnoCol == targetCol)
+                    break;
+            }
+
+            SortUnoHand(victim.Hand);
+            if (victim.Hand.Count > 1)
+                victim.CalledUno = false;
+
+            string victimName = victim.GetDisplayName(victimSeat);
+            string colorLabel = CardGameLang.Get($"UnoColors.{targetCol}");
+            StatusMessage = CardGameLang.Get("Messages.UnoMercyResolvedRoulette", victimName, colorLabel, drawnCount);
+
+            CheckMercyKnockout(victimSeat, out bool roundEnded);
+            if (roundEnded)
+                return;
+
+            CurrentTurnSeat = FindNextUnoSeat(victimSeat, 1);
+        }
+
+        public bool ExecutePlayUnoCard(int seatIdx, PlayingCard card, UnoColor chosenWildColor, int swapTargetSeat = -1)
+        {
+            if (!GameInProgress || CurrentMode != CardGameMode.Uno || seatIdx != CurrentTurnSeat || UnoAwaitingRouletteColor)
                 return false;
+
+            if (IsUnoMercy)
+                return ExecutePlayMercyUnoCard(seatIdx, card, chosenWildColor, swapTargetSeat);
 
             SeatInfo seat = Seats[seatIdx];
             if (!seat.IsActiveInRound || !seat.Hand.Contains(card))
@@ -504,6 +739,7 @@ namespace HendecamMod.Networking.Packets
                         if (UnoFunMode)
                         {
                             UnoPendingDrawCount += 2;
+                            UnoLastStackDrawValue = 2;
                             CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
                             StatusMessage = CardGameLang.Get("Messages.UnoStackedDrawTwo", pName, card.GetUnoFullName(), UnoPendingDrawCount);
                         }
@@ -527,6 +763,7 @@ namespace HendecamMod.Networking.Packets
                         if (UnoFunMode)
                         {
                             UnoPendingDrawCount += 4;
+                            UnoLastStackDrawValue = 4;
                             CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
                             StatusMessage = CardGameLang.Get("Messages.UnoStackedWildFour", pName, colorLabel, UnoPendingDrawCount);
                         }
@@ -553,31 +790,310 @@ namespace HendecamMod.Networking.Packets
             return true;
         }
 
+        private bool ExecutePlayMercyUnoCard(int seatIdx, PlayingCard card, UnoColor chosenWildColor, int swapTargetSeat)
+        {
+            SeatInfo seat = Seats[seatIdx];
+            if (!seat.IsActiveInRound || !seat.Hand.Contains(card))
+                return false;
+
+            if (!CanPlayUnoCard(card, out string error))
+            {
+                StatusMessage = error;
+                return false;
+            }
+
+            seat.Hand.Remove(card);
+            MoveCenterPileToDisposed();
+
+            int discardedMatchingCount = 0;
+            if (card.MercyUnoVal == MercyUnoValue.DiscardAll)
+            {
+                UnoColor matchCol = card.MercyUnoCol;
+                var extras = seat.Hand.Where(c => !c.IsMercyWild && c.MercyUnoCol == matchCol).ToList();
+                foreach (var ex in extras)
+                {
+                    seat.Hand.Remove(ex);
+                    DisposedPile.Add(ex);
+                    discardedMatchingCount++;
+                }
+                if (extras.Count > 0)
+                    DisposedPile.Sort();
+            }
+
+            CenterPile.Add(card);
+            LastPlaySeat = seatIdx;
+            UnoHasDrawnThisTurn = false;
+
+            if (card.MercyUnoVal != MercyUnoValue.WildColorRoulette)
+            {
+                ActiveUnoColor = card.IsMercyWild
+                    ? (chosenWildColor == UnoColor.Wild ? UnoColor.Red : chosenWildColor)
+                    : card.MercyUnoCol;
+            }
+
+            if (seat.Hand.Count > 1)
+                seat.CalledUno = false;
+
+            string pName = seat.GetDisplayName(seatIdx);
+            string cardName = card.GetMercyFullName();
+            string colorLabel = CardGameLang.Get($"UnoColors.{ActiveUnoColor}");
+
+            bool justFinished = seat.Hand.Count == 0;
+            if (justFinished)
+            {
+                seat.CalledUno = false;
+                seat.FinishRank = NextFinishRank++;
+
+                var remainingSeats = Enumerable.Range(0, MaxSeats).Where(i => Seats[i].IsActiveInRound).ToList();
+                if (remainingSeats.Count <= 1)
+                {
+                    if (remainingSeats.Count == 1)
+                        Seats[remainingSeats[0]].FinishRank = NextFinishRank;
+
+                    StatusMessage = CardGameLang.Get("Messages.UnoWonRound", pName, seat.GetTitleBadge(CurrentMode))
+                        + DistributeRoundPot()
+                        + CardGameLang.Get("Messages.RoundOver");
+                    ClearTableOnRoundEnd();
+                    return true;
+                }
+            }
+
+            int activeCount = Enumerable.Range(0, MaxSeats).Count(i => Seats[i].IsActiveInRound);
+
+            switch (card.MercyUnoVal)
+            {
+                case MercyUnoValue.Zero:
+                    {
+                        if (MercyEnableZeroSeven)
+                        {
+                            RotateActiveHandsInPlayDirection();
+                            StatusMessage = CardGameLang.Get("Messages.UnoMercyPlayedZeroPass", pName, cardName);
+                        }
+                        else
+                        {
+                            StatusMessage = CardGameLang.Get("Messages.PlayedHand", pName, cardName);
+                        }
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        break;
+                    }
+                case MercyUnoValue.Seven:
+                    {
+                        if (MercyEnableZeroSeven)
+                        {
+                            int target = ResolveSwapTargetSeat(seatIdx, swapTargetSeat);
+                            if (!justFinished && target >= 0 && target != seatIdx && Seats[target].IsActiveInRound)
+                            {
+                                (seat.Hand, Seats[target].Hand) = (Seats[target].Hand, seat.Hand);
+                                SortUnoHand(seat.Hand);
+                                SortUnoHand(Seats[target].Hand);
+                                seat.CalledUno = seat.Hand.Count == 1;
+                                Seats[target].CalledUno = Seats[target].Hand.Count == 1;
+                                StatusMessage = CardGameLang.Get("Messages.UnoMercyPlayedSevenSwap", pName, cardName, Seats[target].GetDisplayName(target));
+                            }
+                            else
+                            {
+                                StatusMessage = CardGameLang.Get("Messages.PlayedHand", pName, cardName);
+                            }
+                        }
+                        else
+                        {
+                            StatusMessage = CardGameLang.Get("Messages.PlayedHand", pName, cardName);
+                        }
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        break;
+                    }
+                case MercyUnoValue.Skip:
+                    {
+                        int skipped = FindNextUnoSeat(seatIdx, 1);
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 2);
+                        StatusMessage = CardGameLang.Get("Messages.UnoPlayedSkip", pName, cardName, Seats[skipped].GetDisplayName(skipped));
+                        break;
+                    }
+                case MercyUnoValue.SkipEveryone:
+                    {
+                        CurrentTurnSeat = justFinished ? FindNextUnoSeat(seatIdx, 1) : seatIdx;
+                        StatusMessage = CardGameLang.Get("Messages.UnoMercyPlayedSkipEveryone", pName, cardName);
+                        break;
+                    }
+                case MercyUnoValue.Reverse:
+                    {
+                        UnoPlayDirection = (sbyte)(-UnoPlayDirection);
+                        CurrentTurnSeat = (!justFinished && activeCount == 2)
+                            ? FindNextUnoSeat(seatIdx, 2)
+                            : FindNextUnoSeat(seatIdx, 1);
+                        StatusMessage = CardGameLang.Get("Messages.UnoPlayedReverse", pName, cardName);
+                        break;
+                    }
+                case MercyUnoValue.DiscardAll:
+                    {
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        StatusMessage = CardGameLang.Get("Messages.UnoMercyPlayedDiscardAll", pName, cardName, discardedMatchingCount);
+                        break;
+                    }
+                case MercyUnoValue.DrawTwo:
+                    {
+                        UnoPendingDrawCount += 2;
+                        UnoLastStackDrawValue = 2;
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        StatusMessage = MercyAllowLowerStacking
+                            ? CardGameLang.Get("Messages.UnoMercyStackedDrawAny", pName, cardName, UnoPendingDrawCount)
+                            : CardGameLang.Get("Messages.UnoMercyStackedDraw", pName, cardName, UnoPendingDrawCount, UnoLastStackDrawValue);
+                        break;
+                    }
+                case MercyUnoValue.DrawFour:
+                    {
+                        UnoPendingDrawCount += 4;
+                        UnoLastStackDrawValue = 4;
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        StatusMessage = MercyAllowLowerStacking
+                            ? CardGameLang.Get("Messages.UnoMercyStackedDrawAny", pName, cardName, UnoPendingDrawCount)
+                            : CardGameLang.Get("Messages.UnoMercyStackedDraw", pName, cardName, UnoPendingDrawCount, UnoLastStackDrawValue);
+                        break;
+                    }
+                case MercyUnoValue.WildReverseDrawFour:
+                    {
+                        UnoPlayDirection = (sbyte)(-UnoPlayDirection);
+                        UnoPendingDrawCount += 4;
+                        UnoLastStackDrawValue = 4;
+                        if (!justFinished && activeCount == 2)
+                        {
+                            CurrentTurnSeat = seatIdx;
+                            StatusMessage = CardGameLang.Get("Messages.UnoMercyWildReverseSelf", pName, colorLabel, UnoPendingDrawCount);
+                        }
+                        else
+                        {
+                            CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                            StatusMessage = MercyAllowLowerStacking
+                                ? CardGameLang.Get("Messages.UnoMercyStackedDrawAny", pName, $"{cardName} ({colorLabel})", UnoPendingDrawCount)
+                                : CardGameLang.Get("Messages.UnoMercyStackedDraw", pName, $"{cardName} ({colorLabel})", UnoPendingDrawCount, UnoLastStackDrawValue);
+                        }
+                        break;
+                    }
+                case MercyUnoValue.WildDrawSix:
+                    {
+                        UnoPendingDrawCount += 6;
+                        UnoLastStackDrawValue = 6;
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        StatusMessage = MercyAllowLowerStacking
+                            ? CardGameLang.Get("Messages.UnoMercyStackedDrawAny", pName, $"{cardName} ({colorLabel})", UnoPendingDrawCount)
+                            : CardGameLang.Get("Messages.UnoMercyStackedDraw", pName, $"{cardName} ({colorLabel})", UnoPendingDrawCount, UnoLastStackDrawValue);
+                        break;
+                    }
+                case MercyUnoValue.WildDrawTen:
+                    {
+                        UnoPendingDrawCount += 10;
+                        UnoLastStackDrawValue = 10;
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        StatusMessage = MercyAllowLowerStacking
+                            ? CardGameLang.Get("Messages.UnoMercyStackedDrawAny", pName, $"{cardName} ({colorLabel})", UnoPendingDrawCount)
+                            : CardGameLang.Get("Messages.UnoMercyStackedDraw", pName, $"{cardName} ({colorLabel})", UnoPendingDrawCount, UnoLastStackDrawValue);
+                        break;
+                    }
+                case MercyUnoValue.WildColorRoulette:
+                    {
+                        int victim = FindNextUnoSeat(seatIdx, 1);
+                        CurrentTurnSeat = victim;
+                        UnoAwaitingRouletteColor = true;
+                        StatusMessage = CardGameLang.Get("Messages.UnoMercyPlayedRoulette", pName, Seats[victim].GetDisplayName(victim));
+                        break;
+                    }
+                default:
+                    {
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                        StatusMessage = CardGameLang.Get("Messages.PlayedHand", pName, cardName);
+                        break;
+                    }
+            }
+
+            if (justFinished)
+                StatusMessage += CardGameLang.Get("Messages.UnoFinishedPlace", pName, seat.GetTitleBadge(CurrentMode));
+
+            return true;
+        }
+
+        private void RotateActiveHandsInPlayDirection()
+        {
+            var activeSeats = new List<int>();
+            int dir = UnoPlayDirection >= 0 ? 1 : -1;
+            int start = Enumerable.Range(0, MaxSeats).FirstOrDefault(i => Seats[i].IsActiveInRound, -1);
+            if (start < 0)
+                return;
+
+            int cur = start;
+            for (int step = 0; step < MaxSeats; step++)
+            {
+                if (Seats[cur].IsActiveInRound && !activeSeats.Contains(cur))
+                    activeSeats.Add(cur);
+                cur = (cur + dir + MaxSeats * 4) % MaxSeats;
+            }
+
+            if (activeSeats.Count < 2)
+                return;
+
+            List<PlayingCard> lastHand = Seats[activeSeats[activeSeats.Count - 1]].Hand;
+            for (int i = activeSeats.Count - 1; i > 0; i--)
+                Seats[activeSeats[i]].Hand = Seats[activeSeats[i - 1]].Hand;
+            Seats[activeSeats[0]].Hand = lastHand;
+
+            foreach (int idx in activeSeats)
+            {
+                SortUnoHand(Seats[idx].Hand);
+                if (Seats[idx].Hand.Count != 1)
+                    Seats[idx].CalledUno = false;
+            }
+        }
+
+        private int ResolveSwapTargetSeat(int actorSeat, int requestedTarget)
+        {
+            if (requestedTarget >= 0 && requestedTarget < MaxSeats && requestedTarget != actorSeat && Seats[requestedTarget].IsActiveInRound)
+                return requestedTarget;
+
+            return Enumerable.Range(0, MaxSeats)
+                .Where(i => i != actorSeat && Seats[i].IsActiveInRound)
+                .OrderBy(i => Seats[i].Hand.Count)
+                .DefaultIfEmpty(-1)
+                .First();
+        }
+
         public void ExecuteUnoDrawOrPass(int seatIdx)
         {
-            if (!GameInProgress || CurrentMode != CardGameMode.Uno || seatIdx != CurrentTurnSeat)
+            if (!GameInProgress || CurrentMode != CardGameMode.Uno || seatIdx != CurrentTurnSeat || UnoAwaitingRouletteColor)
                 return;
 
             SeatInfo seat = Seats[seatIdx];
             string pName = seat.GetDisplayName(seatIdx);
 
-            if (UnoFunMode && UnoPendingDrawCount > 0)
+            if ((UnoFunMode || IsUnoMercy) && UnoPendingDrawCount > 0)
             {
                 int penalty = UnoPendingDrawCount;
                 UnoPendingDrawCount = 0;
+                UnoLastStackDrawValue = 0;
                 DrawUnoCardsToSeat(seatIdx, penalty);
                 UnoHasDrawnThisTurn = false;
-                CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
                 StatusMessage = CardGameLang.Get("Messages.UnoDrewStackPenalty", pName, penalty);
+
+                CheckMercyKnockout(seatIdx, out bool roundEnded);
+                if (roundEnded)
+                    return;
+
+                CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
                 return;
             }
 
             if (!UnoHasDrawnThisTurn)
             {
                 PlayingCard drawn = DrawSingleUnoCard();
-                seat.Hand.Add(drawn);
+                if (!seat.Hand.Contains(drawn))
+                    seat.Hand.Add(drawn);
                 SortUnoHand(seat.Hand);
                 seat.CalledUno = false;
+
+                if (CheckMercyKnockout(seatIdx, out bool roundEnded))
+                {
+                    if (!roundEnded)
+                        CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
+                    return;
+                }
 
                 if (CanPlayUnoCard(drawn, out _))
                 {
@@ -645,6 +1161,8 @@ namespace HendecamMod.Networking.Packets
                 {
                     DrawUnoCardsToSeat(callerSeat, 2);
                     StatusMessage = CardGameLang.Get("Messages.UnoWrongSelfPenalty", callerName);
+                    if (CheckMercyKnockout(callerSeat, out bool roundEnded) && !roundEnded && CurrentTurnSeat == callerSeat)
+                        CurrentTurnSeat = FindNextUnoSeat(callerSeat, 1);
                 }
                 return;
             }
@@ -655,17 +1173,33 @@ namespace HendecamMod.Networking.Packets
             {
                 DrawUnoCardsToSeat(targetSeat, 2);
                 StatusMessage = CardGameLang.Get("Messages.UnoCaughtOpponent", callerName, targetName);
+                if (CheckMercyKnockout(targetSeat, out bool roundEnded) && !roundEnded && CurrentTurnSeat == targetSeat)
+                    CurrentTurnSeat = FindNextUnoSeat(targetSeat, 1);
             }
             else
             {
                 DrawUnoCardsToSeat(callerSeat, 2);
                 StatusMessage = CardGameLang.Get("Messages.UnoWrongOpponentPenalty", callerName, targetName);
+                if (CheckMercyKnockout(callerSeat, out bool roundEnded) && !roundEnded && CurrentTurnSeat == callerSeat)
+                    CurrentTurnSeat = FindNextUnoSeat(callerSeat, 1);
             }
         }
 
         private void ExecuteUnoBotTurn(int seatIdx)
         {
             SeatInfo bot = Seats[seatIdx];
+
+            if (IsUnoMercy && UnoAwaitingRouletteColor)
+            {
+                UnoColor chosenCol = (UnoColor)Main.rand.Next(4);
+                var favorite = bot.Hand.Where(c => !c.IsMercyWild).GroupBy(c => c.MercyUnoCol).OrderByDescending(g => g.Count()).FirstOrDefault();
+                if (favorite != null)
+                    chosenCol = favorite.Key;
+
+                ExecuteUnoColorRoulette(seatIdx, chosenCol);
+                SyncStateToClients();
+                return;
+            }
 
             for (int i = 0; i < MaxSeats; i++)
             {
@@ -680,26 +1214,45 @@ namespace HendecamMod.Networking.Packets
             var playable = bot.Hand.Where(c => CanPlayUnoCard(c, out _)).ToList();
             if (playable.Count > 0)
             {
-                PlayingCard chosen = playable
-                    .OrderBy(c => c.IsUnoWild ? 1 : 0)
-                    .ThenByDescending(c => (int)c.UnoVal)
-                    .First();
+                PlayingCard chosen;
+                UnoColor bestWildCol = UnoColor.Red;
+                int swapTarget = -1;
+
+                if (IsUnoMercy)
+                {
+                    chosen = playable
+                        .OrderBy(c => c.IsMercyWild ? 1 : 0)
+                        .ThenByDescending(c => c.MercyUnoVal == MercyUnoValue.DiscardAll ? 20 : (int)c.MercyUnoVal)
+                        .First();
+
+                    var coloredInHand = bot.Hand.Where(c => !c.IsMercyWild).GroupBy(c => c.MercyUnoCol).OrderByDescending(g => g.Count()).FirstOrDefault();
+                    if (coloredInHand != null)
+                        bestWildCol = coloredInHand.Key;
+
+                    swapTarget = ResolveSwapTargetSeat(seatIdx, -1);
+                }
+                else
+                {
+                    chosen = playable
+                        .OrderBy(c => c.IsUnoWild ? 1 : 0)
+                        .ThenByDescending(c => (int)c.UnoVal)
+                        .First();
+
+                    var coloredInHand = bot.Hand.Where(c => !c.IsUnoWild).GroupBy(c => c.UnoCol).OrderByDescending(g => g.Count()).FirstOrDefault();
+                    if (coloredInHand != null)
+                        bestWildCol = coloredInHand.Key;
+                }
 
                 if (bot.Hand.Count == 2 && Main.rand.NextFloat() < 0.7f)
                     bot.CalledUno = true;
 
-                UnoColor bestWildCol = UnoColor.Red;
-                var coloredInHand = bot.Hand.Where(c => !c.IsUnoWild).GroupBy(c => c.UnoCol).OrderByDescending(g => g.Count()).FirstOrDefault();
-                if (coloredInHand != null)
-                    bestWildCol = coloredInHand.Key;
-
-                ExecutePlayUnoCard(seatIdx, chosen, bestWildCol);
+                ExecutePlayUnoCard(seatIdx, chosen, bestWildCol, swapTarget);
                 SyncStateToClients();
                 return;
             }
 
             ExecuteUnoDrawOrPass(seatIdx);
-            if (GameInProgress && CurrentTurnSeat == seatIdx && UnoHasDrawnThisTurn)
+            if (GameInProgress && CurrentTurnSeat == seatIdx && UnoHasDrawnThisTurn && !UnoAwaitingRouletteColor)
             {
                 var afterDrawPlayable = bot.Hand.Where(c => CanPlayUnoCard(c, out _)).ToList();
                 if (afterDrawPlayable.Count > 0)
@@ -707,7 +1260,7 @@ namespace HendecamMod.Networking.Packets
                     PlayingCard chosen = afterDrawPlayable[0];
                     if (bot.Hand.Count == 2 && Main.rand.NextFloat() < 0.7f)
                         bot.CalledUno = true;
-                    ExecutePlayUnoCard(seatIdx, chosen, UnoColor.Red);
+                    ExecutePlayUnoCard(seatIdx, chosen, UnoColor.Red, ResolveSwapTargetSeat(seatIdx, -1));
                 }
                 else
                 {
@@ -1422,8 +1975,13 @@ namespace HendecamMod.Networking.Packets
             packet.Write((byte)ActiveUnoColor);
             packet.Write(UnoPlayDirection);
             packet.Write(UnoHasDrawnThisTurn);
-            packet.Write(UnoFunMode);
+            packet.Write((byte)ActiveUnoVariant);
             packet.Write(UnoPendingDrawCount);
+            packet.Write(UnoLastStackDrawValue);
+            packet.Write(UnoAwaitingRouletteColor);
+            packet.Write(MercyEnableZeroSeven);
+            packet.Write(MercyAllowLowerStacking);
+            packet.Write(MercyEnableKnockout);
             packet.WriteVector2(TableWorldPosition);
             packet.Write(TableIsOpen);
             packet.Write(GameInProgress);
@@ -1477,8 +2035,13 @@ namespace HendecamMod.Networking.Packets
                     ActiveUnoColor = (UnoColor)reader.ReadByte();
                     UnoPlayDirection = reader.ReadSByte();
                     UnoHasDrawnThisTurn = reader.ReadBoolean();
-                    UnoFunMode = reader.ReadBoolean();
+                    ActiveUnoVariant = (UnoVariant)reader.ReadByte();
                     UnoPendingDrawCount = reader.ReadInt32();
+                    UnoLastStackDrawValue = reader.ReadInt32();
+                    UnoAwaitingRouletteColor = reader.ReadBoolean();
+                    MercyEnableZeroSeven = reader.ReadBoolean();
+                    MercyAllowLowerStacking = reader.ReadBoolean();
+                    MercyEnableKnockout = reader.ReadBoolean();
                     TableWorldPosition = reader.ReadVector2();
                     TableIsOpen = reader.ReadBoolean();
                     GameInProgress = reader.ReadBoolean();
@@ -1563,11 +2126,11 @@ namespace HendecamMod.Networking.Packets
                     }
                     break;
 
-                case CardPacketType.RequestToggleUnoFunMode:
+                case CardPacketType.RequestCycleUnoVariant:
+                    UnoVariant reqVariant = (UnoVariant)reader.ReadByte();
                     if (Main.netMode == NetmodeID.Server && whoAmI == HostPlayerWhoAmI && !GameInProgress && CurrentMode == CardGameMode.Uno)
                     {
-                        UnoFunMode = !UnoFunMode;
-                        StatusMessage = CardGameLang.Get(UnoFunMode ? "Messages.UnoFunModeEnabled" : "Messages.UnoFunModeDisabled");
+                        ServerSetUnoVariant(reqVariant);
                         SyncStateToClients();
                     }
                     break;
@@ -1637,12 +2200,27 @@ namespace HendecamMod.Networking.Packets
                 case CardPacketType.RequestPlayUnoCard:
                     PlayingCard unoCard = new PlayingCard(reader.ReadByte());
                     UnoColor wildCol = (UnoColor)reader.ReadByte();
+                    int swapSeat = reader.ReadSByte();
                     if (Main.netMode == NetmodeID.Server &&
                         CurrentMode == CardGameMode.Uno &&
+                        !UnoAwaitingRouletteColor &&
                         Seats[CurrentTurnSeat].Type == SeatType.Human &&
                         Seats[CurrentTurnSeat].PlayerWhoAmI == whoAmI)
                     {
-                        ExecutePlayUnoCard(CurrentTurnSeat, unoCard, wildCol);
+                        ExecutePlayUnoCard(CurrentTurnSeat, unoCard, wildCol, swapSeat);
+                        SyncStateToClients();
+                    }
+                    break;
+
+                case CardPacketType.RequestUnoRouletteColor:
+                    UnoColor rouletteCol = (UnoColor)reader.ReadByte();
+                    if (Main.netMode == NetmodeID.Server &&
+                        IsUnoMercy &&
+                        UnoAwaitingRouletteColor &&
+                        Seats[CurrentTurnSeat].Type == SeatType.Human &&
+                        Seats[CurrentTurnSeat].PlayerWhoAmI == whoAmI)
+                    {
+                        ExecuteUnoColorRoulette(CurrentTurnSeat, rouletteCol);
                         SyncStateToClients();
                     }
                     break;
@@ -1751,6 +2329,14 @@ namespace HendecamMod.Networking.Packets
                     {
                         AwardCoinsToLocalPlayer(Main.LocalPlayer, payoutCopper);
                         SoundEngine.PlaySound(SoundID.CoinPickup);
+                    }
+                    break;
+                case CardPacketType.RequestToggleMercyRule:
+                    byte mercyRuleIdx = reader.ReadByte();
+                    if (Main.netMode == NetmodeID.Server && whoAmI == HostPlayerWhoAmI && !GameInProgress && IsUnoMercy)
+                    {
+                        ServerToggleMercyRule(mercyRuleIdx);
+                        SyncStateToClients();
                     }
                     break;
             }

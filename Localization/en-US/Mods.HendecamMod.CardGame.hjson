@@ -47,6 +47,29 @@ UnoValues: {
 	WildDrawFour: Wild +4
 }
 
+MercyUnoValues: {
+	Zero: 0 (Pass)
+	One: "1"
+	Two: "2"
+	Three: "3"
+	Four: "4"
+	Five: "5"
+	Six: "6"
+	Seven: 7 (Swap)
+	Eight: "8"
+	Nine: "9"
+	Skip: Skip
+	Reverse: Reverse
+	DrawTwo: +2
+	DrawFour: +4
+	DiscardAll: Discard All
+	SkipEveryone: Skip Everyone
+	WildReverseDrawFour: Wild Reverse +4
+	WildDrawSix: Wild +6
+	WildDrawTen: Wild +10
+	WildColorRoulette: Wild Color Roulette
+}
+
 CardNameFormat: "{0} of {1}"
 UnoCardNameFormat: "{0} {1}"
 Betting.NoBet: No Bet
@@ -172,6 +195,86 @@ UI: {
 	ClearButton: Clear
 	DoneButton: Done
 	CloseViewerButton: Back to Table
+	RulesButton: ?
+	RulesButtonTooltip: View Game Rules
+	RulesModalHeader: "{0} - Rules"
+	TabUnoMercy: UNO MERCY
+	UnoMercyTag: "[UNO MERCY]"
+	UnoVariantStandardButton: Mode: Standard
+	UnoVariantFunButton: Mode: Fun
+	UnoVariantMercyButton: UNO MERCY
+	UnoVariantTooltip: Left/Right Click to switch: Standard -> Fun Mode (Stacking) -> UNO MERCY
+	UnoMercyBadge: UNO MERCY
+	UnoMercyStackBadge: STACK: +{0} (>={1})
+	ChooseRouletteColorPrompt: Color Roulette! Pick a Color:
+	ChooseSwapTargetPrompt: 7's Swap! Choose Player:
+	UnoMercyNoKoBadge: UNO MERCY
+	MercySettingsButton: Settings
+	MercySettingsTooltip: Customize UNO MERCY rules (0/7 effects, lower stacking, 25-card Mercy KO)
+	MercySettingsHeader: UNO MERCY - Settings
+	SettingOnButton: ON
+	SettingOffButton: OFF
+}
+
+MercySettings: {
+	ZeroSevenTitle: 0's Pass & 7's Swap
+	ZeroSevenDesc: ON: Playing 0 passes all hands and playing 7 swaps hands. OFF: 0 and 7 act as normal number cards.
+	LowerStackTitle: Allow Lower Draw Stacking
+	LowerStackDesc: ON: Any draw card can stack on any penalty (e.g. a +2 can stack onto a +10). OFF: Must stack equal or higher.
+	MercyKillTitle: Mercy Rule (25-Card KO)
+	MercyKillDesc: ON: Holding 25 or more cards immediately knocks you out. OFF: No hand-size elimination.
+}
+
+Rules: {
+	President: {
+		GoalTitle: Objective & Card Order
+		GoalDesc: Empty your hand first to claim 1st Place. Cards rank from lowest to highest: 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A, 2. Suits break ties: Spade < Club < Diamond < Heart.
+		CombosTitle: Valid Combinations
+		CombosDesc: Play Singles, Pairs, Triples, Multi-Pairs, Full Houses, or Straights (3+ consecutive ranks). You must beat the center pile with the same combo type and higher rank/suit, or Pass.
+		BombsTitle: Bombs
+		BombsDesc: A Four of a Kind or a 5-Card Straight can beat a Single 2 or a Pair of 2s!
+		PenaltyTitle: Last-Card Penalties
+		PenaltyDesc: Leaving only 2s or a Four of a Kind as your final play causes an instant LOSS.
+		HardModeTitle: Hard Mode
+		HardModeDesc: Singles and Straights must match exact suit, Pairs must share the same color/suit mask, and 3-Pair is disabled.
+	}
+
+	HoldEm: {
+		GoalTitle: Objective & Community Board
+		GoalDesc: Each player gets 2 private hole cards. Five shared community cards are dealt across the Flop (3), Turn (1), and River (1). Make the strongest 5-card hand using your cards and the board.
+		BettingTitle: Blinds & Betting Actions
+		BettingDesc: Small and Big Blinds seed the pot. On your turn: Check (if no bet is owed), Call (match the bet), Raise (increase the bet), All-In (bet your entire stack), or Fold.
+		RankingsTitle: Hand Rankings (Strongest to Weakest)
+		RankingsDesc: Straight Flush > Four of a Kind > Full House > Flush > Straight > Three of a Kind > Two Pair > One Pair > High Card.
+		StackTitle: Table Stack, Vs House & Retreat
+		StackDesc: Between hands, top up with + Buy-In or Sell Item for extra chips. Play Vs House to face an infinite-bankroll dealer, and click Retreat anytime to cash out your stack.
+	}
+
+	Uno: {
+		GoalTitle: Objective & Matching
+		GoalDesc: Empty your hand to win. Play a card matching the active Color or Value, or play a Wild card. If you can't play, draw a card.
+		ActionTitle: Action Cards
+		ActionDesc: "[Skip] skips the next player. [Reverse] flips the turn direction. [(+2)] forces the next player to draw 2 cards and lose their turn."
+		WildTitle: Wild Cards
+		WildDesc: Play [Wild] or [Wild +4] on any color and pick the new active color. [Wild +4] also forces the next player to draw 4 cards and skip their turn.
+		CallUnoTitle: Calling UNO!
+		CallUnoDesc: Press [UNO!] when down to 1 card (or before playing your 2nd-to-last card), or opponents can catch you for +2 penalty cards!
+		FunModeTitle: Fun Mode
+		FunModeDesc: In Fun Mode, [+2] and [Wild +4] cards can be stacked onto the next player!
+	}
+
+	UnoMercy: {
+		StackMercyTitle: Stacking & Mercy Rule
+		StackMercyDesc: Stack Draw Cards (+2, +4, +6, +10) with an equal or higher draw card to pass a growing penalty. If any player ever holds 25 or more cards, they are immediately knocked out!
+		SwapPassTitle: 7's Swap & 0's Pass
+		SwapPassDesc: Playing a 7 of any color forces you to swap hands with a player of your choice. Playing a 0 of any color makes ALL active players pass their hands in the current turn direction.
+		ActionTitle: Mercy Action Cards
+		ActionDesc: "[Colored +4] forces +4 (or stack). [Discard All] discards every card in your hand matching its color at once. [Skip Everyone] skips all other players so you take another turn."
+		WildDrawTitle: Wild Reverse +4, +6 & +10
+		WildDrawDesc: "[Wild Reverse +4] flips direction and adds +4 (in 2-player it bounces back to you unless stacked). [Wild +6] and [Wild +10] unleash huge stackable draw penalties!"
+		RouletteTitle: Wild Color Roulette
+		RouletteDesc: The NEXT player chooses a color, then draws cards from the deck until revealing a non-wild card of that color. They keep all revealed cards and lose their turn.
+	}
 }
 
 Messages: {
@@ -258,4 +361,24 @@ Messages: {
 	UnoStackedWildFour: "{0} stacked Wild +4 ({1})! Draw stack is now +{2}!"
 	UnoDrewStackPenalty: "{0} couldn't stack and drew {1} cards!"
 	UnoFinishedPlace: " {0} finished {1}!"
+	UnoMercyModeEnabled: UNO MERCY ENABLED!
+	UnoMustStackMercy: Stack active (+{0})! Play a +{1} or higher draw card to stack, or draw +{0}.
+	UnoMustChooseRouletteColor: Color Roulette! {0} must pick a color first.
+	UnoMercyKnockedOut: " {0} reached {1} cards and was KNOCKED OUT!"
+	UnoMercyPlayedDiscardAll: "{0} played {1} and discarded {2} matching card(s)!"
+	UnoMercyPlayedSkipEveryone: "{0} played {1}! Everyone was skipped � {0} goes again!"
+	UnoMercyPlayedZeroPass: "{0} played {1}! Everyone passed their hand!"
+	UnoMercyPlayedSevenSwap: "{0} played {1} and swapped hands with {2}!"
+	UnoMercyStackedDraw: "{0} stacked {1}! Penalty is now +{2} (must match +{3} or higher)!"
+	UnoMercyWildReverseSelf: "{0} played Wild Reverse +4 ({1})! In 2-player it bounced back to {0} (+{2})!"
+	UnoMercyPlayedRoulette: "{0} played Wild Color Roulette! {1} must choose a color!"
+	UnoMercyResolvedRoulette: "{0} picked {1} and drew {2} card(s) before hitting {1}! Turn skipped."
+	UnoMustStackMercyAny: Stack active (+{0})! Play any draw card to stack, or draw +{0}.
+	UnoMercyStackedDrawAny: "{0} stacked {1}! Penalty is now +{2}!"
+	MercyRuleZeroSevenOn: UNO MERCY: 0's Pass & 7's Swap ENABLED.
+	MercyRuleZeroSevenOff: UNO MERCY: 0's Pass & 7's Swap DISABLED.
+	MercyRuleLowerStackOn: UNO MERCY: Any draw card can stack.
+	MercyRuleLowerStackOff: UNO MERCY: Must stack equal or higher.
+	MercyRuleKnockoutOn: UNO MERCY: Having more than 25 cards will knock out the player.
+	MercyRuleKnockoutOff: UNO MERCY: Having more than 25 cards won't knock out the player.
 }

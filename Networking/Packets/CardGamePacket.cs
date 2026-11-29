@@ -29,9 +29,16 @@ namespace HendecamMod.Networking.Packets
         RequestHoldEmAction = 21,
         RequestPlayUnoCard = 22,
         RequestCallUno = 23,
-        RequestToggleUnoFunMode = 24
+        RequestCycleUnoVariant = 24,
+        RequestUnoRouletteColor = 25,
+        RequestToggleMercyRule = 26
     }
-
+    public enum UnoVariant : byte
+    {
+        Standard = 0,
+        FunMode = 1,
+        NoMercy = 2
+    }
     public class SeatInfo
     {
         public SeatType Type = SeatType.Closed;

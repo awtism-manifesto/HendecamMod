@@ -1,6 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using HendecamMod.Networking.Packets;
 using Microsoft.Xna.Framework;
+using System;
+using System.Collections.Generic;
 using Terraria.Localization;
 
 namespace HendecamMod.Common.Systems.CardGame
@@ -41,6 +42,7 @@ namespace HendecamMod.Common.Systems.CardGame
         TexasHoldEm = 1,
         Uno = 2
     }
+
 
     public enum HoldEmStage : byte
     {
@@ -112,6 +114,30 @@ namespace HendecamMod.Common.Systems.CardGame
         WildDrawFour = 14
     }
 
+    public enum MercyUnoValue : byte
+    {
+        Zero = 0,
+        One = 1,
+        Two = 2,
+        Three = 3,
+        Four = 4,
+        Five = 5,
+        Six = 6,
+        Seven = 7,
+        Eight = 8,
+        Nine = 9,
+        Skip = 10,
+        Reverse = 11,
+        DrawTwo = 12,
+        DrawFour = 13,
+        DiscardAll = 14,
+        SkipEveryone = 15,
+        WildReverseDrawFour = 16,
+        WildDrawSix = 17,
+        WildDrawTen = 18,
+        WildColorRoulette = 19
+    }
+
     public enum SeatType : byte
     {
         Closed = 0,
@@ -154,9 +180,28 @@ namespace HendecamMod.Common.Systems.CardGame
         public CardSuit Suit => (CardSuit)((Id % 52) % 4);
         public bool IsRed => Suit == CardSuit.Diamond || Suit == CardSuit.Heart;
         public int PokerRank => Rank == CardRank.Two ? 2 : (int)Rank;
+
+        // Standard / Fun UNO decoding
         public UnoValue UnoVal => (UnoValue)((Id % 60) % 15);
         public UnoColor UnoCol => UnoVal >= UnoValue.Wild ? UnoColor.Wild : (UnoColor)((Id % 60) / 15);
         public bool IsUnoWild => UnoVal == UnoValue.Wild || UnoVal == UnoValue.WildDrawFour;
+
+        // UNO MERCY decoding (0..191 colored: 3 copies x 4 colors x 16 values; 192..255 wild: 16 copies x 4 wilds)
+        public bool IsMercyWild => Id >= 192;
+        public UnoColor MercyUnoCol => IsMercyWild ? UnoColor.Wild : (UnoColor)((Id % 64) / 16);
+        public MercyUnoValue MercyUnoVal => IsMercyWild
+            ? (MercyUnoValue)(16 + ((Id - 192) % 4))
+            : (MercyUnoValue)(Id % 16);
+
+        public int MercyDrawAmount => MercyUnoVal switch
+        {
+            MercyUnoValue.DrawTwo => 2,
+            MercyUnoValue.DrawFour => 4,
+            MercyUnoValue.WildReverseDrawFour => 4,
+            MercyUnoValue.WildDrawSix => 6,
+            MercyUnoValue.WildDrawTen => 10,
+            _ => 0
+        };
 
         public PlayingCard(byte id) => Id = id;
         public PlayingCard(CardRank rank, CardSuit suit) => Id = (byte)(((int)rank - 3) * 4 + (int)suit);
@@ -168,6 +213,19 @@ namespace HendecamMod.Common.Systems.CardGame
             return new PlayingCard((byte)Math.Clamp(copyOffset + colorSlot * 15 + (int)value, 0, 239));
         }
 
+        public static PlayingCard CreateMercyUno(UnoColor color, MercyUnoValue value, int copyIndex = 0)
+        {
+            if (value >= MercyUnoValue.WildReverseDrawFour || color == UnoColor.Wild)
+            {
+                int wildIdx = Math.Clamp((int)value - 16, 0, 3);
+                int clampedCopy = Math.Clamp(copyIndex, 0, 15);
+                return new PlayingCard((byte)(192 + clampedCopy * 4 + wildIdx));
+            }
+
+            int colorCopy = Math.Clamp(copyIndex, 0, 2);
+            return new PlayingCard((byte)(colorCopy * 64 + (int)color * 16 + (int)value));
+        }
+
         public string GetRankName() => CardGameLang.Get($"Ranks.{Rank}");
         public string GetSuitName() => CardGameLang.Get($"Suits.{Suit}");
         public string GetFullName() => CardGameLang.Get("CardNameFormat", GetRankName(), GetSuitName());
@@ -177,6 +235,22 @@ namespace HendecamMod.Common.Systems.CardGame
         public string GetUnoFullName() => IsUnoWild
             ? GetUnoValueName()
             : CardGameLang.Get("UnoCardNameFormat", GetUnoColorName(), GetUnoValueName());
+
+        public string GetMercyColorName() => CardGameLang.Get($"UnoColors.{MercyUnoCol}");
+        public string GetMercyValueName()
+        {
+            if (CardGameManager.Instance?.MercyEnableZeroSeven == false)
+            {
+                if (MercyUnoVal == MercyUnoValue.Zero)
+                    return CardGameLang.Get("UnoValues.Zero");
+                if (MercyUnoVal == MercyUnoValue.Seven)
+                    return CardGameLang.Get("UnoValues.Seven");
+            }
+            return CardGameLang.Get($"MercyUnoValues.{MercyUnoVal}");
+        }
+        public string GetMercyFullName() => IsMercyWild
+            ? GetMercyValueName()
+            : CardGameLang.Get("UnoCardNameFormat", GetMercyColorName(), GetMercyValueName());
 
         public Color GetSuitColor() => IsRed
             ? new Color(220, 45, 45)
@@ -191,7 +265,17 @@ namespace HendecamMod.Common.Systems.CardGame
             _ => Color.White
         };
 
+        public static Color GetUnoMercyColorTint(UnoColor col) => col switch
+        {
+            UnoColor.Red => new Color(198, 28, 34),
+            UnoColor.Yellow => new Color(224, 170, 20),
+            UnoColor.Green => new Color(32, 148, 56),
+            UnoColor.Blue => new Color(22, 104, 204),
+            _ => Color.White
+        };
+
         public Color GetUnoTintColor() => IsUnoWild ? Color.White : GetUnoColorTint(UnoCol);
+        public Color GetMercyTintColor() => IsMercyWild ? Color.White : GetUnoMercyColorTint(MercyUnoCol);
 
         public Rectangle GetSheetSourceRect(int cardWidth = 56, int cardHeight = 80)
         {
@@ -203,6 +287,12 @@ namespace HendecamMod.Common.Systems.CardGame
         public Rectangle GetUnoSheetSourceRect(int frameWidth, int frameHeight)
         {
             int frameIdx = Math.Clamp((int)UnoVal + 1, 1, 15);
+            return new Rectangle(0, frameIdx * frameHeight, frameWidth, frameHeight);
+        }
+
+        public Rectangle GetMercySheetSourceRect(int frameWidth, int frameHeight)
+        {
+            int frameIdx = Math.Clamp((int)MercyUnoVal + 1, 1, 20);
             return new Rectangle(0, frameIdx * frameHeight, frameWidth, frameHeight);
         }
 
