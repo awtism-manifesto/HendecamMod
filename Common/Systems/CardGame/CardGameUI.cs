@@ -229,6 +229,18 @@ namespace HendecamMod.Common.Systems.CardGame
         private ResponsiveButton _tabHoldEmBtn;
         private ResponsiveButton _tabUnoBtn;
         private ResponsiveButton _mercySettingsBtn;
+
+        private ResponsiveButton _unoSettingsBtn;
+        private UIPanel _unoSettingsDrawerPanel;
+        private bool _showUnoSettings;
+        private int _lastUnoSettingsMask = -1;
+
+        private UIPanel _rouletteRevealPanel;
+        private UIText _rouletteRevealHeader;
+        private UIElement _rouletteCardsContainer;
+        private List<byte> _lastRenderedRouletteCards = new List<byte>();
+        private bool _lastRouletteResolving;
+
         private UIPanel _mercySettingsDrawerPanel;
         private bool _showMercySettings;
         private int _lastMercySettingsMask = -1;
@@ -312,24 +324,26 @@ namespace HendecamMod.Common.Systems.CardGame
         {
             _showDisposedViewer = false;
             _showRulesViewer = false;
-            _showMercySettings = false;
+            _showUnoSettings = false;
             _pendingWildCard = null;
             _pendingSwapCard = null;
             _lastSwapModalKey = "";
+            _lastRenderedRouletteCards.Clear();
             _disposedDrawerPanel?.Remove();
             _rulesDrawerPanel?.Remove();
-            _mercySettingsDrawerPanel?.Remove();
+            _unoSettingsDrawerPanel?.Remove();
             _swapTargetModal?.Remove();
+            _rouletteRevealPanel?.Remove();
             if (_tableBodyContainer != null && _tableBodyContainer.Parent == null)
                 _mainPanel.Append(_tableBodyContainer);
         }
 
-        private static string GetUnoVariantButtonLabel(UnoVariant variant) => variant switch
-        {
-            UnoVariant.FunMode => CardGameLang.Get("UI.UnoVariantFunButton"),
-            UnoVariant.NoMercy => CardGameLang.Get("UI.UnoVariantMercyButton"),
-            _ => CardGameLang.Get("UI.UnoVariantStandardButton")
-        };
+        private static string GetUnoVariantButtonLabel(UnoVariant variant) => variant == UnoVariant.NoMercy
+            ? CardGameLang.Get("UI.UnoVariantMercyButton")
+            : CardGameLang.Get("UI.UnoVariantStandardButton");
+        
+
+
 
         public void SetAnimationProgress(float progress)
         {
@@ -384,6 +398,7 @@ namespace HendecamMod.Common.Systems.CardGame
             _acceptBtn?.SetText(CardGameLang.Get("UI.AcceptButton"));
             _declineBtn?.SetText(CardGameLang.Get("UI.DeclineButton"));
             _mercySettingsBtn?.SetText(CardGameLang.Get("UI.MercySettingsButton"));
+            _unoSettingsBtn?.SetText(CardGameLang.Get("UI.UnoSettingsButton"));
             for (int i = 0; i < CardGameManager.MaxSeats; i++)
                 _catchUnoButtons[i]?.SetText(CardGameLang.Get("UI.CatchUnoButton"));
         }
@@ -443,7 +458,7 @@ namespace HendecamMod.Common.Systems.CardGame
             _rulesBtn = new ResponsiveButton(CardGameLang.Get("UI.RulesButton"), 0.88f, () =>
             {
                 _showDisposedViewer = false;
-                _showMercySettings = false;
+                _showUnoSettings = false;
                 _showRulesViewer = !_showRulesViewer;
                 RebuildModals();
             })
@@ -538,16 +553,16 @@ namespace HendecamMod.Common.Systems.CardGame
             _unoFunModeBtn.SetBounds(232f, 0f, 138f, 36f);
             _tableBodyContainer.Append(_unoFunModeBtn);
 
-            _mercySettingsBtn = CreateBodyButton(CardGameLang.Get("UI.MercySettingsButton"), 378f, 0f, 102f, 36f, () =>
+            _unoSettingsBtn = CreateBodyButton(CardGameLang.Get("UI.UnoSettingsButton"), 378f, 0f, 102f, 36f, () =>
             {
                 _showDisposedViewer = false;
                 _showRulesViewer = false;
-                _showMercySettings = !_showMercySettings;
+                _showUnoSettings = !_showUnoSettings;
                 RebuildModals();
             });
-            _mercySettingsBtn.BaseColor = new Color(95, 28, 38, 245);
-            _mercySettingsBtn.HoverColor = new Color(145, 44, 56, 255);
-            _mercySettingsBtn.BaseBorderColor = Color.Gold;
+            _unoSettingsBtn.BaseColor = new Color(95, 28, 38, 245);
+            _unoSettingsBtn.HoverColor = new Color(145, 44, 56, 255);
+            _unoSettingsBtn.BaseBorderColor = Color.Gold;
 
             _betBtn = new ResponsiveButton(
                 CardGameLang.Get("UI.BetButton", CardGameLang.FormatCoins(CardGameManager.MinBetCopper)),
@@ -559,10 +574,10 @@ namespace HendecamMod.Common.Systems.CardGame
                 HoverColor = new Color(155, 120, 32, 255),
                 BaseBorderColor = Color.Gold
             };
-            _betBtn.SetBounds(378f, 0f, 146f, 36f);
+            _betBtn.SetBounds(488f, 0f, 146f, 36f);
             _tableBodyContainer.Append(_betBtn);
 
-            _dealCardsBtn = CreateBodyButton(CardGameLang.Get("UI.StartGameButton"), 532f, 0f, 112f, 36f, () =>
+            _dealCardsBtn = CreateBodyButton(CardGameLang.Get("UI.StartGameButton"), 642f, 0f, 112f, 36f, () =>
             {
                 _selectedHandCardIds.Clear();
                 _pendingWildCard = null;
@@ -698,7 +713,7 @@ namespace HendecamMod.Common.Systems.CardGame
             _disposedDeckWidget = new UIDisposedDeckElement(() =>
             {
                 _showRulesViewer = false;
-                _showMercySettings = false;
+                _showUnoSettings = false;
                 _showDisposedViewer = !_showDisposedViewer;
                 RebuildModals();
             });
@@ -763,12 +778,13 @@ namespace HendecamMod.Common.Systems.CardGame
 
             BuildWildColorModal();
             BuildSwapTargetModal();
+            BuildRouletteRevealPanel();
             BuildInviteAndDrawerPanels();
         }
 
         private void TrySwitchMode(CardGameMode mode)
         {
-            if (_showRulesViewer || _showDisposedViewer || _showMercySettings)
+            if (_showRulesViewer || _showDisposedViewer || _showUnoSettings)
                 return;
 
             var mgr = CardGameManager.Instance;
@@ -856,7 +872,73 @@ namespace HendecamMod.Common.Systems.CardGame
             _swapTargetModal.BorderColor = Color.Gold;
             _swapTargetModal.SetPadding(0f);
         }
+        private void BuildRouletteRevealPanel()
+        {
+            _rouletteRevealPanel = new UIPanel();
+            _rouletteRevealPanel.Left.Set(SidePad, 0f);
+            _rouletteRevealPanel.Top.Set(198f, 0f);
+            _rouletteRevealPanel.Width.Set(CenterTableWidth, 0f);
+            _rouletteRevealPanel.Height.Set(168f, 0f);
+            _rouletteRevealPanel.BackgroundColor = new Color(24, 10, 14, 246);
+            _rouletteRevealPanel.BorderColor = Color.Gold;
+            _rouletteRevealPanel.SetPadding(0f);
 
+            _rouletteRevealHeader = new UIText("", 0.9f)
+            {
+                HAlign = 0.5f,
+                Top = { Pixels = 8f },
+                TextColor = Color.Gold,
+                DynamicallyScaleDownToWidth = true,
+                IgnoresMouseInteraction = true
+            };
+            _rouletteRevealPanel.Append(_rouletteRevealHeader);
+
+            _rouletteCardsContainer = new UIElement();
+            _rouletteCardsContainer.Left.Set(14f, 0f);
+            _rouletteCardsContainer.Top.Set(36f, 0f);
+            _rouletteCardsContainer.Width.Set(CenterTableWidth - 28f, 0f);
+            _rouletteCardsContainer.Height.Set(124f, 0f);
+            _rouletteRevealPanel.Append(_rouletteCardsContainer);
+        }
+
+        private void RefreshRouletteRevealUI()
+        {
+            var mgr = CardGameManager.Instance;
+            _rouletteCardsContainer.RemoveAllChildren();
+
+            Color targetCol = PlayingCard.GetUnoMercyColorTint(mgr.ActiveUnoColor);
+            string colorName = CardGameLang.Get($"UnoColors.{mgr.ActiveUnoColor}").ToUpperInvariant();
+            string actorName = mgr.Seats[mgr.CurrentTurnSeat].GetDisplayName(mgr.CurrentTurnSeat);
+
+            _rouletteRevealPanel.BorderColor = mgr.UnoRouletteResolving ? Color.Gold : targetCol;
+            _rouletteRevealHeader.TextColor = mgr.UnoRouletteResolving ? Color.Gold : Color.Lerp(targetCol, Color.White, 0.35f);
+            _rouletteRevealHeader.SetText(CardGameLang.Get("UI.UnoRouletteRevealHeader", actorName, colorName, mgr.UnoRouletteRevealedCards.Count));
+
+            var cards = mgr.UnoRouletteRevealedCards;
+            if (cards.Count == 0)
+                return;
+
+            const float cardScale = 1.12f;
+            float cardW = 56f * cardScale;
+            float cardH = 80f * cardScale;
+            float usableW = _rouletteCardsContainer.Width.Pixels - 16f;
+            float maxStep = cardW + 10f;
+            float step = cards.Count <= 1 ? 0f : Math.Min(maxStep, (usableW - cardW) / (cards.Count - 1));
+            float totalW = cardW + (cards.Count - 1) * step;
+            float startX = Math.Max(8f, (_rouletteCardsContainer.Width.Pixels - totalW) * 0.5f);
+            float topY = Math.Max(8f, (_rouletteCardsContainer.Height.Pixels - cardH) * 0.5f + 4f);
+
+            for (int i = 0; i < cards.Count; i++)
+            {
+                bool isNewest = i == cards.Count - 1;
+                Vector2? spawn = isNewest ? new Vector2(140f, -20f) : null;
+                var cardElem = new UICardElement(cards[i], interactive: false, scale: cardScale, spawnOffset: spawn);
+                cardElem.Left.Set(startX + i * step, 0f);
+                cardElem.Top.Set(topY, 0f);
+                cardElem.IsSelected = isNewest && mgr.UnoRouletteResolving;
+                _rouletteCardsContainer.Append(cardElem);
+            }
+        }
         private void RefreshSwapTargetModal(int mySeat)
         {
             var mgr = CardGameManager.Instance;
@@ -993,13 +1075,13 @@ namespace HendecamMod.Common.Systems.CardGame
             _rulesDrawerPanel.BackgroundColor = new Color(16, 22, 34, 255);
             _rulesDrawerPanel.SetPadding(0f);
 
-            _mercySettingsDrawerPanel = new UIPanel();
-            _mercySettingsDrawerPanel.Width.Set(InnerWidth, 0f);
-            _mercySettingsDrawerPanel.Height.Set(drawerHeight, 0f);
-            _mercySettingsDrawerPanel.Left.Set(SidePad, 0f);
-            _mercySettingsDrawerPanel.Top.Set(BodyTop, 0f);
-            _mercySettingsDrawerPanel.BackgroundColor = new Color(24, 10, 14, 255);
-            _mercySettingsDrawerPanel.SetPadding(0f);
+            _unoSettingsDrawerPanel = new UIPanel();
+            _unoSettingsDrawerPanel.Width.Set(InnerWidth, 0f);
+            _unoSettingsDrawerPanel.Height.Set(drawerHeight, 0f);
+            _unoSettingsDrawerPanel.Left.Set(SidePad, 0f);
+            _unoSettingsDrawerPanel.Top.Set(BodyTop, 0f);
+            _unoSettingsDrawerPanel.BackgroundColor = new Color(24, 10, 14, 255);
+            _unoSettingsDrawerPanel.SetPadding(0f);
         }
 
         private ResponsiveButton CreateBodyButton(string text, float left, float top, float width, float height, Action onPress)
@@ -1013,7 +1095,7 @@ namespace HendecamMod.Common.Systems.CardGame
         private void OnPressPlayButton()
         {
             var mgr = CardGameManager.Instance;
-            if (_pendingWildCard.HasValue || _pendingSwapCard.HasValue || mgr.UnoAwaitingRouletteColor)
+            if (_pendingWildCard.HasValue || _pendingSwapCard.HasValue || mgr.UnoAwaitingRouletteColor || mgr.UnoRouletteDrawing)
                 return;
 
             int mySeat = mgr.GetLocalControlledSeat();
@@ -1170,7 +1252,7 @@ namespace HendecamMod.Common.Systems.CardGame
         {
             _disposedDrawerPanel.Remove();
             _rulesDrawerPanel.Remove();
-            _mercySettingsDrawerPanel.Remove();
+            _unoSettingsDrawerPanel.Remove();
 
             var mgr = CardGameManager.Instance;
             float drawerHeight = PanelHeight - BodyTop - 16f;
@@ -1261,87 +1343,7 @@ namespace HendecamMod.Common.Systems.CardGame
                 _mainPanel.Recalculate();
                 return;
             }
-            if (_showMercySettings && mgr.IsUnoMercy)
-            {
-                _tableBodyContainer.Remove();
-                _mercySettingsDrawerPanel.RemoveAllChildren();
-                ModeTheme theme = ModeTheme.ForMode(mgr.CurrentMode);
-                _mercySettingsDrawerPanel.BackgroundColor = new Color(theme.MainBg.R, theme.MainBg.G, theme.MainBg.B, 255);
-                _mercySettingsDrawerPanel.BorderColor = theme.AccentBorder;
 
-                var header = new UIText(CardGameLang.Get("UI.MercySettingsHeader"), 0.94f)
-                {
-                    Left = { Pixels = 18f },
-                    Top = { Pixels = 12f },
-                    TextColor = Color.Gold
-                };
-                _mercySettingsDrawerPanel.Append(header);
-
-                var closeBtn = new ResponsiveButton(CardGameLang.Get("UI.CloseViewerButton"), 0.82f, () =>
-                {
-                    _showMercySettings = false;
-                    RebuildModals();
-                });
-                closeBtn.SetBounds(InnerWidth - 172f, 8f, 158f, 34f);
-                _mercySettingsDrawerPanel.Append(closeBtn);
-
-                bool canEdit = mgr.IsLocalPlayerHost() && !mgr.GameInProgress;
-                float rowW = InnerWidth - 36f;
-                const float rowH = 104f;
-                const float gap = 12f;
-
-                var row0 = new UIMercySettingRowElement(
-                    CardGameLang.Get("MercySettings.ZeroSevenTitle"),
-                    CardGameLang.Get("MercySettings.ZeroSevenDesc"),
-                    new Color(240, 175, 40),
-                    rowW, rowH,
-                    mgr.MercyEnableZeroSeven,
-                    canEdit,
-                    () =>
-                    {
-                        CardGameManager.Instance.RequestToggleMercyRule(0);
-                        RebuildModals();
-                    });
-                row0.Left.Set(18f, 0f);
-                row0.Top.Set(58f, 0f);
-                _mercySettingsDrawerPanel.Append(row0);
-
-                var row1 = new UIMercySettingRowElement(
-                    CardGameLang.Get("MercySettings.LowerStackTitle"),
-                    CardGameLang.Get("MercySettings.LowerStackDesc"),
-                    new Color(235, 95, 40),
-                    rowW, rowH,
-                    mgr.MercyAllowLowerStacking,
-                    canEdit,
-                    () =>
-                    {
-                        CardGameManager.Instance.RequestToggleMercyRule(1);
-                        RebuildModals();
-                    });
-                row1.Left.Set(18f, 0f);
-                row1.Top.Set(58f + (rowH + gap), 0f);
-                _mercySettingsDrawerPanel.Append(row1);
-
-                var row2 = new UIMercySettingRowElement(
-                    CardGameLang.Get("MercySettings.MercyKillTitle"),
-                    CardGameLang.Get("MercySettings.MercyKillDesc"),
-                    new Color(230, 55, 45),
-                    rowW, rowH,
-                    mgr.MercyEnableKnockout,
-                    canEdit,
-                    () =>
-                    {
-                        CardGameManager.Instance.RequestToggleMercyRule(2);
-                        RebuildModals();
-                    });
-                row2.Left.Set(18f, 0f);
-                row2.Top.Set(58f + (rowH + gap) * 2f, 0f);
-                _mercySettingsDrawerPanel.Append(row2);
-
-                _mainPanel.Append(_mercySettingsDrawerPanel);
-                _mainPanel.Recalculate();
-                return;
-            }
             if (_showRulesViewer)
             {
                 _tableBodyContainer.Remove();
@@ -1567,11 +1569,95 @@ namespace HendecamMod.Common.Systems.CardGame
                 return;
             }
 
+            if (_showUnoSettings && mgr.CurrentMode == CardGameMode.Uno)
+            {
+                _tableBodyContainer.Remove();
+                _unoSettingsDrawerPanel.RemoveAllChildren();
+                ModeTheme theme = ModeTheme.ForMode(mgr.CurrentMode);
+                _unoSettingsDrawerPanel.BackgroundColor = new Color(theme.MainBg.R, theme.MainBg.G, theme.MainBg.B, 255);
+                _unoSettingsDrawerPanel.BorderColor = theme.AccentBorder;
+
+                string modeName = CardGameLang.Get(mgr.IsUnoMercy ? "UI.TabUnoMercy" : "UI.TabUno");
+                var header = new UIText(CardGameLang.Get("UI.UnoSettingsHeader", modeName), 0.94f)
+                {
+                    Left = { Pixels = 18f },
+                    Top = { Pixels = 12f },
+                    TextColor = Color.Gold
+                };
+                _unoSettingsDrawerPanel.Append(header);
+
+                var closeBtn = new ResponsiveButton(CardGameLang.Get("UI.CloseViewerButton"), 0.82f, () =>
+                {
+                    _showUnoSettings = false;
+                    RebuildModals();
+                });
+                closeBtn.SetBounds(InnerWidth - 172f, 8f, 158f, 34f);
+                _unoSettingsDrawerPanel.Append(closeBtn);
+
+                float listWidth = InnerWidth - 46f;
+                float listHeight = drawerHeight - 64f;
+
+                var settingsList = new UIList();
+                settingsList.Left.Set(14f, 0f);
+                settingsList.Top.Set(52f, 0f);
+                settingsList.Width.Set(listWidth, 0f);
+                settingsList.Height.Set(listHeight, 0f);
+                settingsList.ListPadding = 10f;
+                settingsList.ManualSortMethod = _ => { };
+                _unoSettingsDrawerPanel.Append(settingsList);
+
+                var scrollbar = new UIScrollbar();
+                scrollbar.Left.Set(InnerWidth - 26f, 0f);
+                scrollbar.Top.Set(52f, 0f);
+                scrollbar.Height.Set(listHeight, 0f);
+                scrollbar.SetView(100f, 1000f);
+                _unoSettingsDrawerPanel.Append(scrollbar);
+                settingsList.SetScrollbar(scrollbar);
+
+                bool canEdit = mgr.IsLocalPlayerHost() && !mgr.GameInProgress;
+                float rowW = listWidth - 6f;
+                const float rowH = 98f;
+
+                void AddSetting(string titleKey, string descKey, Color accent, bool isOn, byte idx)
+                {
+                    settingsList.Add(new UIMercySettingRowElement(
+                        CardGameLang.Get(titleKey),
+                        CardGameLang.Get(descKey),
+                        accent,
+                        rowW, rowH,
+                        isOn,
+                        canEdit,
+                        () =>
+                        {
+                            CardGameManager.Instance.RequestToggleUnoSetting(idx);
+                            RebuildModals();
+                        }));
+                }
+
+                if (mgr.IsUnoMercy)
+                {
+                    AddSetting("MercySettings.ZeroSevenTitle", "MercySettings.ZeroSevenDesc", new Color(240, 175, 40), mgr.MercyEnableZeroSeven, 2);
+                    AddSetting("MercySettings.LowerStackTitle", "MercySettings.LowerStackDesc", new Color(235, 95, 40), mgr.MercyAllowLowerStacking, 3);
+                    AddSetting("MercySettings.MercyKillTitle", "MercySettings.MercyKillDesc", new Color(230, 55, 45), mgr.MercyEnableKnockout, 4);
+                }
+                else
+                {
+                    AddSetting("UnoSettings.AllowStackingTitle", "UnoSettings.AllowStackingDesc", new Color(235, 130, 35), mgr.UnoAllowStacking, 0);
+                    AddSetting("UnoSettings.AllowLowerStackingTitle", "UnoSettings.AllowLowerStackingDesc", new Color(235, 85, 45), mgr.UnoAllowLowerStacking, 1);
+                }
+
+                AddSetting("UnoSettings.FalseCallPenaltyTitle", "UnoSettings.FalseCallPenaltyDesc", new Color(210, 75, 95), mgr.UnoFalseCallPenalty, 5);
+                AddSetting("UnoSettings.FalseCallCapTitle", "UnoSettings.FalseCallCapDesc", new Color(175, 110, 225), mgr.UnoFalseCallCap, 6);
+
+                _mainPanel.Append(_unoSettingsDrawerPanel);
+                _mainPanel.Recalculate();
+                return;
+            }
+
             if (_tableBodyContainer.Parent == null)
                 _mainPanel.Append(_tableBodyContainer);
             _mainPanel.Recalculate();
         }
-
         private void LayoutActionBar(bool canHostConfigure, bool isPresident, bool isHoldEm, bool isUno, int mySeat)
         {
             var mgr = CardGameManager.Instance;
@@ -1597,8 +1683,8 @@ namespace HendecamMod.Common.Systems.CardGame
             PlaceLeft(_houseModeBtn, canHostConfigure && isHoldEm);
             PlaceLeft(_hardModeBtn, canHostConfigure && isPresident);
             PlaceLeft(_unoFunModeBtn, canHostConfigure && isUno);
-            PlaceLeft(_mercySettingsBtn, canHostConfigure && isUno && mgr.IsUnoMercy);
-            PlaceLeft(_betBtn, canHostConfigure); PlaceLeft(_betBtn, canHostConfigure);
+            PlaceLeft(_unoSettingsBtn, canHostConfigure && isUno);
+            PlaceLeft(_betBtn, canHostConfigure);
             PlaceLeft(_dealCardsBtn, canHostConfigure);
 
             float rightX = PanelWidth - SidePad;
@@ -1644,7 +1730,6 @@ namespace HendecamMod.Common.Systems.CardGame
                 PlaceRight(_playBtn, mgr.GameInProgress);
             }
         }
-
         public override void Update(GameTime gameTime)
         {
             SyncActiveViewMode();
@@ -1691,24 +1776,28 @@ namespace HendecamMod.Common.Systems.CardGame
             bool isHoldEm = mgr.CurrentMode == CardGameMode.TexasHoldEm;
             bool isUno = mgr.CurrentMode == CardGameMode.Uno;
 
-            if (_showMercySettings && (!mgr.IsUnoMercy || mgr.GameInProgress))
+            if (_showUnoSettings && (!isUno || mgr.GameInProgress))
             {
-                _showMercySettings = false;
+                _showUnoSettings = false;
                 RebuildModals();
             }
 
-            int mercyMask = (mgr.MercyEnableZeroSeven ? 1 : 0)
-                | (mgr.MercyAllowLowerStacking ? 2 : 0)
-                | (mgr.MercyEnableKnockout ? 4 : 0);
-            if (mercyMask != _lastMercySettingsMask)
+            int settingsMask = (mgr.UnoAllowStacking ? 1 : 0)
+                | (mgr.UnoAllowLowerStacking ? 2 : 0)
+                | (mgr.MercyEnableZeroSeven ? 4 : 0)
+                | (mgr.MercyAllowLowerStacking ? 8 : 0)
+                | (mgr.MercyEnableKnockout ? 16 : 0)
+                | (mgr.UnoFalseCallPenalty ? 32 : 0)
+                | (mgr.UnoFalseCallCap ? 64 : 0);
+            if (settingsMask != _lastUnoSettingsMask)
             {
-                _lastMercySettingsMask = mercyMask;
-                if (_showMercySettings)
+                _lastUnoSettingsMask = settingsMask;
+                if (_showUnoSettings)
                     RebuildModals();
             }
 
             bool isHost = mgr.IsLocalPlayerHost();
-            bool anyModalOpen = _showDisposedViewer || _showRulesViewer || _showMercySettings;
+            bool anyModalOpen = _showDisposedViewer || _showRulesViewer || _showUnoSettings;
             bool canHostConfigure = isHost && !mgr.GameInProgress && !anyModalOpen;
 
             _tabUnoBtn.SetText(CardGameLang.Get(mgr.IsUnoMercy ? "UI.TabUnoMercy" : "UI.TabUno"));
@@ -1738,8 +1827,8 @@ namespace HendecamMod.Common.Systems.CardGame
                 modeTag = $" {CardGameLang.Get("UI.HardModeTag")}";
             else if (isUno && mgr.IsUnoMercy)
                 modeTag = $" {CardGameLang.Get("UI.UnoMercyTag")}";
-            else if (isUno && mgr.UnoFunMode)
-                modeTag = $" {CardGameLang.Get("UI.UnoFunModeTag")}";
+            else if (isUno && mgr.UnoAllowStacking)
+                modeTag = $" {CardGameLang.Get("UI.UnoStackingTag")}";
 
             _titleText.SetText(baseTitle);
             _titleText.TextColor = (isUno && mgr.IsUnoMercy)
@@ -1819,18 +1908,11 @@ namespace HendecamMod.Common.Systems.CardGame
                 _hardModeBtn.BaseBorderColor = mgr.HardMode ? Color.Gold : new Color(20, 30, 45);
 
                 _unoFunModeBtn.SetText(GetUnoVariantButtonLabel(mgr.ActiveUnoVariant));
-
                 if (mgr.IsUnoMercy)
                 {
                     _unoFunModeBtn.BaseColor = new Color(160, 18, 22, 250);
                     _unoFunModeBtn.HoverColor = new Color(215, 36, 36, 255);
                     _unoFunModeBtn.BaseBorderColor = new Color(255, 190, 45);
-                }
-                else if (mgr.UnoFunMode)
-                {
-                    _unoFunModeBtn.BaseColor = new Color(185, 70, 25, 245);
-                    _unoFunModeBtn.HoverColor = new Color(230, 95, 35, 255);
-                    _unoFunModeBtn.BaseBorderColor = Color.Gold;
                 }
                 else
                 {
@@ -1838,10 +1920,10 @@ namespace HendecamMod.Common.Systems.CardGame
                     _unoFunModeBtn.HoverColor = new Color(102, 62, 110, 255);
                     _unoFunModeBtn.BaseBorderColor = new Color(20, 30, 45);
                 }
-                if (_mercySettingsBtn.IsMouseHovering)
-                    Main.instance.MouseText(CardGameLang.Get("UI.MercySettingsTooltip"));
                 if (_unoFunModeBtn.IsMouseHovering)
                     Main.instance.MouseText(CardGameLang.Get("UI.UnoVariantTooltip"));
+                if (_unoSettingsBtn.IsMouseHovering)
+                    Main.instance.MouseText(CardGameLang.Get("UI.UnoSettingsTooltip"));
 
                 _betBtn.SetText(CardGameLang.Get("UI.BetButton", CardGameLang.FormatCoins(mgr.BetAmountCopper)));
                 if (_betBtn.IsMouseHovering)
@@ -1857,10 +1939,10 @@ namespace HendecamMod.Common.Systems.CardGame
                 _pendingWildCard = null;
                 _pendingSwapCard = null;
             }
-
             bool isMyRoulettePick = isUno && mgr.IsUnoMercy && mgr.GameInProgress && mgr.UnoAwaitingRouletteColor && isMyTurn;
+            bool isMyRouletteDraw = isUno && mgr.IsUnoMercy && mgr.GameInProgress && mgr.UnoRouletteDrawing && isMyTurn;
             bool isMySwapPick = isUno && mgr.IsUnoMercy && mgr.GameInProgress && _pendingSwapCard.HasValue && isMyTurn;
-            bool waitingOnChoice = _pendingWildCard.HasValue || isMyRoulettePick || isMySwapPick || (isUno && mgr.UnoAwaitingRouletteColor);
+            bool waitingOnChoice = _pendingWildCard.HasValue || isMyRoulettePick || isMySwapPick || (isUno && (mgr.UnoAwaitingRouletteColor || mgr.UnoRouletteDrawing));
 
             bool handCanInteract = !isHoldEm && !waitingOnChoice;
             foreach (var elem in _activeHandElements.Values)
@@ -1882,40 +1964,28 @@ namespace HendecamMod.Common.Systems.CardGame
             }
             else
             {
-                if (isUno)
+                _playBtn.SetText(CardGameLang.Get("UI.PlayCardButton"));
+                bool hasStackPenalty = (mgr.UnoAllowStacking || mgr.IsUnoMercy) && mgr.UnoPendingDrawCount > 0;
+                if (isMyRouletteDraw)
                 {
-                    _playBtn.SetText(CardGameLang.Get("UI.PlayCardButton"));
-                    bool hasStackPenalty = (mgr.UnoFunMode || mgr.IsUnoMercy) && mgr.UnoPendingDrawCount > 0;
-                    if (hasStackPenalty && isMyTurn)
-                    {
-                        _passBtn.SetText(CardGameLang.Get("UI.DrawStackButton", mgr.UnoPendingDrawCount));
-                        _passBtn.GlowWhenAlert = !waitingOnChoice;
-                    }
-                    else
-                    {
-                        _passBtn.SetText(CardGameLang.Get(mgr.UnoHasDrawnThisTurn && mgr.CurrentTurnSeat == mySeat
-                            ? "UI.PassTurnButton"
-                            : "UI.DrawCardButton"));
-                        _passBtn.GlowWhenAlert = false;
-                    }
-
-                    if (mgr.GameInProgress && mySeat >= 0 && mgr.Seats[mySeat].IsActiveInRound)
-                    {
-                        bool shouldGlow = !waitingOnChoice && !mgr.Seats[mySeat].CalledUno &&
-                            (mgr.Seats[mySeat].Hand.Count == 1 || (mgr.Seats[mySeat].Hand.Count == 2 && mgr.CurrentTurnSeat == mySeat));
-                        _selfUnoBtn.GlowWhenAlert = shouldGlow;
-                    }
-                    _selfUnoBtn.IsDisabled = waitingOnChoice;
+                    _passBtn.SetText(CardGameLang.Get("UI.DrawCardButton"));
+                    _passBtn.GlowWhenAlert = !mgr.UnoRouletteResolving;
+                }
+                else if (hasStackPenalty && isMyTurn)
+                {
+                    _passBtn.SetText(CardGameLang.Get("UI.DrawStackButton", mgr.UnoPendingDrawCount));
+                    _passBtn.GlowWhenAlert = !waitingOnChoice;
                 }
                 else
                 {
-                    _playBtn.SetText(CardGameLang.Get("UI.PlayHandButton"));
-                    _passBtn.SetText(CardGameLang.Get("UI.PassTurnButton"));
+                    _passBtn.SetText(CardGameLang.Get(mgr.UnoHasDrawnThisTurn && mgr.CurrentTurnSeat == mySeat
+                        ? "UI.PassTurnButton"
+                        : "UI.DrawCardButton"));
                     _passBtn.GlowWhenAlert = false;
                 }
 
                 _playBtn.IsDisabled = !isMyTurn || waitingOnChoice;
-                _passBtn.IsDisabled = !isMyTurn || waitingOnChoice;
+                _passBtn.IsDisabled = isMyRouletteDraw ? mgr.UnoRouletteResolving : (!isMyTurn || waitingOnChoice);
             }
 
             _forfeitBtn.SetText(CardGameLang.Get(isHoldEm ? "UI.FoldButton" : "UI.ForfeitButton"));
@@ -1958,6 +2028,27 @@ namespace HendecamMod.Common.Systems.CardGame
             {
                 _swapTargetModal.Remove();
                 _lastSwapModalKey = "";
+            }
+
+            bool showRouletteReveal = isUno && mgr.IsUnoMercy && mgr.GameInProgress && mgr.UnoRouletteDrawing && mgr.UnoRouletteRevealedCards.Count > 0;
+            if (showRouletteReveal)
+            {
+                var currentRouletteIds = mgr.UnoRouletteRevealedCards.Select(c => c.Id).ToList();
+                if (!currentRouletteIds.SequenceEqual(_lastRenderedRouletteCards) || mgr.UnoRouletteResolving != _lastRouletteResolving || _rouletteRevealPanel.Parent == null)
+                {
+                    _lastRenderedRouletteCards = currentRouletteIds;
+                    _lastRouletteResolving = mgr.UnoRouletteResolving;
+                    RefreshRouletteRevealUI();
+                }
+
+                if (_rouletteRevealPanel.Parent == null)
+                    _tableBodyContainer.Append(_rouletteRevealPanel);
+            }
+            else
+            {
+                _rouletteRevealPanel.Remove();
+                _lastRenderedRouletteCards.Clear();
+                _lastRouletteResolving = false;
             }
 
             if (isHoldEm && mySeat >= 0)
@@ -2081,7 +2172,9 @@ namespace HendecamMod.Common.Systems.CardGame
             bool interactiveHand = mgr.CurrentMode != CardGameMode.TexasHoldEm
                 && !_pendingWildCard.HasValue
                 && !_pendingSwapCard.HasValue
-                && !mgr.UnoAwaitingRouletteColor;
+                && !mgr.UnoAwaitingRouletteColor
+                && !mgr.UnoRouletteDrawing;
+
             float cardWidth = 56f * HandCardScale;
             float cardHeight = 80f * HandCardScale;
             float usableWidth = _handContainer.Width.Pixels - 16f;
@@ -2112,7 +2205,7 @@ namespace HendecamMod.Common.Systems.CardGame
                 {
                     var newElem = new UICardElement(card, interactive: interactiveHand, scale: HandCardScale, onCardPressed: elem =>
                     {
-                        if (!elem.Interactive || _pendingWildCard.HasValue || _pendingSwapCard.HasValue || CardGameManager.Instance.UnoAwaitingRouletteColor)
+                        if (!elem.Interactive || _pendingWildCard.HasValue || _pendingSwapCard.HasValue || CardGameManager.Instance.UnoAwaitingRouletteColor || CardGameManager.Instance.UnoRouletteDrawing)
                             return;
 
                         if (CardGameManager.Instance.CurrentMode == CardGameMode.Uno)

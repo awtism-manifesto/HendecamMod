@@ -31,13 +31,12 @@ namespace HendecamMod.Networking.Packets
         RequestCallUno = 23,
         RequestCycleUnoVariant = 24,
         RequestUnoRouletteColor = 25,
-        RequestToggleMercyRule = 26
+        RequestToggleUnoSetting = 26
     }
     public enum UnoVariant : byte
     {
         Standard = 0,
-        FunMode = 1,
-        NoMercy = 2
+        NoMercy = 1
     }
     public class SeatInfo
     {
@@ -49,6 +48,7 @@ namespace HendecamMod.Networking.Packets
         public bool IsAllIn;
         public bool HasActedThisStreet;
         public bool CalledUno;
+        public bool HasFalseCalledThisTurn;
         public int StackCopper;
         public int CurrentStreetBetCopper;
         public int FinishRank;
@@ -81,8 +81,6 @@ namespace HendecamMod.Networking.Packets
                 return CardGameLang.Get(mode == CardGameMode.TexasHoldEm ? "Titles.Folded" : "Titles.Lost");
             if (IsAllIn && mode == CardGameMode.TexasHoldEm && FinishRank == 0)
                 return CardGameLang.Get("Titles.AllIn");
-/*            if (mode == CardGameMode.Uno && CalledUno && Hand.Count == 1 && FinishRank == 0)
-                return CardGameLang.Get("Titles.UnoCalled");*/
             if (Type == SeatType.House && FinishRank == 0)
                 return CardGameLang.Get("Titles.House");
 

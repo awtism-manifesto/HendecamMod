@@ -17,8 +17,9 @@ namespace HendecamMod.Networking.Packets
         public static bool HideCheats = true;
 
         public const int MaxSeats = 4;
-        public static float AuraRadiusPixels = 300f;
-        public static float InviteRadiusPixels => AuraRadiusPixels;
+        public const int UnoRouletteDrawDelayTicks = 45;
+        public const int UnoRouletteResolveDelayTicks = 90;
+        public static float AuraRadiusPixels = 400f;
         public const int MinBetCopper = 100;
         public const int MaxBetCopper = 10000000;
         public const int HouseBankrollCopper = 100000000;
@@ -51,14 +52,22 @@ namespace HendecamMod.Networking.Packets
         public sbyte UnoPlayDirection = 1;
         public bool UnoHasDrawnThisTurn;
         public UnoVariant ActiveUnoVariant = UnoVariant.Standard;
-        public bool UnoFunMode => ActiveUnoVariant == UnoVariant.FunMode;
         public bool IsUnoMercy => CurrentMode == CardGameMode.Uno && ActiveUnoVariant == UnoVariant.NoMercy;
+        public bool UnoAllowStacking;
+        public bool UnoAllowLowerStacking;
+        public bool UnoFalseCallPenalty = true;
+        public bool UnoFalseCallCap;
+        public bool MercyEnableZeroSeven = true;
+        public bool MercyAllowLowerStacking;
+        public bool MercyEnableKnockout = true;
         public int UnoPendingDrawCount;
         public int UnoLastStackDrawValue;
         public bool UnoAwaitingRouletteColor;
-        public bool MercyEnableZeroSeven = true;
-        public bool MercyAllowLowerStacking = false;
-        public bool MercyEnableKnockout = true;
+        public bool UnoRouletteDrawing;
+        public bool UnoRouletteResolving;
+        public List<PlayingCard> UnoRouletteRevealedCards = new List<PlayingCard>();
+        private int _rouletteResolveTimer;
+        private int _rouletteDrawCooldown;
         public int HostPlayerWhoAmI = -1;
         public Vector2 TableWorldPosition;
         public bool TableIsOpen;
@@ -174,6 +183,11 @@ namespace HendecamMod.Networking.Packets
                     reason = CardGameLang.Get("Messages.UnoMustChooseRouletteColor", Seats[CurrentTurnSeat].GetDisplayName(CurrentTurnSeat));
                     return false;
                 }
+                if (UnoRouletteDrawing)
+                {
+                    reason = CardGameLang.Get("Messages.UnoMustDrawRoulette", Seats[CurrentTurnSeat].GetDisplayName(CurrentTurnSeat));
+                    return false;
+                }
                 if (selectedCards.Count != 1)
                 {
                     reason = CardGameLang.Get("Messages.UnoSelectSingleCard");
@@ -215,12 +229,21 @@ namespace HendecamMod.Networking.Packets
             UnoPlayDirection = 1;
             UnoHasDrawnThisTurn = false;
             ActiveUnoVariant = UnoVariant.Standard;
-            UnoPendingDrawCount = 0;
-            UnoLastStackDrawValue = 0;
-            UnoAwaitingRouletteColor = false;
+            UnoAllowStacking = false;
+            UnoAllowLowerStacking = false;
+            UnoFalseCallPenalty = true;
+            UnoFalseCallCap = false;
             MercyEnableZeroSeven = true;
             MercyAllowLowerStacking = false;
             MercyEnableKnockout = true;
+            UnoPendingDrawCount = 0;
+            UnoLastStackDrawValue = 0;
+            UnoAwaitingRouletteColor = false;
+            UnoRouletteDrawing = false;
+            UnoRouletteResolving = false;
+            UnoRouletteRevealedCards.Clear();
+            _rouletteResolveTimer = 0;
+            _rouletteDrawCooldown = 0;
             TableIsOpen = false;
             GameInProgress = false;
             HardMode = false;
@@ -245,10 +268,17 @@ namespace HendecamMod.Networking.Packets
             RoundDeck.Clear();
             LastPlaySeat = -1;
             CurrentStreetHighBetCopper = 0;
+
             UnoHasDrawnThisTurn = false;
             UnoPendingDrawCount = 0;
             UnoLastStackDrawValue = 0;
             UnoAwaitingRouletteColor = false;
+            UnoRouletteDrawing = false;
+            UnoRouletteResolving = false;
+            UnoRouletteRevealedCards.Clear();
+            _rouletteResolveTimer = 0;
+            _rouletteDrawCooldown = 0;
+
             HoldEmStreet = HoldEmStage.PreFlop;
             _botThinkTimer = 0;
 
@@ -260,6 +290,7 @@ namespace HendecamMod.Networking.Packets
                 Seats[i].HasActedThisStreet = false;
                 Seats[i].CalledUno = false;
                 Seats[i].CurrentStreetBetCopper = 0;
+                Seats[i].HasFalseCalledThisTurn = false;
             }
         }
 
@@ -293,10 +324,24 @@ namespace HendecamMod.Networking.Packets
                 }
             }
 
+            if (_rouletteDrawCooldown > 0)
+                _rouletteDrawCooldown--;
+
+            if (CurrentMode == CardGameMode.Uno && UnoRouletteResolving)
+            {
+                if (--_rouletteResolveTimer <= 0)
+                {
+                    FinishUnoColorRoulette(CurrentTurnSeat);
+                    SyncStateToClients();
+                }
+                return;
+            }
+
             SeatInfo currentSeat = Seats[CurrentTurnSeat];
             if ((currentSeat.Type == SeatType.Bot || currentSeat.Type == SeatType.House) && currentSeat.IsActiveInRound)
             {
-                if (++_botThinkTimer >= 42)
+                int thinkDelay = (CurrentMode == CardGameMode.Uno && UnoRouletteDrawing) ? UnoRouletteDrawDelayTicks : 42;
+                if (++_botThinkTimer >= thinkDelay)
                 {
                     _botThinkTimer = 0;
                     if (CurrentMode == CardGameMode.TexasHoldEm)
@@ -795,9 +840,15 @@ namespace HendecamMod.Networking.Packets
             CenterPile.Clear();
             DisposedPile.Clear();
             LastPlaySeat = -1;
+
             UnoPendingDrawCount = 0;
             UnoLastStackDrawValue = 0;
             UnoAwaitingRouletteColor = false;
+            UnoRouletteDrawing = false;
+            UnoRouletteResolving = false;
+            UnoRouletteRevealedCards.Clear();
+            _rouletteResolveTimer = 0;
+            _rouletteDrawCooldown = 0;
 
             string hostName = Main.player[hostWhoAmI].name;
             int invitedCount = 0;
@@ -1085,10 +1136,21 @@ namespace HendecamMod.Networking.Packets
                     AdvanceHoldEmTurn();
                 else if (CurrentMode == CardGameMode.Uno)
                 {
+                    if (UnoRouletteRevealedCards.Count > 0)
+                    {
+                        DisposedPile.AddRange(UnoRouletteRevealedCards);
+                        DisposedPile.Sort();
+                        UnoRouletteRevealedCards.Clear();
+                    }
                     UnoHasDrawnThisTurn = false;
                     UnoPendingDrawCount = 0;
                     UnoLastStackDrawValue = 0;
                     UnoAwaitingRouletteColor = false;
+                    UnoRouletteDrawing = false;
+                    UnoRouletteResolving = false;
+                    _rouletteResolveTimer = 0;
+                    _rouletteDrawCooldown = 0;
+                    ResetUnoFalseCallFlags();
                     CurrentTurnSeat = FindNextUnoSeat(seatIdx, 1);
                 }
                 else
@@ -1203,8 +1265,9 @@ namespace HendecamMod.Networking.Packets
             if (!IsLocalPlayerHost() || GameInProgress || CurrentMode != CardGameMode.Uno)
                 return;
 
-            int next = ((int)ActiveUnoVariant + direction + 3) % 3;
-            UnoVariant nextVariant = (UnoVariant)next;
+            UnoVariant nextVariant = ActiveUnoVariant == UnoVariant.NoMercy
+                ? UnoVariant.Standard
+                : UnoVariant.NoMercy;
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
@@ -1221,59 +1284,89 @@ namespace HendecamMod.Networking.Packets
 
         private void ServerSetUnoVariant(UnoVariant variant)
         {
-            ActiveUnoVariant = variant;
+            ActiveUnoVariant = variant == UnoVariant.NoMercy ? UnoVariant.NoMercy : UnoVariant.Standard;
             ClearTableOnRoundEnd();
             for (int i = 0; i < MaxSeats; i++)
             {
                 Seats[i].FinishRank = 0;
                 Seats[i].HasForfeited = false;
             }
-            StatusMessage = variant switch
-            {
-                UnoVariant.FunMode => CardGameLang.Get("Messages.UnoFunModeEnabled"),
-                UnoVariant.NoMercy => CardGameLang.Get("Messages.UnoMercyModeEnabled"),
-                _ => CardGameLang.Get("Messages.UnoFunModeDisabled")
-            };
+            StatusMessage = ActiveUnoVariant == UnoVariant.NoMercy
+                ? CardGameLang.Get("Messages.UnoMercyModeEnabled")
+                : CardGameLang.Get("Messages.UnoStandardModeEnabled");
         }
-        public void RequestToggleMercyRule(byte ruleIndex)
+
+        public void RequestToggleUnoSetting(byte settingIndex)
         {
-            if (!IsLocalPlayerHost() || GameInProgress || !IsUnoMercy)
+            if (!IsLocalPlayerHost() || GameInProgress || CurrentMode != CardGameMode.Uno)
                 return;
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 ModPacket packet = Mod.GetPacket();
-                packet.Write((byte)CardPacketType.RequestToggleMercyRule);
-                packet.Write(ruleIndex);
+                packet.Write((byte)CardPacketType.RequestToggleUnoSetting);
+                packet.Write(settingIndex);
                 packet.Send();
                 return;
             }
 
-            ServerToggleMercyRule(ruleIndex);
+            ServerToggleUnoSetting(settingIndex);
             SyncStateToClients();
         }
 
-        private void ServerToggleMercyRule(byte ruleIndex)
+        private void ServerToggleUnoSetting(byte settingIndex)
         {
-            switch (ruleIndex)
+            switch (settingIndex)
             {
                 case 0:
+                    UnoAllowStacking = !UnoAllowStacking;
+                    if (!UnoAllowStacking)
+                        UnoAllowLowerStacking = false;
+                    StatusMessage = CardGameLang.Get(UnoAllowStacking
+                        ? "Messages.UnoRuleStackingOn"
+                        : "Messages.UnoRuleStackingOff");
+                    break;
+                case 1:
+                    UnoAllowLowerStacking = !UnoAllowLowerStacking;
+                    if (UnoAllowLowerStacking)
+                        UnoAllowStacking = true;
+                    StatusMessage = CardGameLang.Get(UnoAllowLowerStacking
+                        ? "Messages.UnoRuleLowerStackOn"
+                        : "Messages.UnoRuleLowerStackOff");
+                    break;
+                case 2:
                     MercyEnableZeroSeven = !MercyEnableZeroSeven;
                     StatusMessage = CardGameLang.Get(MercyEnableZeroSeven
                         ? "Messages.MercyRuleZeroSevenOn"
                         : "Messages.MercyRuleZeroSevenOff");
                     break;
-                case 1:
+                case 3:
                     MercyAllowLowerStacking = !MercyAllowLowerStacking;
                     StatusMessage = CardGameLang.Get(MercyAllowLowerStacking
                         ? "Messages.MercyRuleLowerStackOn"
                         : "Messages.MercyRuleLowerStackOff");
                     break;
-                case 2:
+                case 4:
                     MercyEnableKnockout = !MercyEnableKnockout;
                     StatusMessage = CardGameLang.Get(MercyEnableKnockout
                         ? "Messages.MercyRuleKnockoutOn"
                         : "Messages.MercyRuleKnockoutOff");
+                    break;
+                case 5:
+                    UnoFalseCallPenalty = !UnoFalseCallPenalty;
+                    if (!UnoFalseCallPenalty)
+                        UnoFalseCallCap = false;
+                    StatusMessage = CardGameLang.Get(UnoFalseCallPenalty
+                        ? "Messages.UnoRuleFalseCallOn"
+                        : "Messages.UnoRuleFalseCallOff");
+                    break;
+                case 6:
+                    UnoFalseCallCap = !UnoFalseCallCap;
+                    if (UnoFalseCallCap)
+                        UnoFalseCallPenalty = true;
+                    StatusMessage = CardGameLang.Get(UnoFalseCallCap
+                        ? "Messages.UnoRuleFalseCallCapOn"
+                        : "Messages.UnoRuleFalseCallCapOff");
                     break;
             }
         }

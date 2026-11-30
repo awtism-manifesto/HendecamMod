@@ -1364,14 +1364,17 @@ namespace HendecamMod.Common.Systems.CardGame
             spriteBatch.Draw(pixel, new Rectangle(cardPill.X, cardPill.Y, 4, cardPill.Height), activeCol);
             UIFittedText.Draw(spriteBatch, topName, new Vector2(cardPill.X + 12f, cardPill.Y + 4f), cardPill.Width - 18f, 0.96f, Color.White, center: false);
 
-            if ((mgr.UnoFunMode || mgr.IsUnoMercy) && mgr.UnoPendingDrawCount > 0)
+            bool stackingActive = mgr.IsUnoMercy || mgr.UnoAllowStacking;
+            bool lowerStackingAllowed = mgr.IsUnoMercy ? mgr.MercyAllowLowerStacking : mgr.UnoAllowLowerStacking;
+
+            if (stackingActive && mgr.UnoPendingDrawCount > 0)
             {
                 Rectangle stackPill = new Rectangle(topBar.Right - 196, topBar.Y + 3, 188, 30);
                 Color warnBg = Color.Lerp(new Color(165, 24, 24, 245), new Color(235, 95, 25, 255), pulse);
                 Color warnBorder = Color.Lerp(Color.Gold, Color.White, pulse);
                 spriteBatch.Draw(pixel, new Rectangle(stackPill.X - 2, stackPill.Y - 2, stackPill.Width + 4, stackPill.Height + 4), warnBorder);
                 spriteBatch.Draw(pixel, stackPill, warnBg);
-                string stackText = (mgr.IsUnoMercy && !mgr.MercyAllowLowerStacking)
+                string stackText = !lowerStackingAllowed
                     ? CardGameLang.Get("UI.UnoMercyStackBadge", mgr.UnoPendingDrawCount, Math.Max(2, mgr.UnoLastStackDrawValue))
                     : CardGameLang.Get("UI.UnoStackBadge", mgr.UnoPendingDrawCount);
                 UIFittedText.Draw(
@@ -1397,7 +1400,7 @@ namespace HendecamMod.Common.Systems.CardGame
                     new Color(255, 215, 70),
                     center: true);
             }
-            else if (mgr.UnoFunMode)
+            else if (mgr.UnoAllowStacking)
             {
                 Rectangle funPill = new Rectangle(topBar.Right - 134, topBar.Y + 5, 126, 26);
                 spriteBatch.Draw(pixel, funPill, new Color(130, 50, 20, 215));
