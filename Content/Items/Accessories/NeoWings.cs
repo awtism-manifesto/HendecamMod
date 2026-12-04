@@ -123,7 +123,7 @@ public class NeoWingsPlayer : ModPlayer
 
     public bool ShouldDrawVines()
     {
-        if (!Player.active || !hasNeoWings || Player.dead || Player.invis || Player.mount.Active)
+        if (!Player.active || !hasNeoWings || Player.dead || Player.invis)
             return false;
 
         if (Player.wings != 0 && Player.wings != NeoWings.WingSlot)
@@ -320,10 +320,10 @@ public class NeoWingsPlayer : ModPlayer
         for (int ii = 0; ii < BgVineMax; ii++)
             partsiner_back[ii] += 0.5f * f;
 
-        isAirborne = Player.velocity.Y != 0f
+        isAirborne = !Player.mount.Active && (Player.velocity.Y != 0f
             || Player.oldVelocity.Y < 0f
             || Player.jump > 0
-            || (Player.whoAmI == Main.myPlayer && Player.wingTimeMax > 0 && Player.wingTime < Player.wingTimeMax);
+            || (Player.whoAmI == Main.myPlayer && Player.wingTimeMax > 0 && Player.wingTime < Player.wingTimeMax));
 
         bool flying = isAirborne && Player.controlJump && Player.jump <= 0 &&
             (Player.wingTime > 0f || (Player.whoAmI != Main.myPlayer && Player.velocity.Y < 0f));
@@ -383,10 +383,11 @@ public class NeoWingsDrawLayer : PlayerDrawLayer
     private Asset<Texture2D> winglTex;
     private Asset<Texture2D> wingrTex;
 
-    public override Position GetDefaultPosition() => PlayerDrawLayers.BeforeFirstVanillaLayer;
+    public override Position GetDefaultPosition() => new Between(PlayerDrawLayers.MountBack, PlayerDrawLayers.Wings);
+
     public override bool GetDefaultVisibility(PlayerDrawSet drawInfo)
     {
-        if (drawInfo.headOnlyRender || drawInfo.shadow != 0f)
+        if (drawInfo.headOnlyRender || drawInfo.shadow != 0f || drawInfo.hideEntirePlayer)
             return false;
 
         return drawInfo.drawPlayer.GetModPlayer<NeoWingsPlayer>().ShouldDrawVines();
@@ -427,8 +428,10 @@ public class NeoWingsDrawLayer : PlayerDrawLayer
         int facing = player.direction;
         float grav = player.gravDir;
 
-        Vector2 center = drawInfo.Position + new Vector2(player.width * 0.5f, player.height * 0.5f) - Main.screenPosition;
-        float topY = grav > 0f ? -400f : Main.screenHeight + 400f;
+        Vector2 center = new Vector2(
+            drawInfo.Position.X + player.width * 0.5f,
+            drawInfo.Position.Y + player.height - player.bodyFrame.Height + 4f + drawInfo.bodyVect.Y + 3f * grav + drawInfo.torsoOffset
+        ) + player.bodyPosition - Main.screenPosition; float topY = grav > 0f ? -400f : Main.screenHeight + 400f;
 
         for (int ii = 0; ii < sneo.bgvinecount; ii++)
         {

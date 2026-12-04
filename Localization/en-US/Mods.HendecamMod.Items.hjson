@@ -2522,6 +2522,8 @@ ApacheElfShipSummon: {
 		Show the commander of the elves that their comrades perished in vein
 		[c/9B0000:Summons Alpine, pilot of the Apache Elf Ship]
 		'''
+	FirstSummon: Target found, firing at will.
+	RematchSummon: Well, I'm not one to turn down a rematch.
 }
 
 AstatineGlassSword: {
@@ -8323,4 +8325,14 @@ UraniumChip: {
 		Ask me anything (I got a question)
 		'''
 	DisplayName: Uranium Chip
+}
+
+GovernmentFeed: {
+	DisplayName: Government Feed
+	Tooltip: It's just your personal information?!
+}
+
+JerryRiggedFlockCamera: {
+	DisplayName: Jerry Rigged Flock Camera
+	Tooltip: ""
 }

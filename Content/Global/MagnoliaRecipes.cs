@@ -397,5 +397,29 @@ public class MagnoliaRecipes : ModSystem
         A195.AddIngredient(ItemID.SoulofLight);
         A195.AddTile<CobaltWorkBenchPlaced>();
         A195.Register();
+
+        Recipe A196 = Recipe.Create(ItemID.PinkPearl, 1);
+        A196.AddIngredient(ItemID.PinkGel, 5);
+        A196.AddIngredient(ItemID.BlackPearl, 1);
+        A196.AddTile<CobaltWorkBenchPlaced>();
+        A196.Register();
+
+        Recipe A197 = Recipe.Create(ItemID.PinkPearl, 1);
+        A197.AddIngredient(ItemID.PinkGel, 5);
+        A197.AddIngredient(ItemID.BlackPearl, 1);
+        A197.AddTile<PalladiumWorkBenchPlaced>();
+        A197.Register();
+
+        Recipe A198 = Recipe.Create(ItemID.PinkPearl, 1);
+        A198.AddIngredient(ItemID.PinkGel, 20);
+        A198.AddIngredient(ItemID.WhitePearl, 1);
+        A198.AddTile<CobaltWorkBenchPlaced>();
+        A198.Register();
+
+        Recipe A199 = Recipe.Create(ItemID.PinkPearl, 1);
+        A199.AddIngredient(ItemID.PinkGel, 20);
+        A199.AddIngredient(ItemID.WhitePearl, 1);
+        A199.AddTile<PalladiumWorkBenchPlaced>();
+        A199.Register();
     }
 }

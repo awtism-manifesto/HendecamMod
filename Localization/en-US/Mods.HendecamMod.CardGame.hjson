@@ -47,6 +47,29 @@ UnoValues: {
 	WildDrawFour: Wild +4
 }
 
+MercyUnoValues: {
+	Zero: 0 (Pass)
+	One: "1"
+	Two: "2"
+	Three: "3"
+	Four: "4"
+	Five: "5"
+	Six: "6"
+	Seven: 7 (Swap)
+	Eight: "8"
+	Nine: "9"
+	Skip: Skip
+	Reverse: Reverse
+	DrawTwo: +2
+	DrawFour: +4
+	DiscardAll: Discard All
+	SkipEveryone: Skip Everyone
+	WildReverseDrawFour: Wild Reverse +4
+	WildDrawSix: Wild +6
+	WildDrawTen: Wild +10
+	WildColorRoulette: Wild Color Roulette
+}
+
 CardNameFormat: "{0} of {1}"
 UnoCardNameFormat: "{0} {1}"
 Betting.NoBet: No Bet
@@ -61,6 +84,11 @@ Titles: {
 	ViceScum: "[VICE SCUM]"
 	Scum: "[SCUM]"
 	Winner: "[WINNER]"
+	FirstPlace: "[1ST PLACE]"
+	SecondPlace: "[2ND PLACE]"
+	ThirdPlace: "[3RD PLACE]"
+	FourthPlace: "[4TH PLACE]"
+	UnoCalled: "[CALLED]"
 }
 
 Seats: {
@@ -119,12 +147,12 @@ UI: {
 	BetButton: Buy-In: {0}
 	BetButtonTooltip: Left/Right Click to change Buy-In ({0}) | Pool: {1}
 	AddBuyInButton: + Buy-In
-	AddBuyInTooltip: Add {0} from inventory to your table stack
+	AddBuyInTooltip: Add {0} to your table stack
 	SellItemButton: Sell Item
-	SellItemTooltip: Sell {0} for {1} (Added to your Stack)
-	SellItemNoneTooltip: Hold or pick up a valuable item to sell for table funds
+	SellItemTooltip: Sell {0} for {1}
+	SellItemNoneTooltip: Hold or grab a sellable item to cash in for chips
 	RetreatButton: Retreat
-	RetreatTooltip: Cash out your {0} stack and leave the table
+	RetreatTooltip: Cash out your {0} stack and leave
 	StartGameButton: Start Game
 	PlayHandButton: Play Hand
 	PlayCardButton: Play Card
@@ -139,103 +167,250 @@ UI: {
 	RaiseButton: Raise (+{0})
 	AllInButton: All-In
 	FoldButton: Fold
-	CenterPileHeader: Center Play Pile: {0}
-	CenterPileEmpty: Center Play Pile:
+	CenterPileHeader: Center Pile: {0}
+	CenterPileEmpty: Center Pile:
 	UnoCenterHeader: Top Card: {0} | Color: {1} | Turn Order: {2}
 	UnoDirClockwise: Clockwise ->
 	UnoDirCounter: <- Counter-Clockwise
-	HoldEmCommunityHeader: Community Cards ({0}) | Current Bet: {1}
+	UnoFunModeTag: "[FUN MODE]"
+	UnoFunModeOnButton: Fun Mode: ON
+	UnoFunModeOffButton: Fun Mode: OFF
+	UnoFunModeTooltip: Stack +2 or Wild +4 cards to pass a growing draw penalty.
+	DrawStackButton: Draw +{0}
+	UnoStackBadge: STACK: +{0}
+	UnoFunModeBadge: DRAW STACK
+	HoldEmCommunityHeader: Board ({0}) | Current Bet: {1}
 	DisposedDeckTitle: Disposed
 	DisposedDeckCount: "{0} Cards"
 	DisposedDeckClickHint: "[Click to View]"
-	DisposedModalHeader: Disposed / Played Cards ({0} Total):
-	DisposedModalEmpty: No cards have been disposed yet.
+	DisposedModalHeader: Disposed Cards ({0}):
+	DisposedModalEmpty: No cards disposed yet.
 	YourHandHeader: Your Hand:
-	InviteHeader: "{0} invited you to join the Card Game!"
-	InviteBuyInSubheader: Required Buy-In: {0}
+	InviteHeader: "{0} invited you to the Card Table!"
+	InviteBuyInSubheader: Buy-In: {0}
 	AcceptButton: Accept & Buy-In
 	DeclineButton: Decline
-	RiggedHeader: Pick Cards to Force Into Your Hand ({0}):
+	RiggedHeader: Pick Cards to Force ({0}):
 	ForceFourTwosButton: Force Four 2s
 	ClearButton: Clear
 	DoneButton: Done
 	CloseViewerButton: Back to Table
+	RulesButton: ?
+	RulesButtonTooltip: View Rules
+	RulesModalHeader: "{0} - Rules"
+	TabUnoMercy: UNO MERCY
+	UnoMercyTag: "[UNO MERCY]"
+	UnoVariantStandardButton: Mode: Standard
+	UnoVariantFunButton: Mode: Fun
+	UnoVariantMercyButton: UNO MERCY
+	UnoVariantTooltip: Switch Modes
+	UnoMercyBadge: UNO MERCY
+	UnoMercyStackBadge: STACK: +{0}
+	ChooseRouletteColorPrompt: Color Roulette! Pick a Color:
+	ChooseSwapTargetPrompt: 7's Swap! Pick a Player:
+	UnoMercyNoKoBadge: UNO MERCY
+	MercySettingsButton: Settings
+	MercySettingsTooltip: Customize ruleset
+	MercySettingsHeader: Settings
+	SettingOnButton: ON
+	SettingOffButton: OFF
+	UnoStackingTag: "[STACKING]"
+	UnoSettingsButton: Settings
+	UnoSettingsTooltip: Customize ruleset
+	UnoSettingsHeader: Settings
+	UnoRouletteRevealHeader: Color Roulette ({0}) | Target: {1} | Drawn: {2}
+}
+
+UnoSettings: {
+	AllowStackingTitle: Allow Card Stacking
+	AllowStackingDesc: Stack +2 or Wild +4 cards to pass a growing draw penalty to the next player.
+	AllowLowerStackingTitle: Allow Lower Card Stacking
+	AllowLowerStackingDesc: Any draw card can stack on any penalty.
+	FalseCallPenaltyTitle: False Call Penalty
+	FalseCallPenaltyDesc: Making a false UNO! call deals a +2 card penalty.
+	FalseCallCapTitle: False Call Penalty Cap
+	FalseCallCapDesc: You can only suffer a false UNO! call penalty once per turn.
+}
+
+MercySettings: {
+	ZeroSevenTitle: 0's Pass & 7's Swap
+	ZeroSevenDesc: Playing 0 passes all hands and playing 7 swaps hands.
+	LowerStackTitle: Allow Lower Card Stacking
+	LowerStackDesc: Any draw card can stack on any penalty.
+	MercyKillTitle: Mercy Rule
+	MercyKillDesc: Holding 25 or more cards immediately knocks you out.
+}
+
+Rules: {
+	President: {
+		GoalTitle: Objective & Card Order
+		GoalDesc: Empty your hand first to take 1st Place. Ranks go low to high: 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A, 2. Suits break ties: Spade < Club < Diamond < Heart.
+		CombosTitle: Valid Combos
+		CombosDesc: Play Singles, Pairs, Triples, Multi-Pairs, Full Houses, or Straights (3+ in a row). Beat the center pile with the same combo type and a higher rank/suit, or Pass.
+		BombsTitle: Bombs
+		BombsDesc: Four of a Kind or a 5-Card Straight beats a Single 2 or a Pair of 2s!
+		PenaltyTitle: Last-Card Penalties
+		PenaltyDesc: Leaving only 2s or a Four of a Kind as your final play is an instant LOSS.
+		HardModeTitle: Hard Mode
+		HardModeDesc: Singles and Straights must match exact suit, Pairs must match exact suits, and 3-Pair is disabled.
+	}
+
+	HoldEm: {
+		GoalTitle: Objective & Board
+		GoalDesc: Everyone gets 2 hole cards. Five shared cards hit the board across Flop (3), Turn (1), and River (1). Build the best 5-card hand.
+		BettingTitle: Blinds & Actions
+		BettingDesc: Blinds seed the pot. On your turn: Check, Call, Raise, All-In, or Fold.
+		RankingsTitle: Hand Rankings
+		RankingsDesc: Straight Flush > Four of a Kind > Full House > Flush > Straight > Three of a Kind > Two Pair > One Pair > High Card.
+		StackTitle: Stack, Vs House & Retreat
+		StackDesc: Between hands, use + Buy-In or Sell Item for more chips. Play Vs House to face an infinite-bankroll dealer, or hit Retreat anytime to cash out.
+	}
+
+	Uno: {
+		GoalTitle: Objective & Matching
+		GoalDesc: Empty your hand first to win. Match the active Color or Value, or drop a Wild. Can't play? Draw a card.
+		ActionTitle: Action Cards
+		ActionDesc: "[Skip] skips the next player. [Reverse] flips turn order. [+2] makes the next player draw 2 and lose their turn."
+		WildTitle: Wild Cards
+		WildDesc: Play [Wild] or [Wild +4] on anything and pick the next color. [Wild +4] also makes the next player draw 4 and lose their turn.
+		CallUnoTitle: Calling UNO!
+		CallUnoDesc: Hit [UNO!] when down to 1 card (or right before playing your 2nd-to-last card), or anyone can catch you for +2 cards!
+		FunModeTitle: Card Stacking
+		FunModeDesc: Toggle Card Stacking in Settings to stack [+2] and [Wild +4] penalties onto the next player!
+	}
+
+	UnoMercy: {
+		StackMercyTitle: Stacking & Mercy Rule
+		StackMercyDesc: Stack Draw Cards (+2, +4, +6, +10) with an equal or higher draw card to pass the pain. Hit 25+ cards in hand and you're immediately KNOCKED OUT!
+		SwapPassTitle: 7's Swap & 0's Pass
+		SwapPassDesc: Playing a 7 swaps hands with a player of your choice. Playing a 0 makes everyone pass their hand in the turn direction.
+		ActionTitle: Mercy Action Cards
+		ActionDesc: "[Colored +4] forces +4 (or stack). [Discard All] dumps every card of that color in your hand. [Skip Everyone] skips everyone else so you go again."
+		WildDrawTitle: Wild Reverse +4, +6 & +10
+		WildDrawDesc: "[Wild Reverse +4] flips direction and adds +4 (in 2-player, it bounces right back to you). [Wild +6] and [Wild +10] stack massive draw penalties!"
+		RouletteTitle: Wild Color Roulette
+		RouletteDesc: The next player picks a color, then keeps drawing until hitting a non-wild card of that color. They keep every drawn card and lose their turn.
+	}
 }
 
 Messages: {
 	DefaultPrompt: Throw the Card Deck to host a table!
-	HostReady: Host ready! Choose Mode, add players/bots, set Buy-In, then click 'Start Game'.
-	ModeSwitched: Game mode switched to {0}!
-	ModeSwitchedRefunded: Game mode switched to {0}! Hold'em stacks refunded to players.
-	HostedWithInvites: "{0} hosted! Invited {1} nearby player(s). Host must click 'Start Game'."
+	HostReady: Host ready! Pick a mode, add players/bots, set Buy-In, then click 'Start Game'.
+	ModeSwitched: Switched mode to {0}!
+	ModeSwitchedRefunded: Switched mode to {0}! Hold'em stacks refunded.
+	HostedWithInvites: "{0} hosted! Invited {1} nearby player(s)."
 	HostedNoInvites: "{0} hosted! Add players or bots, then click 'Start Game'."
 	PlayerDeclined: "{0} declined the invite."
-	PlayerJoined: "{0} joined Seat {1} with {2}!"
-	PlayerCannotAffordJoin: "{0} tried to join, but cannot afford the {1} buy-in!"
-	PlayerCannotAffordBuyIn: "{0} needs at least {1} in stack or coins to play!"
-	CannotAffordInviteBuyIn: You need at least {0} to accept this table's buy-in!
-	BoughtInMore: "{0} added {1} to their table stack (Total: {2})!"
+	PlayerJoined: "{0} joined Seat {1} ({2})!"
+	PlayerCannotAffordJoin: "{0} can't afford the {1} buy-in!"
+	PlayerCannotAffordBuyIn: "{0} needs at least {1} to play!"
+	CannotAffordInviteBuyIn: You need at least {0} to join this table!
+	BoughtInMore: "{0} added {1} to their stack (Total: {2})!"
 	SoldItemForFunds: "{0} sold {1} for {2}!"
-	NothingToSell: Hold a sellable item in your hotbar or cursor to sell!
+	NothingToSell: Hold a sellable item in your hotbar or cursor first!
 	PlayerRetreated: "{0} retreated and cashed out {1}!"
-	BotBustedLeft: "{0} ran out of funds and left the table!"
+	BotBustedLeft: "{0} went broke and left!"
 	TableFull: "{0} tried to join, but all 4 seats are full!"
-	HostLeftEnded: Host left the table. Game ended and stacks cashed out!
-	HostLeftMidGameRefunded: Host closed the table mid-game! Guest bets were refunded.
+	HostLeftEnded: Host left! Table closed and stacks cashed out.
+	HostLeftMidGameRefunded: Host closed the table mid-game! Guest bets refunded.
 	PlayerLeftLobby: "{0} left Seat {1}."
 	PlayerLeftLost: "{0} left the table!"
-	PlayerForfeitedLost: "{0} forfeited the round!"
+	PlayerForfeitedLost: "{0} forfeited!"
 	WinnerAnnouncement: " {0} wins as {1}!"
-	BotModeEnabled: Bot Mode enabled (Host + 3 Bots). Bots start with {0} each!
-	HouseModeEnabled: House Mode enabled (Host vs The House)!
-	HardModeEnabled: Hard Mode enabled! Same-suit Singles/Straights, same-suit Pairs, no 3-Pair.
-	HardModeDisabled: Hard Mode disabled! Standard rules active.
-	BetUpdated: Table Buy-In set to {0}!
-	PayoutSplit: Payout: {0} won {1} (3/4 Pool), {2} won {3} (1/4 Pool)!
+	BotModeEnabled: Bot Mode ready (Host + 3 Bots). Bots start with {0} each!
+	HouseModeEnabled: House Mode ready (Host vs The House)!
+	HardModeEnabled: Hard Mode ENABLED!
+	HardModeDisabled: Hard Mode DISABLED.
+	BetUpdated: Buy-In set to {0}!
+	PayoutSplit: Payout: {0} won {1}, {2} won {3}!
 	PayoutSoloPresident: Payout: {0} won the {1} Pool!
 	HoldEmPotWon: "{0} won the {1} Pot with {2}!"
-	HoldEmPotWonByFold: "{0} won the {1} Pot (all others folded)!"
+	HoldEmPotWonByFold: "{0} won the {1} Pot (everyone else folded)!"
 	HoldEmChecked: "{0} checked."
 	HoldEmCalled: "{0} called {1}."
 	HoldEmRaised: "{0} raised to {1}!"
 	HoldEmAllIn: "{0} went ALL-IN ({1})!"
 	HoldEmFolded: "{0} folded."
-	NeedMorePlayers: Need at least 2 seated players with funds before Host can Start!
-	InstantWinFourTwos: "{0} won with a 2 Four-of-a-Kind!"
-	GameStartedLead: Game started! {0}'s turn to act.
+	NeedMorePlayers: Need at least 2 players with funds to start!
+	InstantWinFourTwos: "{0} won instantly with Four 2s!"
+	GameStartedLead: Game started! {0}'s turn!
 	PlayedHand: "{0} played {1}!"
 	FinishedAsRank: " {0} finished as {1}!"
-	LostLeftTwoLast: "{0} left a 2 as their last card and LOST!"
-	LostLeftFourOfAKindLast: "{0} left Four of a Kind as their last set and LOST!"
+	LostLeftTwoLast: "{0} left a 2 for last and LOST!"
+	LostLeftFourOfAKindLast: "{0} left Four of a Kind for last and LOST!"
 	RoundOver: " Round Over!"
-	MustPlayOnLead: You have the lead! You must play a hand.
+	MustPlayOnLead: You have the lead! Play a hand.
 	PlayerPassed: "{0} passed."
-	EveryonePassedCleared: Everyone else passed! Pile moved to Disposed Deck.
+	EveryonePassedCleared: Everyone passed! Pile cleared.
 	LeadsNext: "{0} {1} leads next."
-	GameNotStarted: Game hasn't started! Host must click 'Start Game'.
+	GameNotStarted: Game hasn't started yet!
 	NotYourTurn: Not your turn! Waiting on {0}.
 	SelectCardsFirst: Select cards from your hand first!
 	InvalidCombination: Invalid hand!
 	InvalidCombinationHard: Invalid hand!
-	MustMatchPile: Must match pile ({0})
-	MustPlayHigherRank: Must play higher rank than {0}!
-	MustPlayHigherSuit: Same rank requires a higher suit than {0}!
-	HardModeMustMatchSingleSuit: Hard Mode: Must play a {0} card or a 2!
-	HardModeMustMatchPairSuits: Hard Mode: Must play a Pair with the exact same suits (or Pair of 2s)!
-	HardModeMustMatchComboSuits: Hard Mode: Must match the exact suits of the pile!
+	MustMatchPile: Must match pile ({0})!
+	MustPlayHigherRank: Must play higher than {0}!
+	MustPlayHigherSuit: Same rank needs a higher suit than {0}!
+	HardModeMustMatchSingleSuit: Hard Mode: Must play a {0} or a 2!
+	HardModeMustMatchPairSuits: Hard Mode: Pair must match exact suits (or Pair of 2s)!
+	HardModeMustMatchComboSuits: Hard Mode: Must match the pile's exact suits!
 	UnoStartedLead: UNO started! Top card is {0}. {1}'s turn!
-	UnoSelectSingleCard: Select a single card to play!
-	UnoMustMatch: Must match active color ({0}) or value ({1}), or play a Wild!
+	UnoSelectSingleCard: Pick a single card to play!
+	UnoMustMatch: Match {0} or {1}, or play a Wild!
 	UnoWonRound: "{0} emptied their hand and won UNO as {1}!"
 	UnoPlayedSkip: "{0} played {1}! {2} was skipped!"
-	UnoPlayedReverse: "{0} played {1} and reversed the turn order!"
-	UnoPlayedDrawTwo: "{0} played {1}! {2} drew 2 cards and was skipped!"
-	UnoPlayedWild: "{0} played a Wild card and chose {1}!"
-	UnoPlayedWildFour: "{0} played Wild +4 ({1})! {2} drew 4 cards and was skipped!"
-	UnoDrewPlayable: "{0} drew a playable card! You may play it or pass."
+	UnoPlayedReverse: "{0} played {1} and reversed turn order!"
+	UnoPlayedDrawTwo: "{0} played {1}! {2} drew 2 and was skipped!"
+	UnoPlayedWild: "{0} played a Wild and chose {1}!"
+	UnoPlayedWildFour: "{0} played Wild +4 ({1})! {2} drew 4 and was skipped!"
+	UnoDrewPlayable: "{0} drew a playable card! Play it or pass."
 	UnoDrewPassed: "{0} drew a card. {1}'s turn!"
 	UnoCalledSelf: "{0} shouted UNO!"
-	UnoWrongSelfPenalty: False UNO call! {0} drew 2 penalty cards!
-	UnoCaughtOpponent: "{0} caught {1} not saying UNO! {1} drew 2 penalty cards!"
-	UnoWrongOpponentPenalty: False UNO accusation by {0} against {1}! {0} drew 2 penalty cards!
+	UnoWrongSelfPenalty: False UNO call! {0} drew 2 cards!
+	UnoCaughtOpponent: "{0} caught {1} not saying UNO! {1} drew 2 cards!"
+	UnoWrongOpponentPenalty: False UNO call by {0} on {1}! {0} drew 2 cards!
+	MustBeInAuraToJoin: Step inside the card table ring before the game starts to join.
+	UnoFunModeEnabled: UNO Fun Mode ON
+	UnoFunModeDisabled: UNO Fun Mode OFF
+	UnoMustStackOrDraw: Stack active (+{0})! Play a draw card, or draw +{0}.
+	UnoStackedDrawTwo: "{0} stacked {1}! Draw stack is now +{2}!"
+	UnoStackedWildFour: "{0} stacked Wild +4 ({1})! Draw stack is now +{2}!"
+	UnoDrewStackPenalty: "{0} couldn't stack and drew {1} cards!"
+	UnoFinishedPlace: " {0} finished {1}!"
+	UnoMercyModeEnabled: UNO MERCY ENABLED!
+	UnoMustStackMercy: Stack active (+{0})! Play a +{1} or higher to stack, or draw +{0}.
+	UnoMustChooseRouletteColor: Color Roulette! {0} must pick a color first.
+	UnoMercyKnockedOut: " {0} reached {1} cards and was KNOCKED OUT!"
+	UnoMercyPlayedDiscardAll: "{0} played {1} and discarded {2} matching card(s)!"
+	UnoMercyPlayedSkipEveryone: "{0} played {1}! Everyone was skipped!"
+	UnoMercyPlayedZeroPass: "{0} played {1}! Everyone passed their hand!"
+	UnoMercyPlayedSevenSwap: "{0} played {1} and swapped hands with {2}!"
+	UnoMercyStackedDraw: "{0} stacked {1}! Penalty is now +{2} (need +{3} or higher)!"
+	UnoMercyWildReverseSelf: "{0} played Wild Reverse +4 ({1})! But it bounced back to {0} (+{2})!"
+	UnoMercyPlayedRoulette: "{0} played Wild Color Roulette! {1} must choose a color!"
+	UnoMercyResolvedRoulette: "{0} picked {1} and drew {2} card(s) before hitting {1}! Turn skipped."
+	UnoMustStackMercyAny: Stack active (+{0})! Stack another draw card, or draw +{0}.
+	UnoMercyStackedDrawAny: "{0} stacked {1}! Penalty is now +{2}!"
+	MercyRuleZeroSevenOn: UNO MERCY: 0's Pass & 7's Swap ENABLED.
+	MercyRuleZeroSevenOff: UNO MERCY: 0's Pass & 7's Swap DISABLED.
+	MercyRuleLowerStackOn: UNO MERCY: Allow Lower Card Stacking ENABLED.
+	MercyRuleLowerStackOff: UNO MERCY: Allow Lower Card Stacking DISABLED.
+	MercyRuleKnockoutOn: UNO MERCY: Mercy Rule ENABLED.
+	MercyRuleKnockoutOff: UNO MERCY: Mercy Rule DISABLED.
+	UnoStandardModeEnabled: Standard UNO mode active.
+	UnoRuleStackingOn: UNO: Allow Card Stacking ENABLED.
+	UnoRuleStackingOff: UNO: Allow Card Stacking DISABLED.
+	UnoRuleLowerStackOn: UNO: Allow Lower Card Stacking ENABLED.
+	UnoRuleLowerStackOff: UNO: Allow Lower Card Stacking DISABLED.
+	UnoMustDrawRoulette: Color Roulette! {0} must draw cards until hitting the chosen color.
+	UnoMercyRouletteStartDraw: "{0} picked {1}! Keep drawing until hitting {1}!"
+	UnoMercyRouletteDrewMiss: "{0} revealed {1} (not {2}) Keep drawing!"
+	UnoMercyRouletteHitColor: "{0} hit {1}! All {2} card(s) return to {0}'s hand!"
+	UnoRuleFalseCallOn: UNO: False Call Penalty ENABLED.
+	UnoRuleFalseCallOff: UNO: False Call Penalty DISABLED.
+	UnoRuleFalseCallCapOn: UNO: False Call Penalty Cap ENABLED.
+	UnoRuleFalseCallCapOff: UNO: False Call Penalty Cap DISABLED.
+	UnoFalseSelfCallIgnored: "{0} called UNO! too early."
+	UnoFalseOpponentCallIgnored: "{0} falsely called UNO! on {1} ...but it doesn't matter."
+	UnoFalseCallCapped: "{0} already took a false UNO! penalty this turn!"
 }

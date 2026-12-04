@@ -181,6 +181,9 @@ public class HendecamGlobalItem : GlobalItem
         {
             switch (item.type)
             {
+/*                case ItemID.CopperShortsword:
+                    item.damage = 9999;
+                    break;*/
                 case ItemID.Xenopopper:
                     item.damage = 54;
                     item.useTime = 19;

@@ -1,15 +1,20 @@
-using System.Collections.Generic;
 using HendecamMod.Common.Systems;
 using HendecamMod.Content.NPCs.Bosses;
 using HendecamMod.Content.NPCs.Town.AlpineNPC;
+using Microsoft.Xna.Framework;
+using Terraria;
 using Terraria.Audio;
 using Terraria.Chat;
+using Terraria.ID;
 using Terraria.Localization;
+using Terraria.ModLoader;
 
 namespace HendecamMod.Content.Items.Consumables;
 
-public class ApacheElfShipSummon : ModItem
+public class ApacheElfShipSummon : BossSummoner
 {
+    public override int NPCType => ModContent.NPCType<ApacheElfShip>();
+
     public override void SetStaticDefaults()
     {
         Item.ResearchUnlockCount = 1;
@@ -34,46 +39,33 @@ public class ApacheElfShipSummon : ModItem
 
     public override bool CanUseItem(Player player)
     {
-        return !NPC.AnyNPCs(NPCType<ApacheElfShip>()) && !NPC.AnyNPCs(NPCType<FallingAlpine>());
+        return !NPC.AnyNPCs(NPCType) && !NPC.AnyNPCs(ModContent.NPCType<FallingAlpine>());
     }
 
     public override bool? UseItem(Player player)
     {
-        if (player.whoAmI == Main.myPlayer)
-        {
+        if (Main.netMode != NetmodeID.Server)
             SoundEngine.PlaySound(SoundID.AbigailUpgrade, player.position);
-            int type = NPCType<ApacheElfShip>();
-            if (BossDownedSystem.downedApacheElfShip)
-            {
-                ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral("Well, I'm not one to turn down a rematch."), new Color(185, 105, 105));
-            }
-            else
-            {
-                ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral("Target found, firing at will."), new Color(185, 105, 105));
-            }
 
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                NPC.SpawnOnPlayer(player.whoAmI, type);
-            }
-            else
-            {
-                NetMessage.SendData(MessageID.SpawnBossUseLicenseStartEvent, number: player.whoAmI, number2: type);
-            }
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            string key = BossDownedSystem.downedApacheElfShip
+                ? this.GetLocalizationKey("RematchSummon")
+                : this.GetLocalizationKey("FirstSummon");
+            ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key), new Color(185, 105, 105));
         }
 
-        return true;
+        return base.UseItem(player);
     }
+
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
         recipe.AddIngredient(ItemID.HallowedBar, 5);
         recipe.AddIngredient<CandyHeart>(15);
         recipe.AddTile(TileID.MythrilAnvil);
-        recipe.Register();
         if (ModLoader.TryGetMod("SOTS", out Mod SOTSMerica) && SOTSMerica.TryFind("HelicopterParts", out ModItem HelicopterParts))
-        {
             recipe.AddIngredient(HelicopterParts.Type);
-        }
+        recipe.Register();
     }
 }

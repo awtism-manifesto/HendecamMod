@@ -1055,7 +1055,7 @@ public class ApacheElfShip : ModNPC
                         ModContent.ProjectileType<ChinookSupplyCrate>(),
                         ProjectileDamage(NPC.damage / 2),
                         2f,
-                        Main.myPlayer
+                        Main.myPlayer, 0, NPC.whoAmI
                     );
                 }
             }
