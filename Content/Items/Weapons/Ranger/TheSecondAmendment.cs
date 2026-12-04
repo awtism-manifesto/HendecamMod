@@ -427,6 +427,10 @@ public class TheSecondAmendment : ModItem
             recipe.AddIngredient(AutomaticPeacemakerM2.Type);
             recipe.AddIngredient(Ultimatum.Type);
         }
+        if (ModLoader.TryGetMod("SteelContinent", out Mod sca) && sca.TryFind("TwinDragon", out ModItem TwinDragon))
+        {
+            recipe.AddIngredient(TwinDragon.Type);
+        }
     }
 
     public override Vector2? HoldoutOffset()

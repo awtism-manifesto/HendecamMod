@@ -41,5 +41,13 @@ public class SplashPotionOfShine : ModItem // MAG THE COMMENTS ON THIS FILE ARE 
         recipe.AddIngredient(ItemID.ShinePotion);
 
         recipe.Register();
+
+        if (ModLoader.TryGetMod("Xenon", out Mod X) && X.TryFind("ShineSplashPotion", out ModItem ShineSplashPotion))
+        {
+            recipe = CreateRecipe(25);
+            recipe.AddIngredient(ShineSplashPotion.Type);
+
+            recipe.Register();
+        }
     }
-}
+    }

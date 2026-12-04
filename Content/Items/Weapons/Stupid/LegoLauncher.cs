@@ -38,8 +38,13 @@ public class LegoLauncher : ModItem
         Item.shoot = ProjectileType<SpikyLego>();
 
         Item.shootSpeed = 13.33f; // The speed of the projectile (measured in pixels per frame.)
+
+        if (ModLoader.TryGetMod("Xenon", out Mod X))
+        {
+            Item.DamageType = GetInstance<SummonStupidDamage>();
+        }
     }
-    public float LobotometerCost = 10f;
+    public float LobotometerCost = 8f;
     public override bool? UseItem(Player player)
     {
         if (player.whoAmI == Main.myPlayer)
@@ -49,6 +54,22 @@ public class LegoLauncher : ModItem
         }
         return base.UseItem(player);
     }
+    public override void ModifyTooltips(List<TooltipLine> tooltips)
+    {
+        var line = new TooltipLine(Mod, "Face", "");
+        tooltips.Add(line);
+
+        if (ModLoader.TryGetMod("Xenon", out Mod X))
+        {
+
+            line = new TooltipLine(Mod, "Face", "Hendecam Mod Cross-Mod (Xenon): Legos now act as caltrops with 9 summon tag damage")
+            {
+                OverrideColor = new Color(255, 255, 255)
+            };
+            tooltips.Add(line);
+
+        }
+    }
     public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
     {
         type = ProjectileType<SpikyLego>();
@@ -56,7 +77,7 @@ public class LegoLauncher : ModItem
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
-        int NumProjectiles = Main.rand.Next(3, 9); // The number of projectiles that this gun will shoot.
+        int NumProjectiles = Main.rand.Next(6, 7); // The number of projectiles that this gun will shoot.
 
         for (int i = 0; i < NumProjectiles; i++)
         {

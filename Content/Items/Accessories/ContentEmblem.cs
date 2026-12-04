@@ -1089,7 +1089,7 @@ public class FableShroom : ModPlayer
 
     public override void OnHurt(Player.HurtInfo info)
     {
-        // Only trigger if set bonus is active
+       
         if (!ShroomMines)
             return;
 
@@ -1104,7 +1104,7 @@ public class FableShroom : ModPlayer
 
         }
 
-        // Spawn explosion
+       
         Projectile.NewProjectile(
             Player.GetSource_FromThis(),
             Player.Center,
@@ -1203,14 +1203,13 @@ public class PixelBullet : ModPlayer
 
     public override void ModifyShootStats(Item item, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
     {
-        // Keep the original projectile type
-        // Don't override 'type'
+        
         if (Shooty)
         {
             shotCounter++;
             if (shotCounter == 3)
             {
-                // Spawn additional projectile while keeping the original
+              
                 Projectile.NewProjectile(
                     Player.GetSource_ItemUse(item),
                     position,

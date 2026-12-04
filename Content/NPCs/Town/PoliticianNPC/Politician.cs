@@ -182,7 +182,7 @@ public class Politician : ModNPC
             "George Bush",
             "JD Vance",
             "Chuck Schumer",
-
+            "Marco Rubio",
             "Ronald Reagan",
             "Barack Obama",
             "Ron DeSantis",
@@ -294,11 +294,13 @@ public class Politician : ModNPC
             .Add<UnicornPoacher>(Condition.InHallow)
             .Add<BrokenHeroGun>(Condition.Eclipse, Condition.DownedPlantera)
             .Add<LuckyCigarette>(Condition.DownedSkeletron)
+            .Add<GovernmentFeed>(Condition.DownedEowOrBoc)
             .Add<CorruptLawman>(Condition.Hardmode)
             .Add<CapitalistCarbine>(Condition.Hardmode)
             .Add<SmallSausageSpammer>(Condition.DownedPumpking)
             .Add<TheAirFlare>(Condition.DownedEmpressOfLight)
-            .Add<CIAJournalismAward>(Condition.DownedMoonLord);
+            .Add<CIAJournalismAward>(Condition.DownedMoonLord)
+            .Add<GovernmentFeed>(Condition.DownedEowOrBoc);
         npcShop.Register(); // Name of this shop tab
         if (ModLoader.TryGetMod("Consolaria", out Mod ConsMerica) && ConsMerica.TryFind("SoulofBlight", out ModItem SoulofBlight))
         {

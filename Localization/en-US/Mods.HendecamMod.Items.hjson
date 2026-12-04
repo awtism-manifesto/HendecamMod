@@ -8334,5 +8334,11 @@ GovernmentFeed: {
 
 JerryRiggedFlockCamera: {
 	DisplayName: Jerry Rigged Flock Camera
-	Tooltip: ""
+	Tooltip:
+		'''
+		Able to detect and shoot enemy projectiles out of the air
+		Can shoot down three projectiles before needing to recharge
+		Recharges faster when more projectiles are in the area
+		'The surveillance state is NOT gonna like this one'
+		'''
 }

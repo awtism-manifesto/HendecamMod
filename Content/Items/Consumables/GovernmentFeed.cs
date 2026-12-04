@@ -31,6 +31,7 @@ public class GovernmentFeed : BossSummoner
         Item.useTime = 30;
         Item.useStyle = ItemUseStyleID.HoldUp;
         Item.consumable = true;
+        Item.value = 480000;
     }
     public override bool CanUseItem(Player player)
     {

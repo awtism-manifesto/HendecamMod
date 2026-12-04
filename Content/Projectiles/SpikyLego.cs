@@ -1,12 +1,9 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Content.Buffs;
+using HendecamMod.Content.DamageClasses;
 
 namespace HendecamMod.Content.Projectiles;
 
-/// <summary>
-///     This the class that clones the vanilla Meowmere projectile using CloneDefaults().
-///     Make sure to check out <see cref="ExampleCloneWeapon" />, which fires this projectile; it itself is a cloned
-///     version of the Meowmere.
-/// </summary>
+
 public class SpikyLego : ModProjectile
 {
     public override void SetDefaults()
@@ -31,6 +28,10 @@ public class SpikyLego : ModProjectile
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        Projectile.damage = (int)(Projectile.damage * 0.825f);
+        if (ModLoader.TryGetMod("Xenon", out Mod X))
+        {
+            target.AddBuff(BuffType<SpikyTag>(), 300);
+        }
+            Projectile.damage = (int)(Projectile.damage * 0.825f);
     }
 }
