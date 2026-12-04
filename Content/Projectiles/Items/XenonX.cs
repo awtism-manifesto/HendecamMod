@@ -17,7 +17,7 @@ public class XenonX : ModProjectile
         Projectile.friendly = true;
         Projectile.DamageType = GetInstance<OmniDamage>();
         Projectile.penetrate = -1;
-        Projectile.timeLeft = 60;
+        Projectile.timeLeft = 72;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = false;
         Projectile.extraUpdates = 1;
@@ -31,14 +31,11 @@ public class XenonX : ModProjectile
         
         return Color.White;
     }
-    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
-    {
-        target.AddBuff(BuffType<Stamped>(), 360);
-    }
+    
 
     public override void AI()
     {
-        int frameSpeed = 10;
+        int frameSpeed = 12;
 
         Projectile.frameCounter++;
 

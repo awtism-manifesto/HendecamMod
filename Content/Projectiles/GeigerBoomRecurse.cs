@@ -121,8 +121,12 @@ public class GeigerBoomRecurse : ModProjectile
         // and Projectile.HurtPlayer methods can be used directly if needed for a projectile not using ProjectileID.Sets.Explosive
 
         // Play an exploding sound.
-        SoundEngine.PlaySound(SoundID.Item14, Projectile.position);
-        SoundEngine.PlaySound(SoundID.DeerclopsRubbleAttack, Projectile.position);
+        if (Main.rand.NextBool(16))
+        {
+            SoundEngine.PlaySound(SoundID.Item14, Projectile.position);
+            SoundEngine.PlaySound(SoundID.DeerclopsRubbleAttack, Projectile.position);
+        }
+       
 
         // Resize the projectile again so the explosion dust and gore spawn from the middle.
         // Rocket I: 22, Rocket III: 80, Mini Nuke Rocket: 50

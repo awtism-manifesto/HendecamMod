@@ -176,256 +176,6 @@ public class HendecamGlobalItem : GlobalItem
                     item.rare = ItemRarityID.Lime;
                 break;
         }
-    }
-    public override void UpdateArmorSet(Player player, string set)
-    {
-        if (player.GetHCPlayer().leadPlating)
-        {
-            return;
-        }
-        base.UpdateArmorSet(player, set);
-    }
-    public override void UpdateAccessory(Item item, Player player, bool hideVisual)
-    {
-        switch (item.type)
-        {
-            case ItemID.RodOfHarmony:
-                player.buffImmune[BuffID.ChaosState] = true;
-                break;
-
-            case ItemID.ObsidianSkull:
-                player.buffImmune[BuffID.OnFire] = true;
-                break;
-
-            case ItemID.CobaltShield:
-                player.ClearBuff(BuffID.Dazed);
-                break;
-
-            case ItemID.ObsidianShield:
-                player.buffImmune[BuffID.OnFire] = true;
-                player.ClearBuff(BuffID.Dazed);
-                break;
-
-            case ItemID.Blindfold:
-                player.buffImmune[BuffID.Blackout] = true;
-                break;
-
-            case ItemID.PocketMirror:
-                player.buffImmune[BuffID.Horrified] = true;
-                break;
-
-            case ItemID.ReflectiveShades:
-                player.buffImmune[BuffID.Blackout] = true;
-                player.buffImmune[BuffID.Horrified] = true;
-                break;
-
-            case ItemID.Vitamins:
-                player.buffImmune[BuffID.WitheredWeapon] = true;
-                break;
-
-            case ItemID.ArmorPolish:
-                player.buffImmune[BuffID.WitheredArmor] = true;
-                break;
-
-            case ItemID.ArmorBracing:
-                player.buffImmune[BuffID.WitheredWeapon] = true;
-                player.buffImmune[BuffID.WitheredArmor] = true;
-                break;
-
-            case ItemID.AdhesiveBandage:
-                player.buffImmune[BuffID.Rabies] = true;
-                break;
-
-            case ItemID.Bezoar:
-                player.buffImmune[BuffID.Venom] = true;
-                break;
-
-            case ItemID.MedicatedBandage:
-                player.buffImmune[BuffID.Rabies] = true;
-                player.buffImmune[BuffID.Venom] = true;
-                break;
-
-            case ItemID.Nazar:
-                player.buffImmune[BuffID.ManaSickness] = true;
-                break;
-
-            case ItemID.Megaphone:
-                player.buffImmune[BuffID.Suffocation] = true;
-                break;
-
-            case ItemID.CountercurseMantra:
-                player.buffImmune[BuffID.ManaSickness] = true;
-                player.buffImmune[BuffID.Suffocation] = true;
-                break;
-
-            case ItemID.TrifoldMap:
-                player.buffImmune[BuffID.VortexDebuff] = true;
-                break;
-
-            case ItemID.FastClock:
-                player.buffImmune[BuffID.OgreSpit] = true;
-                break;
-
-            case ItemID.ThePlan:
-                player.buffImmune[BuffID.VortexDebuff] = true;
-                player.buffImmune[BuffID.OgreSpit] = true;
-                break;
-
-            case ItemID.HandWarmer:
-                player.buffImmune[BuffID.Frostburn2] = true;
-                break;
-
-            case ItemID.EngineeringHelmet:
-                player.buffImmune[BuffID.Obstructed] = true;
-                player.buffImmune[BuffID.Electrified] = true;
-                break;
-
-            case ItemID.ShimmerCloak:
-                player.buffImmune[BuffID.Shimmer] = true;
-                break;
-
-            case ItemID.AnkhShield:
-                player.buffImmune[BuffID.OnFire] = true;
-                player.ClearBuff(BuffID.Dazed);
-                goto case ItemID.AnkhCharm;
-
-            case ItemID.AnkhCharm:
-                player.buffImmune[BuffID.Blackout] = true;
-                player.buffImmune[BuffID.Horrified] = true;
-                player.buffImmune[BuffID.WitheredArmor] = true;
-                player.buffImmune[BuffID.WitheredWeapon] = true;
-                player.buffImmune[BuffID.Rabies] = true;
-                player.buffImmune[BuffID.Venom] = true;
-                player.buffImmune[BuffID.ManaSickness] = true;
-                player.buffImmune[BuffID.Suffocation] = true;
-                player.buffImmune[BuffID.VortexDebuff] = true;
-                player.buffImmune[BuffID.OgreSpit] = true;
-                player.buffImmune[BuffID.NeutralHunger] = true;
-                player.buffImmune[BuffID.Hunger] = true;
-                player.buffImmune[BuffID.Starving] = true;
-                player.buffImmune[BuffID.Frostburn] = true;
-                player.buffImmune[BuffID.ShadowFlame] = true;
-                player.buffImmune[BuffID.OnFire3] = true;
-                player.buffImmune[BuffID.CursedInferno] = true;
-                player.buffImmune[BuffID.Frozen] = true;
-                player.buffImmune[BuffID.Frostburn2] = true;
-                player.buffImmune[BuffID.Obstructed] = true;
-                player.buffImmune[BuffID.Electrified] = true;
-                break;
-        }
-
-        if (!GetInstance<HendecamConfig>().BootsTreeRework)
-            return;
-
-        switch (item.type)
-        {
-            case ItemID.FlurryBoots:
-                player.iceSkate = true;
-                break;
-
-            case ItemID.SailfishBoots:
-                player.fishingSkill += 30;
-                break;
-
-            case ItemID.AmphibianBoots:
-                player.fishingSkill += 30;
-                player.rocketBoots = 1;
-                player.vanityRocketBoots = 4;
-                break;
-
-            case ItemID.FrogLeg:
-                player.rocketBoots = 1;
-                player.vanityRocketBoots = 4;
-                break;
-
-            case ItemID.WaterWalkingBoots:
-            case ItemID.ObsidianWaterWalkingBoots:
-            case ItemID.LavaWaders:
-            case ItemID.FlowerBoots:
-                player.moveSpeed += 1f;
-                player.accRunSpeed = 6.75f;
-                break;
-
-            case ItemID.FlameWakerBoots:
-                player.moveSpeed += 1f;
-                player.accRunSpeed = 6.75f;
-                player.fireWalk = true;
-                break;
-
-            case ItemID.HellfireTreads:
-                player.fireWalk = true;
-                player.lavaRose = true;
-                player.waterWalk2 = true;
-                player.lavaMax += 210;
-                break;
-
-            case ItemID.HermesBoots:
-                player.rocketBoots = 1;
-                player.vanityRocketBoots = 2;
-                break;
-
-            case ItemID.SpectreBoots:
-            case ItemID.LightningBoots:
-                player.iceSkate = true;
-                player.desertBoots = true;
-                break;
-
-            case ItemID.IceSkates:
-                player.desertBoots = true;
-                break;
-
-            case ItemID.FrostsparkBoots:
-                player.accRunSpeed = 12f;
-                player.desertBoots = true;
-                player.fishingSkill += 30;
-                break;
-
-            case ItemID.TerrasparkBoots:
-                player.accRunSpeed = 12f;
-                player.desertBoots = true;
-                player.fishingSkill += 30;
-                player.flowerBoots = true;
-                player.noFallDmg = true;
-                player.autoJump = true;
-                player.jumpSpeedBoost += 0.6f;
-                player.extraFall += 10;
-                if (!hideVisual)
-                {
-                    player.CancelAllBootRunVisualEffects();
-                    player.hellfireTreads = true;
-                    if (!player.mount.Active || player.mount.Type != MountID.WallOfFleshGoat)
-                    {
-                        player.DoBootsEffect(player.DoBootsEffect_PlaceFlamesOnTile);
-                        player.DoBootsEffect(player.DoBootsEffect_PlaceFlowersOnTile);
-                    }
-                }
-                break;
-
-            case ItemID.RocketBoots:
-                player.moveSpeed += 1f;
-                player.accRunSpeed = 12f;
-                if (!hideVisual)
-                {
-                    player.CancelAllBootRunVisualEffects();
-                    player.hellfireTreads = true;
-                    if (!player.mount.Active || player.mount.Type != MountID.WallOfFleshGoat)
-                    {
-                        player.DoBootsEffect(player.DoBootsEffect_PlaceFlamesOnTile);
-                    }
-                }
-                break;
-
-            case ItemID.FairyBoots:
-                player.moveSpeed += 1f;
-                player.accRunSpeed = 12f;
-                break;
-            case (ItemID.CobaltPickaxe):
-                item.pick = 125;
-                break;
-            case (ItemID.PalladiumPickaxe):
-                item.pick = 125;
-                break;
-        }
         #region vanilla buff
         if (GetInstance<HendecamConfig>().VanillaWeaponStatBuffs)
         {
@@ -824,12 +574,263 @@ public class HendecamGlobalItem : GlobalItem
             }
         }
         #endregion
+    }
+    public override void UpdateArmorSet(Player player, string set)
+    {
+        if (player.GetHCPlayer().leadPlating)
+        {
+            return;
+        }
+        base.UpdateArmorSet(player, set);
+    }
+    public override void UpdateAccessory(Item item, Player player, bool hideVisual)
+    {
+        switch (item.type)
+        {
+            case ItemID.RodOfHarmony:
+                player.buffImmune[BuffID.ChaosState] = true;
+                break;
+
+            case ItemID.ObsidianSkull:
+                player.buffImmune[BuffID.OnFire] = true;
+                break;
+
+            case ItemID.CobaltShield:
+                player.ClearBuff(BuffID.Dazed);
+                break;
+
+            case ItemID.ObsidianShield:
+                player.buffImmune[BuffID.OnFire] = true;
+                player.ClearBuff(BuffID.Dazed);
+                break;
+
+            case ItemID.Blindfold:
+                player.buffImmune[BuffID.Blackout] = true;
+                break;
+
+            case ItemID.PocketMirror:
+                player.buffImmune[BuffID.Horrified] = true;
+                break;
+
+            case ItemID.ReflectiveShades:
+                player.buffImmune[BuffID.Blackout] = true;
+                player.buffImmune[BuffID.Horrified] = true;
+                break;
+
+            case ItemID.Vitamins:
+                player.buffImmune[BuffID.WitheredWeapon] = true;
+                break;
+
+            case ItemID.ArmorPolish:
+                player.buffImmune[BuffID.WitheredArmor] = true;
+                break;
+
+            case ItemID.ArmorBracing:
+                player.buffImmune[BuffID.WitheredWeapon] = true;
+                player.buffImmune[BuffID.WitheredArmor] = true;
+                break;
+
+            case ItemID.AdhesiveBandage:
+                player.buffImmune[BuffID.Rabies] = true;
+                break;
+
+            case ItemID.Bezoar:
+                player.buffImmune[BuffID.Venom] = true;
+                break;
+
+            case ItemID.MedicatedBandage:
+                player.buffImmune[BuffID.Rabies] = true;
+                player.buffImmune[BuffID.Venom] = true;
+                break;
+
+            case ItemID.Nazar:
+                player.buffImmune[BuffID.ManaSickness] = true;
+                break;
+
+            case ItemID.Megaphone:
+                player.buffImmune[BuffID.Suffocation] = true;
+                break;
+
+            case ItemID.CountercurseMantra:
+                player.buffImmune[BuffID.ManaSickness] = true;
+                player.buffImmune[BuffID.Suffocation] = true;
+                break;
+
+            case ItemID.TrifoldMap:
+                player.buffImmune[BuffID.VortexDebuff] = true;
+                break;
+
+            case ItemID.FastClock:
+                player.buffImmune[BuffID.OgreSpit] = true;
+                break;
+
+            case ItemID.ThePlan:
+                player.buffImmune[BuffID.VortexDebuff] = true;
+                player.buffImmune[BuffID.OgreSpit] = true;
+                break;
+
+            case ItemID.HandWarmer:
+                player.buffImmune[BuffID.Frostburn2] = true;
+                break;
+
+            case ItemID.EngineeringHelmet:
+                player.buffImmune[BuffID.Obstructed] = true;
+                player.buffImmune[BuffID.Electrified] = true;
+                break;
+
+            case ItemID.ShimmerCloak:
+                player.buffImmune[BuffID.Shimmer] = true;
+                break;
+
+            case ItemID.AnkhShield:
+                player.buffImmune[BuffID.OnFire] = true;
+                player.ClearBuff(BuffID.Dazed);
+                goto case ItemID.AnkhCharm;
+
+            case ItemID.AnkhCharm:
+                player.buffImmune[BuffID.Blackout] = true;
+                player.buffImmune[BuffID.Horrified] = true;
+                player.buffImmune[BuffID.WitheredArmor] = true;
+                player.buffImmune[BuffID.WitheredWeapon] = true;
+                player.buffImmune[BuffID.Rabies] = true;
+                player.buffImmune[BuffID.Venom] = true;
+                player.buffImmune[BuffID.ManaSickness] = true;
+                player.buffImmune[BuffID.Suffocation] = true;
+                player.buffImmune[BuffID.VortexDebuff] = true;
+                player.buffImmune[BuffID.OgreSpit] = true;
+                player.buffImmune[BuffID.NeutralHunger] = true;
+                player.buffImmune[BuffID.Hunger] = true;
+                player.buffImmune[BuffID.Starving] = true;
+                player.buffImmune[BuffID.Frostburn] = true;
+                player.buffImmune[BuffID.ShadowFlame] = true;
+                player.buffImmune[BuffID.OnFire3] = true;
+                player.buffImmune[BuffID.CursedInferno] = true;
+                player.buffImmune[BuffID.Frozen] = true;
+                player.buffImmune[BuffID.Frostburn2] = true;
+                player.buffImmune[BuffID.Obstructed] = true;
+                player.buffImmune[BuffID.Electrified] = true;
+                break;
+        }
+
+        if (!GetInstance<HendecamConfig>().BootsTreeRework)
+            return;
+
+        switch (item.type)
+        {
+            case ItemID.FlurryBoots:
+                player.iceSkate = true;
+                break;
+
+            case ItemID.SailfishBoots:
+                player.fishingSkill += 30;
+                break;
+
+            case ItemID.AmphibianBoots:
+                player.fishingSkill += 30;
+                player.rocketBoots = 1;
+                player.vanityRocketBoots = 4;
+                break;
+
+            case ItemID.FrogLeg:
+                player.rocketBoots = 1;
+                player.vanityRocketBoots = 4;
+                break;
+
+            case ItemID.WaterWalkingBoots:
+            case ItemID.ObsidianWaterWalkingBoots:
+            case ItemID.LavaWaders:
+            case ItemID.FlowerBoots:
+                player.moveSpeed += 1f;
+                player.accRunSpeed = 6.75f;
+                break;
+
+            case ItemID.FlameWakerBoots:
+                player.moveSpeed += 1f;
+                player.accRunSpeed = 6.75f;
+                player.fireWalk = true;
+                break;
+
+            case ItemID.HellfireTreads:
+                player.fireWalk = true;
+                player.lavaRose = true;
+                player.waterWalk2 = true;
+                player.lavaMax += 210;
+                break;
+
+            case ItemID.HermesBoots:
+                player.rocketBoots = 1;
+                player.vanityRocketBoots = 2;
+                break;
+
+            case ItemID.SpectreBoots:
+            case ItemID.LightningBoots:
+                player.iceSkate = true;
+                player.desertBoots = true;
+                break;
+
+            case ItemID.IceSkates:
+                player.desertBoots = true;
+                break;
+
+            case ItemID.FrostsparkBoots:
+                player.accRunSpeed = 12f;
+                player.desertBoots = true;
+                player.fishingSkill += 30;
+                break;
+
+            case ItemID.TerrasparkBoots:
+                player.accRunSpeed = 12f;
+                player.desertBoots = true;
+                player.fishingSkill += 30;
+                player.flowerBoots = true;
+                player.noFallDmg = true;
+                player.autoJump = true;
+                player.jumpSpeedBoost += 0.6f;
+                player.extraFall += 10;
+                if (!hideVisual)
+                {
+                    player.CancelAllBootRunVisualEffects();
+                    player.hellfireTreads = true;
+                    if (!player.mount.Active || player.mount.Type != MountID.WallOfFleshGoat)
+                    {
+                        player.DoBootsEffect(player.DoBootsEffect_PlaceFlamesOnTile);
+                        player.DoBootsEffect(player.DoBootsEffect_PlaceFlowersOnTile);
+                    }
+                }
+                break;
+
+            case ItemID.RocketBoots:
+                player.moveSpeed += 1f;
+                player.accRunSpeed = 12f;
+                if (!hideVisual)
+                {
+                    player.CancelAllBootRunVisualEffects();
+                    player.hellfireTreads = true;
+                    if (!player.mount.Active || player.mount.Type != MountID.WallOfFleshGoat)
+                    {
+                        player.DoBootsEffect(player.DoBootsEffect_PlaceFlamesOnTile);
+                    }
+                }
+                break;
+
+            case ItemID.FairyBoots:
+                player.moveSpeed += 1f;
+                player.accRunSpeed = 12f;
+                break;
+            case (ItemID.CobaltPickaxe):
+                item.pick = 125;
+                break;
+            case (ItemID.PalladiumPickaxe):
+                item.pick = 125;
+                break;
+        }
+        
         #region shimmer
         ItemID.Sets.ShimmerTransformToItem[ItemID.Hammush] = ItemID.MushroomSpear;
         ItemID.Sets.ShimmerTransformToItem[ItemID.SlimeHook] = ItemType<GelCube>();
         #endregion
     }
-
+   
     public override void UpdateInfoAccessory(Item item, Player player)
     {
         switch (item.type)
