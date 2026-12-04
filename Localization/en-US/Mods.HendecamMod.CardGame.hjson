@@ -322,7 +322,7 @@ Messages: {
 	HardModeEnabled: Hard Mode ENABLED!
 	HardModeDisabled: Hard Mode DISABLED.
 	BetUpdated: Buy-In set to {0}!
-	PayoutSplit: Payout: {0} won {1} (3/4), {2} won {3} (1/4)!
+	PayoutSplit: Payout: {0} won {1}, {2} won {3}!
 	PayoutSoloPresident: Payout: {0} won the {1} Pool!
 	HoldEmPotWon: "{0} won the {1} Pot with {2}!"
 	HoldEmPotWonByFold: "{0} won the {1} Pot (everyone else folded)!"

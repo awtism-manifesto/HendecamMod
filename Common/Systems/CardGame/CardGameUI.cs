@@ -1947,8 +1947,11 @@ namespace HendecamMod.Common.Systems.CardGame
             bool handCanInteract = !isHoldEm && !waitingOnChoice;
             foreach (var elem in _activeHandElements.Values)
                 elem.Interactive = handCanInteract;
-
-            if (isHoldEm)
+            if (isPresident)
+            {
+                _passBtn.SetText(CardGameLang.Get("UI.PassTurnButton"));
+            }
+            else if (isHoldEm)
             {
                 if (mySeat >= 0)
                 {
