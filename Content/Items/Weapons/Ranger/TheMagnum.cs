@@ -20,15 +20,15 @@ public class TheMagnum : ModItem
         Item.value = 2350000;
 
         // Use Properties
-        Item.useTime = 54; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 54; // The length of the item's use animation in ticks (60 ticks == 1 second.)
+        Item.useTime = 51; // The item's use time in ticks (60 ticks == 1 second.)
+        Item.useAnimation = 51; // The length of the item's use animation in ticks (60 ticks == 1 second.)
         Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
         Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
         Item.UseSound = SoundID.Item62; // The sound that this item plays when used.
 
         // Weapon Properties
         Item.DamageType = DamageClass.Ranged; // Sets the damage type to ranged.
-        Item.damage = 328; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
+        Item.damage = 335; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
         Item.knockBack = 14.5f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
         Item.noMelee = true; // So the item's animation doesn't do damage.
         Item.ArmorPenetration = 50;
@@ -52,7 +52,7 @@ public class TheMagnum : ModItem
         }
         else
         {
-            damage = (int)(damage * 1.44f);
+            damage = (int)(damage * 1.75f);
         }
     }
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
@@ -61,7 +61,7 @@ public class TheMagnum : ModItem
 
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/MagnumShot")
         {
-            Volume = 2.67f,
+            Volume = 2.25f,
             Pitch = 0f,
             MaxInstances = 100,
         });

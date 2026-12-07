@@ -1,5 +1,6 @@
 using HendecamMod.Common.Systems;
 using HendecamMod.Content.DamageClasses;
+using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Items.Placeables;
 using HendecamMod.Content.Projectiles.Items.VapeProjectiles;
 using System.Collections.Generic;
@@ -79,17 +80,30 @@ public class ThoriumVape : ModItem
     }
     public override void AddRecipes()
     {
-       
-       
-        if (ModLoader.TryGetMod("ThoriumMod", out Mod ThorMerica) && ThorMerica.TryFind("ThoriumBar", out ModItem ThoriumBar))
+        if (!ModLoader.TryGetMod("ThoriumMod", out Mod ThorMerica))
         {
-            Recipe
-           recipe = CreateRecipe();
-            recipe.AddIngredient(ThoriumBar.Type, 15);
+            Recipe recipe = CreateRecipe();
+            recipe.AddIngredient(ItemID.AlphabetStatueT, 1);
+            recipe.AddIngredient(ItemID.AlphabetStatueH, 1);
+            recipe.AddIngredient(ItemID.AlphabetStatueO, 1);
+            recipe.AddIngredient(ItemID.AlphabetStatueR, 1);
+            recipe.AddIngredient(ItemID.AlphabetStatueI, 1);
+            recipe.AddIngredient(ItemID.AlphabetStatueU, 1);
+            recipe.AddIngredient(ItemID.AlphabetStatueM, 1);
             recipe.AddIngredient<VapeKit>();
             recipe.AddTile(TileID.Anvils);
             recipe.Register();
         }
-        
+
+        if (ModLoader.TryGetMod("ThoriumMod", out Mod Thor2Merica) && ThorMerica.TryFind("ThoriumBar", out ModItem ThoriumBar))
+        {
+            Recipe
+           brecipe = CreateRecipe();
+            brecipe.AddIngredient(ThoriumBar.Type, 15);
+            brecipe.AddIngredient<VapeKit>();
+            brecipe.AddTile(TileID.Anvils);
+            brecipe.Register();
+        }
+
     }
 }

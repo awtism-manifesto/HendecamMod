@@ -13,7 +13,7 @@ namespace HendecamMod.Content.Global
     {
         public int JokeCycler;
         public int choice = -1;
-        public int jokeCount = 41;
+        public int jokeCount = 44;
         public override string HoverTexture => Texture + "_Hover";
         public static Color InfoTextColor => new(255,255,255, Main.mouseTextColor);
         public string JokeDisplayed = Language.GetTextValue("Mods.HendecamMod.Items.JokeJumbotron.Jokes.Start");
@@ -31,7 +31,7 @@ namespace HendecamMod.Content.Global
             if (JokeCycler >= 240)
             {
                 choice = Main.rand.Next(jokeCount + 1);
-                while (choice == 41)//dodge the line
+                while (choice == 44)//punchedline
                 {
                     choice = Main.rand.Next(jokeCount + 1);
                 }

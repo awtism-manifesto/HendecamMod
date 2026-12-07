@@ -7285,7 +7285,7 @@ AuspiciousLobotomySpike: {
 
 MonsterStemCells: {
 	DisplayName: Monster Stem Cells
-	Tooltip: ""
+	Tooltip: Increases max Braincell count by 25
 }
 
 KusariOfFlamingFundo: {
@@ -7641,11 +7641,21 @@ JokeJumbotron: {
 		35: I'm too lazy, make your own
 		36: I've always hated the color blue
 		37: You actually changed!
-		38: Here I come Sanfrandickso!
+		38: Jarona!
 		39: River is actually Green
 		40: Whats ligma?
 		//this does not show up
-		41: the true joke is that none of this is funny (say punchedline if you read this)
+		41: the true joke is that none of this is funny
+		42:
+			'''
+			The Free-Est Bird!
+			Eating your data since update 0.7!
+			'''
+		43:
+			'''
+			Hendecam Balance Changes: 
+			Buffed ranged again
+			'''
 	}
 }
 
