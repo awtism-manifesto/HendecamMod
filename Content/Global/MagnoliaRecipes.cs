@@ -19,150 +19,6 @@ public class MagnoliaRecipes : ModSystem
         A162.AddTile(TileID.Solidifier);
         A162.Register();
 
-        Recipe A1 = Recipe.Create(ItemID.CopperPickaxe);
-        A1.AddIngredient(ItemID.CopperBar, 8);
-        A1.AddIngredient<WoodenStick>(2);
-        A1.AddTile(TileID.Anvils);
-        A1.Register();
-
-        Recipe A2 = Recipe.Create(ItemID.TinPickaxe);
-        A2.AddIngredient(ItemID.TinBar, 8);
-        A2.AddIngredient<WoodenStick>(2);
-        A2.AddTile(TileID.Anvils);
-        A2.Register();
-
-        Recipe A3 = Recipe.Create(ItemID.IronPickaxe);
-        A3.AddIngredient(ItemID.IronBar, 10);
-        A3.AddIngredient<WoodenStick>(2);
-        A3.AddTile(TileID.Anvils);
-        A3.Register();
-
-        Recipe A4 = Recipe.Create(ItemID.LeadPickaxe);
-        A4.AddIngredient(ItemID.LeadBar, 10);
-        A4.AddIngredient<WoodenStick>(2);
-        A4.AddTile(TileID.Anvils);
-        A4.Register();
-
-        Recipe A5 = Recipe.Create(ItemID.SilverPickaxe);
-        A5.AddIngredient(ItemID.SilverBar, 10);
-        A5.AddIngredient<WoodenStick>(2);
-        A5.AddTile(TileID.Anvils);
-        A5.Register();
-
-        Recipe A6 = Recipe.Create(ItemID.TungstenPickaxe);
-        A6.AddIngredient(ItemID.TungstenBar, 10);
-        A6.AddIngredient<WoodenStick>(2);
-        A6.AddTile(TileID.Anvils);
-        A6.Register();
-
-        Recipe A7 = Recipe.Create(ItemID.GoldPickaxe);
-        A7.AddIngredient(ItemID.GoldBar, 10);
-        A7.AddIngredient<WoodenStick>(2);
-        A7.AddTile(TileID.Anvils);
-        A7.Register();
-
-        Recipe A8 = Recipe.Create(ItemID.PlatinumPickaxe);
-        A8.AddIngredient(ItemID.PlatinumBar, 10);
-        A8.AddIngredient<WoodenStick>(2);
-        A8.AddTile(TileID.Anvils);
-        A8.Register();
-
-        Recipe A9 = Recipe.Create(ItemID.CopperAxe);
-        A9.AddIngredient(ItemID.CopperBar, 6);
-        A9.AddIngredient<WoodenStick>(2);
-        A9.AddTile(TileID.Anvils);
-        A9.Register();
-
-        Recipe A10 = Recipe.Create(ItemID.TinAxe);
-        A10.AddIngredient(ItemID.TinBar, 6);
-        A10.AddIngredient<WoodenStick>(2);
-        A10.AddTile(TileID.Anvils);
-        A10.Register();
-
-        Recipe A11 = Recipe.Create(ItemID.IronAxe);
-        A11.AddIngredient(ItemID.IronBar, 8);
-        A11.AddIngredient<WoodenStick>(2);
-        A11.AddTile(TileID.Anvils);
-        A11.Register();
-
-        Recipe A12 = Recipe.Create(ItemID.LeadAxe);
-        A12.AddIngredient(ItemID.LeadBar, 8);
-        A12.AddIngredient<WoodenStick>(2);
-        A12.AddTile(TileID.Anvils);
-        A12.Register();
-
-        Recipe A13 = Recipe.Create(ItemID.SilverAxe);
-        A13.AddIngredient(ItemID.SilverBar, 8);
-        A13.AddIngredient<WoodenStick>(2);
-        A13.AddTile(TileID.Anvils);
-        A13.Register();
-
-        Recipe A14 = Recipe.Create(ItemID.TungstenAxe);
-        A14.AddIngredient(ItemID.TungstenBar, 8);
-        A14.AddIngredient<WoodenStick>(2);
-        A14.AddTile(TileID.Anvils);
-        A14.Register();
-
-        Recipe A15 = Recipe.Create(ItemID.GoldAxe);
-        A15.AddIngredient(ItemID.GoldBar, 9);
-        A15.AddIngredient<WoodenStick>(2);
-        A15.AddTile(TileID.Anvils);
-        A15.Register();
-
-        Recipe A16 = Recipe.Create(ItemID.PlatinumAxe);
-        A16.AddIngredient(ItemID.PlatinumBar, 9);
-        A16.AddIngredient<WoodenStick>(2);
-        A16.AddTile(TileID.Anvils);
-        A16.Register();
-
-        Recipe A17 = Recipe.Create(ItemID.CopperHammer);
-        A17.AddIngredient(ItemID.CopperBar, 8);
-        A17.AddIngredient<WoodenStick>(2);
-        A17.AddTile(TileID.Anvils);
-        A17.Register();
-
-        Recipe A18 = Recipe.Create(ItemID.TinHammer);
-        A18.AddIngredient(ItemID.TinBar, 8);
-        A18.AddIngredient<WoodenStick>(2);
-        A18.AddTile(TileID.Anvils);
-        A18.Register();
-
-        Recipe A19 = Recipe.Create(ItemID.IronHammer);
-        A19.AddIngredient(ItemID.IronBar, 8);
-        A19.AddIngredient<WoodenStick>(2);
-        A19.AddTile(TileID.Anvils);
-        A19.Register();
-
-        Recipe A20 = Recipe.Create(ItemID.LeadHammer);
-        A20.AddIngredient(ItemID.LeadBar, 8);
-        A20.AddIngredient<WoodenStick>(2);
-        A20.AddTile(TileID.Anvils);
-        A20.Register();
-
-        Recipe A21 = Recipe.Create(ItemID.SilverHammer);
-        A21.AddIngredient(ItemID.SilverBar, 8);
-        A21.AddIngredient<WoodenStick>(2);
-        A21.AddTile(TileID.Anvils);
-        A21.Register();
-
-        Recipe A22 = Recipe.Create(ItemID.TungstenHammer);
-        A22.AddIngredient(ItemID.TungstenBar, 8);
-        A22.AddIngredient<WoodenStick>(2);
-        A22.AddTile(TileID.Anvils);
-        A22.Register();
-
-        Recipe A23 = Recipe.Create(ItemID.GoldHammer);
-        A23.AddIngredient(ItemID.GoldBar, 8);
-        A23.AddIngredient<WoodenStick>(2);
-        A23.AddTile(TileID.Anvils);
-        A23.Register();
-
-        Recipe A24 = Recipe.Create(ItemID.PlatinumHammer);
-        A24.AddIngredient(ItemID.PlatinumBar, 8);
-        A24.AddIngredient<WoodenStick>(2);
-        A24.AddTile(TileID.Anvils);
-        A24.Register();
-
         Recipe A25 = Recipe.Create(ItemID.Flamarang);
         A25.AddIngredient<FireDiamond>(8);
         A25.AddIngredient(ItemID.HellstoneBar, 2);
@@ -195,7 +51,7 @@ public class MagnoliaRecipes : ModSystem
         A31.Register();
 
         Recipe A32 = Recipe.Create(ItemID.FlameWakerBoots);
-        A32.AddIngredient(ItemID.SpectreBoots);
+        A32.AddIngredient(ItemID.HermesBoots);
         A32.AddIngredient<FireDiamond>(5);
         A32.AddTile(TileID.TinkerersWorkbench);
         A32.Register();
@@ -236,24 +92,9 @@ public class MagnoliaRecipes : ModSystem
         A38.AddTile(TileID.Anvils);
         A38.Register();
 
-        Recipe A39 = Recipe.Create(ItemID.BandofStarpower);
-        A39.AddIngredient(ItemID.ManaCrystal);
-        A39.AddIngredient<LunarGem>(3);
-        A39.AddIngredient(ItemID.SilverBar, 4);
-        A39.AddTile(TileID.Anvils);
-        A39.Register();
-
         Recipe A163 = Recipe.Create(ItemID.Bone, 40);
         A163.AddIngredient(ItemID.SkeletronHand);
         A163.Register();
-
-        Recipe A164 = Recipe.Create(ItemID.CandyCaneBlock, 75);
-        A164.AddIngredient(ItemID.CandyCaneHook);
-        A164.Register();
-
-        Recipe A165 = Recipe.Create(ItemID.GreenCandyCaneBlock, 75);
-        A165.AddIngredient(ItemID.CandyCaneHook);
-        A165.Register();
 
         Recipe A166 = Recipe.Create(ItemID.SoulofLight, 25);
         A166.AddIngredient(ItemID.IlluminantHook);
@@ -274,11 +115,6 @@ public class MagnoliaRecipes : ModSystem
         A168.AddIngredient(ItemID.TendonHook);
         A168.AddTile<CobaltWorkBenchPlaced>();
         A168.Register();
-
-        Recipe A169 = Recipe.Create(ItemID.GlowingMushroom, 500);
-        A169.AddIngredient(ItemID.Hammush);
-        A169.AddTile<CobaltWorkBenchPlaced>();
-        A169.Register();
 
         Recipe A192 = Recipe.Create(ItemID.SoulofNight, 25);
         A192.AddIngredient(ItemID.WormHook);
@@ -307,11 +143,6 @@ public class MagnoliaRecipes : ModSystem
         A171.AddTile(TileID.Anvils);
         A171.Register();
 
-        Recipe A172 = Recipe.Create(ItemID.LivingFireBlock);
-        A172.AddIngredient(ItemID.Torch, 25);
-        A172.AddIngredient<FireDiamond>();
-        A172.Register();
-
         Recipe A173 = Recipe.Create(ItemID.BoneWand);
         A173.AddIngredient(ItemID.Bone, 25);
         A173.AddTile(TileID.BoneWelder);
@@ -336,18 +167,12 @@ public class MagnoliaRecipes : ModSystem
         A177.AddTile(TileID.Anvils);
         A177.Register();
 
-        Recipe A178 = Recipe.Create(ItemID.EnchantedBoomerang);
-        A178.AddIngredient<LunarGem>(2);
-        A178.AddIngredient(ItemID.FallenStar);
-        A178.AddIngredient(ItemID.WoodenBoomerang);
-        A178.Register();
-
         Recipe A179 = Recipe.Create(ItemID.EnchantedNightcrawler, 2);
         A179.AddIngredient<LunarGem>(3);
         A179.AddIngredient(ItemID.EnchantedNightcrawler);
         A179.Register();
 
-        Recipe A180 = Recipe.Create(ItemID.HellfireArrow, 150);
+        Recipe A180 = Recipe.Create(ItemID.HellfireArrow, 100);
         A180.AddIngredient<FireDiamond>(3);
         A180.AddIngredient(ItemID.WoodenArrow, 100);
         A180.AddTile(TileID.WorkBenches);
