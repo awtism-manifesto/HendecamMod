@@ -300,7 +300,7 @@ Splinters: {
 
 PyrrhicDefense: {
 	DisplayName: Pyrrhic Defense
-	Description: Greatly increased defense
+	Description: Greatly increased defense, immune to Ichor
 }
 
 PyrrhicTag: {

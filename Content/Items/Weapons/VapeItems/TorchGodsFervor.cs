@@ -81,7 +81,7 @@ public class TorchGodsFervor : ModItem
         Recipe recipe = CreateRecipe();
 
 
-        recipe.AddIngredient<PyriteBar>(15);
+        recipe.AddIngredient<KingslayerBar>(15);
        
         recipe.AddIngredient<VapeKit>();
         recipe.AddIngredient(ItemID.TorchGodsFavor);

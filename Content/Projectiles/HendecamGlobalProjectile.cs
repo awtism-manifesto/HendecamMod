@@ -202,12 +202,12 @@ namespace HendecamMod.Content.Projectiles
 
                 case ProjectileItemSource.VerdantClaymore:
                     if (target.HasBuff(BuffType<VerdantTag>()))
-                        modifiers.SourceDamage *= 1.85f;
+                        modifiers.SourceDamage *= 1.67f;
                     break;
 
                 case ProjectileItemSource.PyrrhicClaymore:
                     if (target.HasBuff(BuffType<PyrrhicTag>()))
-                        modifiers.SourceDamage *= 2.25f;
+                        modifiers.SourceDamage *= 1.75f;
                     break;
             }
         }

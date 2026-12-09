@@ -17,9 +17,9 @@ public class PyriteArrow : ModItem
         Item.width = 14;
         Item.height = 36;
 
-        Item.damage = 6; // Keep in mind that the arrow's final damage is combined with the bow weapon damage.
+        Item.damage = 18; // Keep in mind that the arrow's final damage is combined with the bow weapon damage.
         Item.DamageType = DamageClass.Ranged;
-        Item.rare = ItemRarityID.Green;
+        Item.rare = ItemRarityID.LightRed;
         Item.maxStack = Item.CommonMaxStack;
         Item.consumable = true;
         Item.knockBack = 1.5f;
@@ -33,7 +33,11 @@ public class PyriteArrow : ModItem
     {
         Recipe recipe = CreateRecipe(150);
         recipe.AddIngredient<PyriteBar>();
-        recipe.AddIngredient(ItemID.WoodenArrow, 150);
+        recipe.AddIngredient(ItemID.IchorArrow, 150);
+        recipe.Register();
+        recipe = CreateRecipe(150);
+        recipe.AddIngredient<PyriteBar>();
+        recipe.AddIngredient(ItemID.CursedArrow, 150);
         recipe.Register();
     }
 }

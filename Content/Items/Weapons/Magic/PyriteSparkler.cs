@@ -21,12 +21,12 @@ public class PyriteSparkler : ModItem
         Item.width = 62; // Hitbox width of the item.
         Item.height = 32; // Hitbox height of the item.
         Item.scale = 1.1f;
-        Item.rare = ItemRarityID.Green; // The color that the item's name will be in-game.
-        Item.value = 51000;
+        Item.rare = ItemRarityID.LightRed; // The color that the item's name will be in-game.
+        Item.value = 151000;
         // Use Properties
         // Use Properties
-        Item.useTime = 15; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 30; // The length of the item's use animation in ticks (60 ticks == 1 second.)
+        Item.useTime = 13; // The item's use time in ticks (60 ticks == 1 second.)
+        Item.useAnimation = 26; // The length of the item's use animation in ticks (60 ticks == 1 second.)
         Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
         Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
         // The sound that this item plays when used.
@@ -43,14 +43,14 @@ public class PyriteSparkler : ModItem
 
         // Weapon Properties
         Item.DamageType = DamageClass.Magic; // Sets the damage type to ranged.
-        Item.damage = 17; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
+        Item.damage = 26; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
         Item.knockBack = 0.5f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
         Item.noMelee = true; // So the item's animation doesn't do damage.
         Item.shoot = ProjectileType<IchSpark>();
 
-        Item.mana = 9;
+        Item.mana = 8;
 
-        Item.shootSpeed = 8.75f; // The speed of the projectile (measured in pixels per frame.)
+        Item.shootSpeed = 11.125f; // The speed of the projectile (measured in pixels per frame.)
     }
 
     public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
@@ -60,12 +60,12 @@ public class PyriteSparkler : ModItem
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
-        const int NumProjectiles = 2; // The number of projectiles that this gun will shoot.
+        const int NumProjectiles = 3; // The number of projectiles that this gun will shoot.
 
         for (int i = 0; i < NumProjectiles; i++)
         {
             // Rotate the velocity randomly by 30 degrees at max.
-            Vector2 newVelocity = velocity.RotatedByRandom(MathHelper.ToRadians(13.5f));
+            Vector2 newVelocity = velocity.RotatedByRandom(MathHelper.ToRadians(12.25f));
 
             // Decrease velocity randomly for nicer visuals.
             newVelocity *= 1f - Main.rand.NextFloat(0.36f);
@@ -100,7 +100,7 @@ public class PyriteSparkler : ModItem
         recipe.AddTile(TileID.WorkBenches);
         recipe.Register();
         recipe = CreateRecipe();
-        recipe.AddIngredient<ShadewoodWand>();
+        recipe.AddIngredient<EbonwoodWand>();
         recipe.AddIngredient<PyriteBar>(10);
 
         recipe.AddTile(TileID.WorkBenches);

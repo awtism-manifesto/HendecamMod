@@ -70,7 +70,7 @@ public class SolarRayRifle : ModItem
 
             recipe.AddIngredient(AerialiteBar.Type, 7);
             recipe.AddIngredient(ItemID.HellstoneBar, 7);
-            recipe.AddIngredient<PyriteBar>(7);
+            recipe.AddIngredient<KingslayerBar>(7);
             recipe.AddIngredient<CrudeOil>(14);
             recipe.AddIngredient(ItemID.Lens, 4);
             recipe.AddIngredient(ItemID.IllegalGunParts);
@@ -80,8 +80,8 @@ public class SolarRayRifle : ModItem
         else
         {
             recipe = CreateRecipe();
-            recipe.AddIngredient<PyriteBar>(11);
-            recipe.AddIngredient(ItemID.HellstoneBar, 10);
+            recipe.AddIngredient<KingslayerBar>(11);
+            recipe.AddIngredient(ItemID.HellstoneBar, 11);
 
             recipe.AddIngredient<CrudeOil>(15);
             recipe.AddIngredient(ItemID.Lens, 4);

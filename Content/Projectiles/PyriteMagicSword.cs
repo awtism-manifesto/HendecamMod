@@ -35,6 +35,7 @@ public class PyriteMagicSword : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         Projectile.damage = (int)(Projectile.damage * 0.8f);
+        target.AddBuff(BuffID.Ichor, 120);
     }
 
     public override void AI()

@@ -131,5 +131,6 @@ public class IchSpark : ModProjectile
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         target.AddBuff(BuffID.Ichor, 120);
+        target.AddBuff(BuffID.CursedInferno, 120);
     }
 }

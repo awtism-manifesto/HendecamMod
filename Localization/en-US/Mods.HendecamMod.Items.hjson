@@ -4672,7 +4672,11 @@ PykreteSword: {
 
 PyriteArrow: {
 	DisplayName: Pyrite Arrow
-	Tooltip: Leaves a trail of sparks as it flies
+	Tooltip:
+		'''
+		Inflicts Ichor and Cursed Inferno
+		Leaves a trail of sparks as it flies
+		'''
 }
 
 PyriteBar: {
@@ -4697,7 +4701,7 @@ PyriteProjectorBlade: {
 
 PyriteSparkler: {
 	DisplayName: Pyrite Sparkler
-	Tooltip: Quickly, inaccurately shoots sparks of ichor
+	Tooltip: Quickly casts a large storm of Pyrite sparks that inflict ichor and cursed inferno
 }
 
 Pyrocannon: {

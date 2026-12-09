@@ -21,8 +21,8 @@ public class PyroDartTrap : ModItem
         Item.width = 32; // Hitbox width of the item.
         Item.height = 32; // Hitbox height of the item.
         Item.scale = 1f;
-        Item.rare = ItemRarityID.Orange; // The color that the item's name will be in-game.
-        Item.value = 36500;
+        Item.rare = ItemRarityID.LightRed; // The color that the item's name will be in-game.
+        Item.value = 43500;
         Item.maxStack = 9999;
         Item.DefaultToPlaceableTile(TileType<PyroDartTrapTile>());
     }

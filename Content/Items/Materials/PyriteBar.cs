@@ -9,8 +9,8 @@ public class PyriteBar : ModItem
         Item.useTime = 10;
         Item.useAnimation = 10;
         Item.autoReuse = true;
-        Item.rare = ItemRarityID.Blue;
-        Item.value = Item.buyPrice(copper: 2555);
+        Item.rare = ItemRarityID.LightRed;
+        Item.value = Item.buyPrice(copper: 4425);
         Item.consumable = true;
         Item.maxStack = 9999;
         Item.useStyle = ItemUseStyleID.Swing;

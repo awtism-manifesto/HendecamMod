@@ -22,16 +22,16 @@ public class PyriteProjectorBlade : ModItem
         Item.useAnimation = 27;
         Item.autoReuse = true;
         Item.DamageType = GetInstance<MeleeMagicDamage>();
-        Item.damage = 22;
+        Item.damage = 49;
         Item.knockBack = 3f;
         Item.scale = 1.33f;
-        Item.mana = 9;
-        Item.value = 59500;
-        Item.rare = ItemRarityID.Green;
+        Item.mana = 11;
+        Item.value = 155000;
+        Item.rare = ItemRarityID.LightRed;
         Item.UseSound = SoundID.Item1;
 
         Item.shoot = ProjectileType<PyriteMagicSword>(); // ID of the projectiles the sword will shoot
-        Item.shootSpeed = 9.5f; // Speed of the projectiles the sword will shoot
+        Item.shootSpeed = 14.25f; // Speed of the projectiles the sword will shoot
 
         // If you want melee speed to only affect the swing speed of the weapon and not the shoot speed (not recommended)
         // Item.attackSpeedOnlyAffectsWeaponAnimation = true;
@@ -44,10 +44,10 @@ public class PyriteProjectorBlade : ModItem
     {
         if (shotCounter <= 0)
         {
-            Vector2 newVelocity = velocity.RotatedBy(MathHelper.ToRadians(6.25f));
+            Vector2 newVelocity = velocity.RotatedBy(MathHelper.ToRadians(5.5f));
             SoundEngine.PlaySound(SoundID.Item90, player.position);
 
-            Projectile.NewProjectileDirect(source, position, newVelocity, type, (int)(damage * 0.7f), knockback, player.whoAmI);
+            Projectile.NewProjectileDirect(source, position, newVelocity, type, (int)(damage * 0.85f), knockback, player.whoAmI);
             shotCounter = 2;
         }
         else if (shotCounter == 2)
@@ -55,15 +55,15 @@ public class PyriteProjectorBlade : ModItem
             Vector2 new2Velocity = velocity.RotatedBy(MathHelper.ToRadians(0f));
             SoundEngine.PlaySound(SoundID.Item90, player.position);
 
-            Projectile.NewProjectileDirect(source, position, new2Velocity, type, (int)(damage * 0.7f), knockback, player.whoAmI);
+            Projectile.NewProjectileDirect(source, position, new2Velocity, type, (int)(damage * 0.85f), knockback, player.whoAmI);
             shotCounter = 3;
         }
         else if (shotCounter == 3)
         {
-            Vector2 new3Velocity = velocity.RotatedBy(MathHelper.ToRadians(-6.25f));
+            Vector2 new3Velocity = velocity.RotatedBy(MathHelper.ToRadians(-5.5f));
             SoundEngine.PlaySound(SoundID.Item90, player.position);
 
-            Projectile.NewProjectileDirect(source, position, new3Velocity, type, (int)(damage * 0.7f), knockback, player.whoAmI);
+            Projectile.NewProjectileDirect(source, position, new3Velocity, type, (int)(damage * 0.85f), knockback, player.whoAmI);
             shotCounter = 0;
         }
 
@@ -73,7 +73,7 @@ public class PyriteProjectorBlade : ModItem
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
-
+        recipe.AddIngredient(ItemID.Cutlass);
         recipe.AddIngredient<PyriteBar>(12);
         recipe.AddIngredient(ItemID.FallenStar, 3);
 

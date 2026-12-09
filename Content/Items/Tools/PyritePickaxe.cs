@@ -7,22 +7,23 @@ public class PyritePickaxe : ModItem
 {
     public override void SetDefaults()
     {
-        Item.damage = 13;
+        Item.damage = 32;
         Item.DamageType = DamageClass.Melee;
         Item.width = 35;
         Item.height = 35;
-        Item.useTime = 10;
-        Item.useAnimation = 19;
+        Item.useTime = 7;
+        Item.useAnimation = 16;
 
         Item.useStyle = ItemUseStyleID.Swing;
         Item.knockBack = 4;
         Item.useTurn = true;
         Item.value = 162000;
-        Item.rare = ItemRarityID.Green;
+        Item.rare = ItemRarityID.LightRed;
         Item.UseSound = SoundID.Item1;
         Item.autoReuse = true;
 
-        Item.pick = 64; // How strong the pickaxe is, see https://terraria.wiki.gg/wiki/Pickaxe_power for a list of common values
+        Item.pick = 175; // How strong the pickaxe is, see https://terraria.wiki.gg/wiki/Pickaxe_power for a list of common values
+        Item.axe = 35;
         Item.attackSpeedOnlyAffectsWeaponAnimation = true; // Melee speed affects how fast the tool swings for damage purposes, but not how fast it can dig
     }
 

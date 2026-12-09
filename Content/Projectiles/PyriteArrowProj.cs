@@ -24,7 +24,11 @@ public class PyriteArrowProj : ModProjectile
         Projectile.DamageType = DamageClass.Ranged;
         Projectile.timeLeft = 660;
     }
-
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        target.AddBuff(BuffID.Ichor, 250);
+        target.AddBuff(BuffID.CursedInferno, 250);
+    }
     public override void AI()
     {
         // The code below was adapted from the ProjAIStyleID.Arrow behavior. Rather than copy an existing aiStyle using Projectile.aiStyle and AIType,

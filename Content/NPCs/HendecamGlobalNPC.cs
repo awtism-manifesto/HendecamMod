@@ -194,8 +194,8 @@ public class HendecamGlobalNPC : GlobalNPC
     {
         switch (npc.type)
         {
-            case NPCID.EyeofCthulhu:
-                if (!NPC.downedBoss1)
+            case NPCID.PirateShip:
+                if (!NPC.downedPirates)
                 {
                     GetInstance<PyriteSystem>().BlessWorldWithPyrite();
                 }

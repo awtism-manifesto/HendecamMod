@@ -44,8 +44,8 @@ public class PyrrhicClaymore : ModItem
         Vector2 newVelocity = velocity.RotatedByRandom(MathHelper.ToRadians(11.11f));
         if (player.altFunctionUse == 2)
         {
-            int proj = Projectile.NewProjectile(source, position, velocity * 2.33f, ProjectileType<PyrrhicProjThrown>(), (int)(damage * 0.67f), (int)(knockback * 0.99f), player.whoAmI);
-            Main.projectile[proj].GetGlobalProjectile<HendecamGlobalProjectile>().ProjectileSource = HendecamGlobalProjectile.ProjectileItemSource.PyrrhicClaymore;
+            int proj = Projectile.NewProjectile(source, position, velocity * 2.33f, ProjectileType<PyrrhicProjThrown>(), (int)(damage * 0.67f), (int)(knockback * 0.8f), player.whoAmI);
+            Main.projectile[proj].GetGlobalProjectile<HendecamGlobalProjectile>().ProjectileSource = HendecamGlobalProjectile.ProjectileItemSource.PyrrhicClaymoreSetup;
             player.AddBuff(BuffID.Ichor, 36);
 
             return false;
@@ -54,7 +54,7 @@ public class PyrrhicClaymore : ModItem
         {
             int proj = Projectile.NewProjectile(source, position, newVelocity, type, damage, knockback, player.whoAmI);
             Main.projectile[proj].GetGlobalProjectile<HendecamGlobalProjectile>().ProjectileSource = HendecamGlobalProjectile.ProjectileItemSource.PyrrhicClaymore;
-            Main.projectile[proj].GetGlobalProjectile<HendecamGlobalProjectile>().ProjectileSource = HendecamGlobalProjectile.ProjectileItemSource.PyrrhicClaymoreSetup;
+          
             player.AddBuff(BuffID.Ichor, 36);
             return false; // Prevent vanilla projectile spawn
         }

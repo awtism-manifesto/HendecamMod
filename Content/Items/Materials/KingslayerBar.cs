@@ -42,26 +42,13 @@ public class KingslayerBar : ModItem
     // Please see Content/ExampleRecipes.cs for a detailed explanation of recipe creation.
     public override void AddRecipes()
     {
-        Recipe recipe = CreateRecipe(2);
+        Recipe recipe = CreateRecipe(4);
         recipe.AddIngredient(ItemID.GoldBar, 2);
         recipe.AddIngredient(ItemID.PlatinumBar, 2);
-        recipe.AddIngredient(ItemID.Gel, 5);
+        recipe.AddIngredient(ItemID.Gel, 8);
         recipe.AddTile(TileID.Solidifier);
         recipe.Register();
 
-        // recipe.AddIngredient(PyriteBar.Type, 2);
-        recipe = CreateRecipe(3);
-        recipe.AddIngredient<PyriteBar>(2);
-        recipe.AddIngredient(ItemID.PlatinumBar, 2);
-        recipe.AddIngredient(ItemID.Gel, 5);
-        recipe.AddTile(TileID.Solidifier);
-        recipe.Register();
-
-        recipe = CreateRecipe(3);
-        recipe.AddIngredient<PyriteBar>(2);
-        recipe.AddIngredient(ItemID.GoldBar, 2);
-        recipe.AddIngredient(ItemID.Gel, 5);
-        recipe.AddTile(TileID.Solidifier);
-        recipe.Register();
+       
     }
 }
