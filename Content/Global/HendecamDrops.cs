@@ -848,12 +848,17 @@ public class HendecamDrops : GlobalNPC
 
         if (npc.type == NPCID.ElfCopter)
         {
-            npcLoot.Add(ItemDropRule.Common(ItemType<CandyHeart>(), chanceDenominator: 6));
+            npcLoot.Add(ItemDropRule.Common(ItemType<CandyHeart>(), chanceDenominator: 4));
         }
 
         if (npc.type == NPCID.ElfArcher)
         {
-            npcLoot.Add(ItemDropRule.Common(ItemType<CandyHeart>(), chanceDenominator: 10));
+            npcLoot.Add(ItemDropRule.Common(ItemType<CandyHeart>(), chanceDenominator: 8));
+            npcLoot.Add(ItemDropRule.Common(ItemType<CandyCaneCompoundBow>(), chanceDenominator: 20));
+        }
+        if (npc.type == NPCID.ZombieElf)
+        {
+            npcLoot.Add(ItemDropRule.Common(ItemType<CandyHeart>(), chanceDenominator: 20));
             npcLoot.Add(ItemDropRule.Common(ItemType<CandyCaneCompoundBow>(), chanceDenominator: 20));
         }
         if (npc.type == NPCID.SantaNK1)
