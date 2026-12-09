@@ -130,7 +130,7 @@ namespace HendecamMod.Content.Projectiles
                     projectile.extraUpdates = 3;
                     break;
             }
-
+           
             if (firstFrame && player.GetModPlayer<Sharpened>().Sharp && projectile.penetrate >= 1)
             {
                 if (!projectile.usesLocalNPCImmunity || !projectile.usesIDStaticNPCImmunity)

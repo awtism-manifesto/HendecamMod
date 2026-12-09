@@ -225,6 +225,7 @@ namespace HendecamMod.Common.Systems
 
                 LobotometerShaderStrength = BaseLobotometerShaderStrength * intensityMultiplier;
 
+                
                 if (Main.zenithWorld)
                 {
                     LobotometerShaderStrength *= 1.8f;

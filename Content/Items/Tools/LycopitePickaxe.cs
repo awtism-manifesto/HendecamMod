@@ -13,7 +13,7 @@ public class LycopitePickaxe : ModItem
         Item.width = 35;
         Item.height = 35;
         Item.useTime = 7;
-        Item.useAnimation = 14;
+        Item.useAnimation = 15;
         Item.useTurn = true;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.knockBack = 6;
@@ -23,7 +23,7 @@ public class LycopitePickaxe : ModItem
         Item.UseSound = SoundID.Item1;
         Item.autoReuse = true;
         Item.tileBoost = 1;
-        Item.pick = 105;
+        Item.pick = 100;
         Item.attackSpeedOnlyAffectsWeaponAnimation = true;
     }
 

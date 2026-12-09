@@ -36,7 +36,7 @@ public class MantiusOrePlaced : ModTile
         DustType = DustID.RedTorch;
         HitSound = SoundID.Tink;
         MineResist = 2.33f;
-        MinPick = 95;
+        MinPick = 104;
     }
 
     public override bool CanExplode(int i, int j)

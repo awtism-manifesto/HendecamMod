@@ -49,7 +49,7 @@ public class HendecamClientConfig : ModConfig
     [DefaultValue(false)]
     public bool EverythingMakesCritNoise;
 
-    [DefaultValue(LobotomyMode.Screen)]
+    [DefaultValue(LobotomyMode.Insane)]
     [DrawTicks]
     public LobotomyMode LobotomyShaderMode;
 

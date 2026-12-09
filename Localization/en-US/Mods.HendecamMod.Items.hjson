@@ -7352,10 +7352,11 @@ EpilepsyWarning: {
 		'''
 		[c/FF0000:WARNING: CERTAIN EFFECTS IN HENDECAM MOD MAY CAUSE ISSUES FOR PEOPLE WITH EPILEPSY!!]
 		[c/FF0000:Specifically, Stupid-class weapons have an effect called the Lobotometer.]
-		[c/FF0000:The Lobotometer applies an increasingly annoying rainbow shader to the player's screen as Stupid weapons are used more.]
+		[c/FF0000:The Lobotometer applies an increasingly annoying visual effect to the player's screen as Stupid weapons are used more.]
 		[c/FF0000:The shader is MUCH more intense when playing in a GetFixedBoi world.]
 		[c/FF0000:Certain Omni-class weapons also use this mechanic.]
-		[c/FF0000:We have NOT made an 'Accessible Lobotometer' config **yet** but it will be added soon. My sincerest apologies to any epileptic folks playing the mod.]
+		[c/FF0000:The default setting for the Lobotometer's visual style *should* be safe for epileptic players, although you can reduce the shader strength if it's still too much for you]
+		[c/FF0000:And if you happen to hate yourself or your eyesight, you can change the Lobotometer visual in the client configs to our two other, much more annoying, options.]
 		[c/FF0000:If you actually read all this, you can right-click this item to get the Signed Epilepsy Warning, which sells for a pretty penny or shimmers into Monster Stem Cells]
 		'''
 }
@@ -8355,4 +8356,10 @@ JerryRiggedFlockCamera: {
 		Recharges faster when more projectiles are in the area
 		'The surveillance state is NOT gonna like this one'
 		'''
+}
+
+MasterBuilderChestplate: {
+	Tooltip: ""
+	DisplayName: Master Builder Chestplate
+	SetBonus: Mods.HendecamMod.Items.MasterBuilderChestplate.SetBonus
 }
