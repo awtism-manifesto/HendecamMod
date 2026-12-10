@@ -1923,6 +1923,8 @@ AstatineMarksmanRifle: {
 		'''
 		Shoots effectively hitscan rounds that violently explode on impact, dealing huge impact damage
 		Ignores 30 enemy armor
+		Right click to zoom
+		'Also known as Andy Dalton'
 		'''
 }
 

@@ -17,16 +17,16 @@ public class TrippyTransmutationStaff : ModItem
         Item.height = 33;
 
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.useTime = 29;
-        Item.useAnimation = 29;
+        Item.useTime = 32;
+        Item.useAnimation = 32;
         Item.autoReuse = true;
 
         Item.mana = 13;
         Item.DamageType = DamageClass.Magic;
-        Item.damage = 37;
+        Item.damage = 36;
         Item.knockBack = 3.5f;
         Item.noMelee = true;
-
+        Item.UseSound = SoundID.Item91;
         Item.value = 142000;
         Item.rare = ItemRarityID.Orange;
         Item.shoot = ProjectileType<LycoRay>(); // ID of the projectiles the sword will shoot

@@ -14,7 +14,7 @@ using static HendecamMod.Content.Items.Accessories.MarksmanLaserSight;
 
 namespace HendecamMod.Content.Items.Weapons.Multiclass;
 
-public class AmmoRecycler : ModItem
+public class AmmoRecycler : ModItem 
 {
     private int shotCounter = 0;
     private int[] ammoTypes = { AmmoID.Bullet, AmmoID.Arrow, AmmoID.Rocket, AmmoID.Dart };
@@ -40,7 +40,10 @@ public class AmmoRecycler : ModItem
         Item.shoot = ProjectileID.PurificationPowder;
         Item.shootSpeed = 12.75f;
     }
-
+    public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
+    {
+        base.ModifyShootStats(player, ref position, ref velocity, ref type, ref damage, ref knockback);
+    }
   
     public override bool CanConsumeAmmo(Item ammo, Player player)
     {
@@ -196,8 +199,7 @@ public class AmmoRecycler : ModItem
         }
     }
 
-    // Helper method to calculate damage from ammo
-    // Helper method to calculate damage from ammo
+    
     private int GetAmmoDamage(Player player, Item ammoItem)
     {
         // Get the base damage from the ammo

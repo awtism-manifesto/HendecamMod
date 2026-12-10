@@ -47,7 +47,10 @@ public class AstatineMarksmanRifle : ModItem
         type = ProjectileType<Projectiles.AstatineBullet>();
         damage = (int)(damage * 0.85f);
     }
-
+    public override void HoldItem(Player player)
+    {
+        player.GetModPlayer<KingScope>().Scoped = true;
+    }
     public override bool PreDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, ref float rotation, ref float scale, int whoAmI)
     {
         scale = 0.666f;
@@ -80,9 +83,9 @@ public class AstatineMarksmanRifle : ModItem
         recipe.AddIngredient<AstatineBar>(20);
         recipe.AddTile<CultistCyclotronPlaced>();
         recipe.Register();
-        if (ModLoader.TryGetMod("ThoriumMod", out Mod ThorMerica) && ThorMerica.TryFind("DMR", out ModItem DMR)) //Only runs when thorium enabled
+        if (ModLoader.TryGetMod("ThoriumMod", out Mod ThorMerica) && ThorMerica.TryFind("DMR", out ModItem DMR)) 
         {
-            recipe.AddIngredient(DMR.Type); // add modded item
+            recipe.AddIngredient(DMR.Type);
         }
     }
 

@@ -15,7 +15,7 @@ public class CanofLasers : ModItem
         Item.accessory = true;
         Item.rare = ItemRarityID.Orange;
         Item.value = 35500;
-        Item.defense = 1;
+       
     }
     public override void AddRecipes()
     {
@@ -61,7 +61,7 @@ public class CanofLasers : ModItem
                         position,
                         velocity,
                         ProjectileType<ChargeLaser>(),
-                        (int)(damage * 0.85f),
+                        (int)(damage * 0.7f),
                         knockback,
                         Player.whoAmI
                     );
