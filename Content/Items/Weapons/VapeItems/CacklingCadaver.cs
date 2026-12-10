@@ -26,7 +26,7 @@ public class CacklingCadaver : ModItem
         Item.DamageType = GetInstance<StupidDamage>();
         Item.damage = 31;
         Item.knockBack = 1.15f;
-        Item.noMelee = true; // This makes it so the item doesn't do damage to enemies (the projectile does that).
+        Item.noMelee = true;
         Item.ArmorPenetration = 10;
 
         Item.value = Item.sellPrice(silver: 343);
@@ -38,8 +38,8 @@ public class CacklingCadaver : ModItem
             MaxInstances = 3,
         };
 
-        Item.shoot = ProjectileType<BoneSmoke>(); // ID of the projectiles the sword will shoot
-        Item.shootSpeed = 10.93f; // Speed of the projectiles the sword will shoot
+        Item.shoot = ProjectileType<BoneSmoke>();
+        Item.shootSpeed = 10.93f;
 
        
     }
@@ -56,31 +56,25 @@ public class CacklingCadaver : ModItem
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
         player.AddBuff(BuffType<SkeletalDefense>(), 61);
-        const int NumProjectiles = 1; // The number of projectiles that this gun will shoot.
+        const int NumProjectiles = 1;
         if (player.GetModPlayer<IronLungPlayer>().IronLungs == false)
         {
             for (int i = 0; i < NumProjectiles; i++)
             {
-                // Rotate the velocity randomly by 30 degrees at max.
                 Vector2 newVelocity = velocity.RotatedByRandom(MathHelper.ToRadians(5.43f));
 
-                // Decrease velocity randomly for nicer visuals.
                 newVelocity *= 1f - Main.rand.NextFloat(0.26f);
 
-                // Create a projectile.
                 Projectile.NewProjectileDirect(source, position, newVelocity, type, damage, knockback, player.whoAmI);
             }
 
-            return false; // Return false because we don't want tModLoader to shoot projectile
+            return false;
         }
         else {
 
 
             for (int i = 0; i < NumProjectiles; i++)
             {
-               
-
-                // Create a projectile.
                 Projectile.NewProjectileDirect(source, position, velocity, type, damage, knockback, player.whoAmI);
             }
 
@@ -96,10 +90,9 @@ public class CacklingCadaver : ModItem
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
-
-       
+        recipe.AddRecipeGroup("Iron Bar",15);
+        recipe.AddIngredient(ItemID.WaterCandle, 1);
         recipe.AddIngredient(ItemID.Bone, 20);
-        recipe.AddIngredient<AzuriteBar>(10);
         recipe.AddIngredient<VapeKit>();
         recipe.AddTile(TileID.Anvils);
         recipe.Register();

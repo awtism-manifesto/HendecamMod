@@ -27,19 +27,16 @@ public class MericaRecipes : ModSystem
 
         recipeenar.AddRecipeGroup("Wood");
         recipeenar.AddIngredient<CrudeOil>();
-
         recipeenar.Register();
 
         Recipe brecipe = Recipe.Create(ItemID.Celeb2);
         brecipe.AddIngredient(ItemID.FireworksLauncher);
-
         brecipe.AddIngredient<FissionDrive>();
         brecipe.AddTile<CultistCyclotronPlaced>();
         brecipe.Register();
 
         Recipe bbrecipe = Recipe.Create(ItemID.StarWrath);
         bbrecipe.AddIngredient(ItemID.Starfury);
-
         bbrecipe.AddIngredient<FissionDrive>();
         bbrecipe.AddTile<CultistCyclotronPlaced>();
         bbrecipe.Register();
@@ -48,27 +45,24 @@ public class MericaRecipes : ModSystem
         bebrecipe.AddIngredient(ItemID.RainbowGun);
 
         bebrecipe.AddIngredient<FissionDrive>();
-       bebrecipe.AddTile<CultistCyclotronPlaced>();
+        bebrecipe.AddTile<CultistCyclotronPlaced>();
         bebrecipe.Register();
 
         Recipe sbebrecipe = Recipe.Create(ItemID.LastPrism);
         sbebrecipe.AddIngredient<UraniumGlass>(33);
         sbebrecipe.AddIngredient<PlutoniumGlass>(33);
         sbebrecipe.AddIngredient<AstatineGlass>(33);
-
         sbebrecipe.AddIngredient<FissionDrive>(2);
         sbebrecipe.AddTile<CultistCyclotronPlaced>();
         sbebrecipe.Register();
 
         Recipe recipenis = Recipe.Create(ItemID.LesionStation);
         recipenis.AddIngredient(ItemID.FleshCloningVaat);
-
         recipenis.AddTile(TileID.MythrilAnvil);
         recipenis.Register();
 
         Recipe recipenist = Recipe.Create(ItemID.FleshCloningVaat);
         recipenist.AddIngredient(ItemID.LesionStation);
-
         recipenist.AddTile(TileID.MythrilAnvil);
         recipenist.Register();
 
@@ -88,11 +82,8 @@ public class MericaRecipes : ModSystem
         penile2.AddIngredient(ItemID.CrimtaneBar, 8);
         penile2.AddTile(TileID.Anvils);
         penile2.Register();
-
        
-
         Recipe aaa = Recipe.Create(ItemID.LunarHook);
-
         aaa.AddIngredient<FragmentFlatEarth>(20);
         aaa.AddTile(TileID.LunarCraftingStation);
         aaa.Register();
@@ -104,37 +95,30 @@ public class MericaRecipes : ModSystem
         aaanal.Register();
 
         Recipe aata = Recipe.Create(ItemID.LeadOre, 2);
-
         aata.AddIngredient<UraniumOre>();
         aata.AddTile(TileID.LesionStation);
         aata.Register();
 
         Recipe aata1 = Recipe.Create(ItemID.LeadOre, 5);
-
         aata1.AddIngredient<PlutoniumOre>();
         aata1.AddTile(TileID.LesionStation);
         aata1.Register();
 
         Recipe aata31 = Recipe.Create(ItemID.LeadOre, 15);
-
         aata31.AddIngredient<AstatineOre>();
         aata31.AddTile(TileID.LesionStation);
         aata31.Register();
 
         Recipe aaaa = Recipe.Create(ItemID.CelestialSigil);
-
         aaaa.AddIngredient<FragmentFlatEarth>(45);
         aaaa.AddTile(TileID.LunarCraftingStation);
         aaaa.Register();
 
         Recipe aaaa2 = Recipe.Create(ItemID.WandofFrosting);
-
         aaaa2.AddIngredient<Pykrete>(5);
         aaaa2.AddIngredient(ItemID.IceTorch, 25);
         aaaa2.AddTile(TileID.WorkBenches);
         aaaa2.Register();
-
-       
 
         Recipe ass9 = Recipe.Create(ItemID.MiniNukeI, 999);
         ass9.AddIngredient(ItemID.RocketIII, 999);
@@ -164,21 +148,25 @@ public class MericaRecipes : ModSystem
         wass1.AddIngredient<CyberneticGunParts>();
         wass1.AddTile(TileID.MythrilAnvil);
         wass1.Register();
+
         Recipe wass11 = Recipe.Create(ItemID.Xenopopper);
         wass11.AddIngredient(ItemID.MartianConduitPlating, 50);
         wass11.AddIngredient<CyberneticGunParts>();
         wass11.AddTile(TileID.MythrilAnvil);
         wass11.Register();
+
         Recipe wass111 = Recipe.Create(ItemID.ElectrosphereLauncher);
         wass111.AddIngredient(ItemID.MartianConduitPlating, 50);
         wass111.AddIngredient<CyberneticGunParts>();
         wass111.AddTile(TileID.MythrilAnvil);
         wass111.Register();
+
         Recipe wass1111 = Recipe.Create(ItemID.ChargedBlasterCannon);
         wass1111.AddIngredient(ItemID.MartianConduitPlating, 50);
         wass1111.AddIngredient<CyberneticGunParts>();
         wass1111.AddTile(TileID.MythrilAnvil);
         wass1111.Register();
+
         Recipe waess = Recipe.Create(ItemID.RodofDiscord);
         waess.AddIngredient<AstatineBar>(11);
         waess.AddIngredient<PlutoniumBar>(22);
@@ -192,35 +180,36 @@ public class MericaRecipes : ModSystem
         wawess.AddIngredient<PurifiedSalt>();
         wawess.AddTile(TileID.MythrilAnvil);
         wawess.Register();
+
         Recipe wackwess = Recipe.Create(ItemID.ShroomiteBar, 2);
         wackwess.AddIngredient(ItemID.ChlorophyteBar);
         wackwess.AddIngredient<LycopiteBar>();
         wackwess.AddIngredient(ItemID.GlowingMushroom, 10);
         wackwess.AddTile(TileID.Autohammer);
         wackwess.Register();
-        Recipe qwawess = Recipe.Create(ItemID.ShadowFlameHexDoll);
 
+        Recipe qwawess = Recipe.Create(ItemID.ShadowFlameHexDoll);
         qwawess.AddIngredient<Shadowflame>(50);
         qwawess.AddTile(TileID.MythrilAnvil);
         qwawess.Register();
-        Recipe qvwawess = Recipe.Create(ItemID.ShadowFlameKnife);
 
+        Recipe qvwawess = Recipe.Create(ItemID.ShadowFlameKnife);
         qvwawess.AddIngredient<Shadowflame>(50);
         qvwawess.AddTile(TileID.MythrilAnvil);
         qvwawess.Register();
-        Recipe qv3wawess = Recipe.Create(ItemID.ShadowFlameBow);
 
+        Recipe qv3wawess = Recipe.Create(ItemID.ShadowFlameBow);
         qv3wawess.AddIngredient<Shadowflame>(50);
         qv3wawess.AddTile(TileID.MythrilAnvil);
         qv3wawess.Register();
-        Recipe qv3wawesss = Recipe.Create(ItemID.ShadowflameHadesDye);
 
+        Recipe qv3wawesss = Recipe.Create(ItemID.ShadowflameHadesDye);
         qv3wawesss.AddIngredient<Shadowflame>(15);
         qv3wawesss.AddTile(TileID.DyeVat);
         qv3wawesss.Register();
+
         Recipe qv333wawesss = Recipe.Create(ItemID.SlimeCrown);
         qv333wawesss.AddIngredient(ItemID.Gel, 15);
-
         qv333wawesss.AddIngredient<KingslayerCrown>();
         qv333wawesss.AddTile(TileID.DemonAltar);
         qv333wawesss.Register();
@@ -231,6 +220,7 @@ public class MericaRecipes : ModSystem
         qv33wawesss.AddIngredient<KingslayerCrown>();
         qv33wawesss.AddTile(TileID.Solidifier);
         qv33wawesss.Register();
+
         Recipe bitche = Recipe.Create(ItemID.HeatRay);
         bitche.AddIngredient<SolarRayRifle>();
         bitche.AddIngredient(ItemID.ChlorophyteBar, 10);
@@ -241,7 +231,6 @@ public class MericaRecipes : ModSystem
 
         Recipe bitcheee = Recipe.Create(ItemID.BrokenHeroSword);
         bitcheee.AddIngredient<BrokenHeroGun>();
-
         bitcheee.AddTile(TileID.MythrilAnvil);
         bitcheee.Register();
 
@@ -249,17 +238,15 @@ public class MericaRecipes : ModSystem
         wadwess.AddIngredient(ItemID.Megashark);
         wadwess.AddIngredient(ItemID.LunarBar, 8);
         wadwess.AddIngredient<CyberneticGunParts>();
-
         wadwess.AddTile(TileID.LunarCraftingStation);
         wadwess.Register();
-        Recipe wcass = Recipe.Create(ItemID.FishingBobber);
 
+        Recipe wcass = Recipe.Create(ItemID.FishingBobber);
         wcass.AddIngredient<PlasticScrap>(15);
         wcass.AddTile(TileID.TinkerersWorkbench);
         wcass.Register();
 
         Recipe wcaess = Recipe.Create(ItemID.FloatingTube);
-
         wcaess.AddIngredient<PlasticScrap>(10);
         wcaess.AddTile(TileID.WorkBenches);
         wcaess.Register();
@@ -275,6 +262,7 @@ public class MericaRecipes : ModSystem
         bitchass.AddIngredient(ItemID.SoulofMight, 10);
         bitchass.AddTile(TileID.MythrilAnvil);
         bitchass.Register();
+
         Recipe bitchass1 = Recipe.Create(ItemID.WaffleIron);
         bitchass1.AddIngredient(ItemID.LeadBar, 30);
         bitchass1.AddIngredient(ItemID.SoulofFright, 10);
@@ -283,9 +271,9 @@ public class MericaRecipes : ModSystem
         bitchass1.AddTile(TileID.MythrilAnvil);
         bitchass1.Register();
 
-        Recipe fag = Recipe.Create(ItemID.Worm);
-        fag.AddIngredient(ItemID.MudBlock, 15);
-        fag.Register();
+        Recipe fff = Recipe.Create(ItemID.Worm);
+        fff.AddIngredient(ItemID.MudBlock, 15);
+        fff.Register();
 
         Recipe fuck = Recipe.Create(ItemID.HotlineFishingHook);
         fuck.AddIngredient(ItemID.Fleshcatcher);
@@ -304,6 +292,7 @@ public class MericaRecipes : ModSystem
         gayyy.AddIngredient(ItemID.CobaltBar, 10);
         gayyy.AddTile(TileID.Anvils);
         gayyy.Register();
+
         Recipe gayyy4 = Recipe.Create(ItemID.IceSickle);
         gayyy4.AddIngredient(ItemID.FrostCore);
         gayyy4.AddIngredient(ItemID.PalladiumBar, 10);
@@ -366,7 +355,6 @@ public class MericaRecipes : ModSystem
         recipeeee.AddIngredient(ItemID.DemoniteBar, 10);
         recipeeee.AddIngredient(ItemID.CrimtaneBar, 10);
         recipeeee.AddIngredient(ItemID.SoulofNight, 5);
-
         recipeeee.AddTile(TileID.Anvils);
         recipeeee.Register();
         if (ModLoader.TryGetMod("Spooky", out Mod SpookMerica3) && SpookMerica3.TryFind("ArteryPiece", out ModItem ArteryPiece1))
@@ -378,7 +366,6 @@ public class MericaRecipes : ModSystem
         recipeeeee.AddIngredient(ItemID.DemoniteBar, 10);
         recipeeeee.AddIngredient(ItemID.CrimtaneBar, 10);
         recipeeeee.AddIngredient(ItemID.SoulofNight, 5);
-
         recipeeeee.AddTile(TileID.Anvils);
         recipeeeee.Register();
         if (ModLoader.TryGetMod("Spooky", out Mod SpookMerica33) && SpookMerica33.TryFind("ArteryPiece", out ModItem ArteryPiece11))
@@ -410,7 +397,6 @@ public class MericaRecipes : ModSystem
             Recipe glocknbawlz = Recipe.Create(HotGlock.Type);
             glocknbawlz.AddIngredient(Candescite, 40);
             glocknbawlz.AddIngredient<Glock>();
-            
             glocknbawlz.AddTile(TileID.Anvils);
             glocknbawlz.Register();
         }
@@ -452,27 +438,20 @@ public class MericaRecipes : ModSystem
         if (ModLoader.TryGetMod("ThoriumMod", out Mod Thor2Merica) && Thor2Merica.TryFind("BlankPainting", out ModItem BlankPainting))
         {
             Recipe glocksnbawlz = Recipe.Create(BlankPainting.Type);
-
             glocksnbawlz.AddIngredient<BlankCanvas>();
-
             glocksnbawlz.AddTile(TileID.WorkBenches);
             glocksnbawlz.Register();
         }
         if (ModLoader.TryGetMod("VitalityMod", out Mod VitalMerica) && VitalMerica.TryFind("Paper", out ModItem Paper))
         {
             Recipe glocksnbawlz = Recipe.Create(Paper.Type);
-
             glocksnbawlz.AddIngredient<Paper>();
-
-           
             glocksnbawlz.Register();
         }
         if (ModLoader.TryGetMod("Split", out Mod sp) && sp.TryFind("LazuriteBar", out ModItem LazuriteBar))
         {
             Recipe glocksnbawlz = Recipe.Create(LazuriteBar.Type);
-
             glocksnbawlz.AddIngredient<AzuriteBar>();
-
             glocksnbawlz.AddTile(TileID.AlchemyTable);
             glocksnbawlz.Register();
         }
@@ -535,11 +514,13 @@ public class MericaRecipes : ModSystem
         cc.AddIngredient(ItemID.GreenCandyCaneBlock, 10);
         cc.AddTile(TileID.Anvils);
         cc.Register();
+
         Recipe crrc = Recipe.Create(ItemID.RedRyder);
         crrc.AddIngredient(ItemID.Musket);
         crrc.AddIngredient(ItemID.GreenCandyCaneBlock, 15);
         crrc.AddTile(TileID.Anvils);
         crrc.Register();
+
         Recipe crrrc = Recipe.Create(ItemID.RedRyder);
         crrrc.AddIngredient(ItemID.TheUndertaker);
         crrrc.AddIngredient(ItemID.CandyCaneBlock, 15);

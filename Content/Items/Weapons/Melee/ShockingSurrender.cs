@@ -69,12 +69,5 @@ public class ShockingSurrender : ModItem
         recipe.AddIngredient(ItemID.Cascade);
         recipe.AddTile(TileID.WorkBenches);
         recipe.Register();
-
-        recipe = CreateRecipe();
-        recipe.AddIngredient<TheBlueBall>();
-        recipe.AddIngredient(ItemID.Rally);
-        recipe.AddIngredient(ItemID.Cascade);
-        recipe.AddTile(TileID.WorkBenches);
-        recipe.Register();
     }
 }
