@@ -37,8 +37,8 @@ public class GogBlock : ModItem
            config.GogEnabler5 && config2.EnableGogEnablers && config3.EnableExperimentalFeatures)
         {
             Recipe recipe = CreateRecipe();
-            recipe.AddIngredient<AzuriteOre>(200);
-            recipe.AddIngredient(ItemID.BlueDye, 20);
+/*            recipe.AddIngredient<AzuriteOre>(200);
+*/            recipe.AddIngredient(ItemID.BlueDye, 20);
             recipe.AddTile(TileID.Hellforge);
             recipe.Register();
         }

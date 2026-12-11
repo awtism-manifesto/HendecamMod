@@ -86,6 +86,7 @@ public partial class HendecamPlayer : ModPlayer
 
 
     //
+    public bool flockBackpack;
     public bool overClocked;
     public bool ultraBoosted;
     public bool soulOfImmunity;
@@ -235,6 +236,7 @@ public partial class HendecamPlayer : ModPlayer
         slashedJacket = false;
 
         ///
+        flockBackpack = false;
         soulOfImmunity = false;
         ultraBoosted = false;
         overClocked = false;

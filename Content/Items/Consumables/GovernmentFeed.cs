@@ -1,10 +1,7 @@
 ﻿using HendecamMod.Content.NPCs.Bosses;
 using Microsoft.Xna.Framework;
-using System.Collections.Generic;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace HendecamMod.Content.Items.Consumables;
@@ -33,17 +30,21 @@ public class GovernmentFeed : BossSummoner
         Item.consumable = true;
         Item.value = 480000;
     }
+
     public override bool CanUseItem(Player player)
     {
         if (NPC.AnyNPCs(NPCType))
             return false;
 
-        int watcherType = ModContent.NPCType<FreeestBirdWatching>();
-        foreach (NPC npc in Main.ActiveNPCs)
-        {
-            if (npc.type == watcherType && npc.ai[0] == 1f)
-                return false;
-        }
+        NPC watcher = FindWatcher(ModContent.NPCType<FreeestBirdWatching>());
+        if (watcher == null)
+            return true;
+
+        if (watcher.ai[0] == FreeestBirdWatching.StateLaunching)
+            return false;
+
+        if (Main.zenithWorld && watcher.ai[0] == FreeestBirdWatching.StateStalking)
+            return false;
 
         return true;
     }
@@ -51,33 +52,52 @@ public class GovernmentFeed : BossSummoner
     public override bool? UseItem(Player player)
     {
         int watcherType = ModContent.NPCType<FreeestBirdWatching>();
-        NPC watcher = null;
+        NPC watcher = FindWatcher(watcherType);
 
-        foreach (NPC npc in Main.ActiveNPCs)
+        if (Main.netMode != NetmodeID.MultiplayerClient)
         {
-            if (npc.type == watcherType)
+            if (watcher != null)
             {
-                watcher = npc;
-                break;
-            }
-        }
-
-        if (watcher != null)
-        {
-            if (Main.netMode != NetmodeID.Server)
-                SoundEngine.PlaySound(SoundID.Roar, player.position);
-
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                watcher.ai[0] = 1f;
+                watcher.ai[0] = Main.zenithWorld
+                    ? FreeestBirdWatching.StateStalking
+                    : FreeestBirdWatching.StateLaunching;
                 watcher.ai[1] = 0f;
                 watcher.target = player.whoAmI;
                 watcher.netUpdate = true;
             }
+            else
+            {
+                float initialState = Main.zenithWorld
+                    ? FreeestBirdWatching.StateStalking
+                    : FreeestBirdWatching.StateWatching;
 
-            return true;
+                Vector2 spawnPos = player.Center + new Vector2(player.direction * 350f, -180f);
+                int idx = NPC.NewNPC(
+                    player.GetSource_ItemUse(Item),
+                    (int)spawnPos.X,
+                    (int)spawnPos.Y,
+                    watcherType,
+                    ai0: initialState
+                );
+                if (idx < Main.maxNPCs)
+                {
+                    Main.npc[idx].target = player.whoAmI;
+                    Main.npc[idx].netUpdate = true;
+                }
+            }
         }
 
-        return base.UseItem(player);
+        return true;
+    }
+
+    private static NPC FindWatcher(int watcherType)
+    {
+        foreach (NPC npc in Main.ActiveNPCs)
+        {
+            if (npc.type == watcherType)
+                return npc;
+        }
+
+        return null;
     }
 }

@@ -410,5 +410,14 @@ AutismTag: {
 
 VertigoBuff: {
 	DisplayName: Vertigo Buff
-	Description: Mods.HendecamMod.Buffs.VertigoBuff.Description
+	Description: You cant't fly!
+}
+
+ApacheMountBuff: {
+	DisplayName: Apache Helicopter
+	Description:
+		'''
+		Shover Rocket deals 9999 damage to the Helipilot
+		You know what to do, don't you?
+		'''
 }

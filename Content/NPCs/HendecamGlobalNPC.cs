@@ -204,7 +204,7 @@ public class HendecamGlobalNPC : GlobalNPC
             case NPCID.SkeletronHead:
                 if (!NPC.downedBoss3)
                 {
-                    GetInstance<AzuriteSystem>().BlessWorldWithAzurite();
+                    //GetInstance<AzuriteSystem>().BlessWorldWithAzurite();
                 }
                 break;
 

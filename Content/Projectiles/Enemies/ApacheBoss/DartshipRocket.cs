@@ -101,8 +101,7 @@ public class DartshipRocket : ModProjectile
 
     public override bool TileCollideStyle(ref int width, ref int height, ref bool fallThrough, ref Vector2 hitboxCenterFrac)
     {
-        int targetIndex = (int)MathHelper.Clamp(Target, 0, Main.maxPlayers - 1);
-        Player player = Main.player[targetIndex];
+        Player player = Main.player[(int)Target];
         width = 10;
         height = 10;
         fallThrough = player.active && (player.Bottom.Y - 20f >= Projectile.Center.Y);

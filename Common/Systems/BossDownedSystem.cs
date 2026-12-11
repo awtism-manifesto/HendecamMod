@@ -6,6 +6,7 @@ namespace HendecamMod.Common.Systems;
 public class BossDownedSystem : ModSystem
 {
   
+    public static bool downedFreeestBird;
     public static bool downedApacheElfShip;
   
 
@@ -13,21 +14,21 @@ public class BossDownedSystem : ModSystem
     {
       
         downedApacheElfShip = false;
-     
+        downedFreeestBird = false;
     }
 
     public override void SaveWorldData(TagCompound tag)
     {
       
         tag["downedApacheElfShip"] = downedApacheElfShip;
-      
+        tag["downedFreeestBird"] = downedFreeestBird;
     }
 
     public override void LoadWorldData(TagCompound tag)
     {
        
         downedApacheElfShip = tag.GetBool("downedApacheElfShip");
-     
+        downedFreeestBird = tag.GetBool("downedFreeestBird");
     }
 
     public override void NetSend(BinaryWriter writer)
@@ -35,7 +36,7 @@ public class BossDownedSystem : ModSystem
         var flags = new BitsByte();
       
         flags[1] = downedApacheElfShip;
-      
+        flags[2] = downedFreeestBird;
         writer.Write(flags);
     }
 
@@ -45,6 +46,6 @@ public class BossDownedSystem : ModSystem
         // reading in the same order as NetSend
       
         downedApacheElfShip = flags[1];
-      
+        downedFreeestBird = flags[2];
     }
 }

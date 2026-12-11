@@ -1,4 +1,6 @@
-﻿using Microsoft.Xna.Framework;
+﻿using HendecamMod.Common.Systems.Players;
+using HendecamMod.Common.Utilities;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
@@ -33,7 +35,7 @@ public class JerryRiggedFlockCamera : ModItem
 
     public override void UpdateAccessory(Player player, bool hideVisual)
     {
-        player.GetModPlayer<FlockCameraPlayer>().HasFlockCamera = true;
+        player.GetHCPlayer().flockBackpack = true;
     }
 }
 
@@ -47,11 +49,9 @@ public class FlockCameraPlayer : ModPlayer
     public float MaxCooldownSpeed = 3f;
     public int MaxCharges = 3;
     public int BeamDuration = 12;
-    public float DetectRange = 200f;
+    public float DetectRange = 100f;
     public float ScanRange = 500f;
     public int MaxProjectileSize = 400;
-
-    public bool HasFlockCamera;
     public int Charges;
     public float CooldownTimer;
     public int SnapDelay;
@@ -68,11 +68,6 @@ public class FlockCameraPlayer : ModPlayer
         Charges = MaxCharges;
     }
 
-    public override void ResetEffects()
-    {
-        HasFlockCamera = false;
-    }
-
     public void UpdateCam()
     {
         SnapDelayTicks = 20;
@@ -81,7 +76,7 @@ public class FlockCameraPlayer : ModPlayer
         MaxCooldownSpeed = 3f;
         MaxCharges = 3;
         BeamDuration = 12;
-        DetectRange = 200f;
+        DetectRange = 100f;
         ScanRange = 500f;
         MaxProjectileSize = 400;
     }
@@ -192,7 +187,7 @@ public class FlockCameraPlayer : ModPlayer
                 CooldownTimer = 0f;
                 Charges = MaxCharges;
 
-                if (HasFlockCamera && !Main.dedServ && Player.whoAmI == Main.myPlayer)
+                if (Player.GetHCPlayer().flockBackpack && !Main.dedServ && Player.whoAmI == Main.myPlayer)
                     SoundEngine.PlaySound(SoundID.Camera with { Pitch = 0.65f, Volume = 0.35f }, GetCameraWorldPos());
             }
         }
@@ -215,7 +210,7 @@ public class FlockCameraPlayer : ModPlayer
                 CooldownBlend = 0f;
         }
 
-        if (Player.whoAmI != Main.myPlayer || !HasFlockCamera || Charges <= 0 || SnapDelay > 0)
+        if (Player.whoAmI != Main.myPlayer || !Player.GetHCPlayer().flockBackpack || Charges <= 0 || SnapDelay > 0)
             return;
 
         Vector2 camPos = GetCameraWorldPos();
@@ -347,7 +342,7 @@ public class FlockCameraDrawLayer : PlayerDrawLayer
         float haloFlashBlend = modPlayer.HaloFlashBlend;
         float slowPulse = 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2f);
 
-        Color darkRedAdditive = new(255, 15, 20, 80);
+        Color darkRedAdditive = new(255, 15, 20, 0);
         Color darkRedSolid = new(140, 15, 20);
 
         Texture2D glowBall = glowBallTexture.Value;

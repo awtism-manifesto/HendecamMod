@@ -72,8 +72,8 @@ public class BlueMaticHorn : ModItem
     {
         Recipe recipe = CreateRecipe();
         recipe.AddIngredient(ItemID.ShroomiteBar, 10);
-        recipe.AddIngredient<AzuriteBar>(10);
-        recipe.AddIngredient(ItemID.PewMaticHorn);
+/*        recipe.AddIngredient<AzuriteBar>(10);
+*/        recipe.AddIngredient(ItemID.PewMaticHorn);
         recipe.AddIngredient(ItemID.BlueMoon);
         recipe.AddTile(TileID.MythrilAnvil);
         recipe.Register();

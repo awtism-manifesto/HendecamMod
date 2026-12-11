@@ -693,6 +693,7 @@ public class ApacheElfShip : ModNPC
 
     public void Chase(Player target)
     {
+        float chaseTime = LegendaryMode ? 10 : (MasterMode ? 60 : ExpertMode ? 90 : 120);
         if (aiTimer0 == 0f)
             EnsureSide(target);
 
@@ -701,7 +702,7 @@ public class ApacheElfShip : ModNPC
         HoverMoveTowards(target, 1f);
 
         aiTimer0++;
-        if (aiTimer0 >= 150f && Main.netMode != NetmodeID.MultiplayerClient)
+        if (aiTimer0 >= chaseTime && Main.netMode != NetmodeID.MultiplayerClient)
         {
             SwitchState(PickNextAttack());
         }
@@ -956,7 +957,7 @@ public class ApacheElfShip : ModNPC
 
     public void ChinookSupply(Player target)
     {
-        float attackAmount = LegendaryMode ? 5 : (MasterMode ? 5 : ExpertMode ? 4 : 3);
+        float attackAmount = LegendaryMode ? 5 : (MasterMode ? 4 : ExpertMode ? 4 : 3);
         if (aiTimer0 == 0f)
             EnsureSide(target);
 

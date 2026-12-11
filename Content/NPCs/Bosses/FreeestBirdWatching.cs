@@ -1,9 +1,12 @@
-﻿using HendecamMod.DetoursIL;
+﻿using HendecamMod.Common.Systems;
+using HendecamMod.DetoursIL;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using System;
 using Terraria;
+using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -12,12 +15,19 @@ namespace HendecamMod.Content.NPCs.Bosses;
 
 public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
 {
+    public const float StateWatching = 0f;
+    public const float StateLaunching = 1f;
+    public const float StateStalking = 2f;
+
     private const float BackgroundScale = 0.19f;
     private const float ParallaxFactor = 0.62f;
     private const float FlapCycleTicks = 38f;
     private const float WingSizeMultiplier = 1.15f;
     private const float AsymmetryWarp = 0.24f;
     private const float LaunchToSpawnTicks = 135f;
+    private const float StalkMaxTicks = 43200f;
+    private const float LowHealthRatio = 0.4f;
+    private const int DebuffThreshold = 5;
     private const int TrailLength = 10;
 
     private static readonly float InnerElevCenter = MathHelper.ToRadians(12f);
@@ -98,6 +108,7 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
     private float headLookRot;
     private bool facingRight;
     private bool drawnInSurfaceBG;
+    private bool playedLaunchRoar;
 
     public override string Texture => "HendecamMod/Content/NPCs/Bosses/FreeestBird";
 
@@ -144,7 +155,23 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
         NPC.netAlways = true;
     }
 
-    public override bool CheckActive() => NPC.ai[0] != 1f;
+    public override void OnSpawn(IEntitySource source)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        int bossType = ModContent.NPCType<FreeestBird>();
+        foreach (NPC other in Main.ActiveNPCs)
+        {
+            if (other.whoAmI != NPC.whoAmI && (other.type == Type || other.type == bossType))
+            {
+                NPC.active = false;
+                return;
+            }
+        }
+    }
+
+    public override bool CheckActive() => NPC.ai[0] == StateWatching;
 
     public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
 
@@ -161,13 +188,20 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
         if (NPC.AnyNPCs(Type) || NPC.AnyNPCs(ModContent.NPCType<FreeestBird>()))
             return 0f;
 
+        if (BossDownedSystem.downedFreeestBird)
+            return 0.015f;
+
+        if (NPC.downedBoss2)
+            return 0.45f;
+
         return 0.04f;
     }
 
     public override void AI()
     {
         eyeTimer += 1f / 60f;
-        bool launching = NPC.ai[0] == 1f;
+        bool launching = NPC.ai[0] == StateLaunching;
+        bool stalking = NPC.ai[0] == StateStalking;
 
         NPC.TargetClosest(false);
         if (!NPC.HasValidTarget)
@@ -176,6 +210,12 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
             {
                 NPC.active = false;
                 return;
+            }
+
+            if (stalking)
+            {
+                NPC.timeLeft = 600;
+                NPC.ai[1] += MathF.Max(1f, (float)Main.dayRate);
             }
 
             rawPhase = (rawPhase + MathHelper.TwoPi / FlapCycleTicks) % MathHelper.TwoPi;
@@ -195,6 +235,13 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
 
         if (launching)
         {
+            if (!playedLaunchRoar)
+            {
+                playedLaunchRoar = true;
+                if (!Main.dedServ)
+                    SoundEngine.PlaySound(SoundID.Roar, target.position);
+            }
+
             NPC.timeLeft = 240;
             NPC.ai[1]++;
             NPC.velocity.X *= 0.88f;
@@ -257,11 +304,27 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
             return;
         }
 
+        playedLaunchRoar = false;
         trailCount = 0;
         rawPhase = (rawPhase + MathHelper.TwoPi / FlapCycleTicks) % MathHelper.TwoPi;
 
-        if (toTarget.LengthSquared() < 1800f * 1800f)
+        if (stalking)
+        {
             NPC.timeLeft = 600;
+            NPC.ai[1] += MathF.Max(1f, (float)Main.dayRate);
+
+            if (Main.netMode != NetmodeID.MultiplayerClient && (NPC.ai[1] >= StalkMaxTicks || ShouldAmbush(target)))
+            {
+                NPC.ai[0] = StateLaunching;
+                NPC.ai[1] = 0f;
+                NPC.netUpdate = true;
+                return;
+            }
+        }
+        else if (toTarget.LengthSquared() < 1800f * 1800f)
+        {
+            NPC.timeLeft = 600;
+        }
 
         float sideSign = NPC.Center.X >= target.Center.X ? 1f : -1f;
         float desiredX = target.Center.X + sideSign * (260f / ParallaxFactor);
@@ -272,6 +335,25 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
         Vector2 desiredVel = delta.Length() > 24f ? Vector2.Normalize(delta) * MathF.Min(delta.Length() * 0.035f, 5.5f) : Vector2.Zero;
         NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, 0.04f);
         NPC.rotation = MathHelper.Lerp(NPC.rotation, Math.Clamp(NPC.velocity.X * 0.015f, -0.10f, 0.10f), 0.10f);
+    }
+
+    private static bool ShouldAmbush(Player target)
+    {
+        if (target.HasBuff(BuffID.PotionSickness))
+            return true;
+
+        if (target.statLife <= target.statLifeMax2 * LowHealthRatio)
+            return true;
+
+        int debuffCount = 0;
+        for (int i = 0; i < Player.MaxBuffs; i++)
+        {
+            int buffType = target.buffType[i];
+            if (buffType > 0 && target.buffTime[i] > 0 && Main.debuff[buffType])
+                debuffCount++;
+        }
+
+        return debuffCount > DebuffThreshold;
     }
 
     private static float FindSurfaceY(float worldX, float fallbackY)
@@ -381,7 +463,7 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
             out Vector2 headPos
         );
 
-        bool launching = NPC.ai[0] == 1f;
+        bool launching = NPC.ai[0] == StateLaunching;
         float rawGlow = MathHelper.Clamp((MathF.Sin(eyeTimer * 1.5f) - 0.25f) / 0.75f, 0f, 1f);
         float eyeGlow = launching ? 1f : rawGlow * rawGlow * (3f - 2f * rawGlow);
 
@@ -546,13 +628,15 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
         if (!frontPass)
         {
             if (!curledInward)
-                spriteBatch.Draw(outerWing, wristPos, null, color, outerRot, outerOrigin, outerScale, outerFx, 0f);
+                spriteBatch.Draw(outerWing, wristPos, null, outerColor(color), outerRot, outerOrigin, outerScale, outerFx, 0f);
 
             spriteBatch.Draw(innerWing, shoulderPos, null, color, innerRot, innerOrigin, innerScale, innerFx, 0f);
         }
         else
         {
-            spriteBatch.Draw(outerWing, wristPos, null, color, outerRot, outerOrigin, outerScale, outerFx, 0f);
+            spriteBatch.Draw(outerWing, wristPos, null, outerColor(color), outerRot, outerOrigin, outerScale, outerFx, 0f);
         }
     }
+
+    private static Color outerColor(Color color) => color;
 }

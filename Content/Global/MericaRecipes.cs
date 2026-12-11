@@ -448,13 +448,13 @@ public class MericaRecipes : ModSystem
             glocksnbawlz.AddIngredient<Paper>();
             glocksnbawlz.Register();
         }
-        if (ModLoader.TryGetMod("Split", out Mod sp) && sp.TryFind("LazuriteBar", out ModItem LazuriteBar))
+/*        if (ModLoader.TryGetMod("Split", out Mod sp) && sp.TryFind("LazuriteBar", out ModItem LazuriteBar))
         {
             Recipe glocksnbawlz = Recipe.Create(LazuriteBar.Type);
             glocksnbawlz.AddIngredient<AzuriteBar>();
             glocksnbawlz.AddTile(TileID.AlchemyTable);
             glocksnbawlz.Register();
-        }
+        }*/
 
         Recipe gay6 = Recipe.Create(ItemID.IceBow);
         gay6.AddIngredient(ItemID.FrostCore);

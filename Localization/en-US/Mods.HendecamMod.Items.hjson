@@ -8365,3 +8365,8 @@ MasterBuilderChestplate: {
 	DisplayName: Master Builder Chestplate
 	SetBonus: Mods.HendecamMod.Items.MasterBuilderChestplate.SetBonus
 }
+
+ApacheMountKeyTape: {
+	DisplayName: Apache Mount Key Tape
+	Tooltip: ""
+}
