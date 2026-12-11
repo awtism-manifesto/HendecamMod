@@ -90,7 +90,7 @@ public class CacklingCadaver : ModItem
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
-        recipe.AddRecipeGroup("Iron Bar",15);
+        recipe.AddRecipeGroup("IronBar",15);
         recipe.AddIngredient(ItemID.WaterCandle, 1);
         recipe.AddIngredient(ItemID.Bone, 20);
         recipe.AddIngredient<VapeKit>();

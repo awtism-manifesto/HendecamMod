@@ -51,7 +51,7 @@ public class StupidFuckingPickaxe : ModItem
         recipe.AddIngredient<BadGrades>();
         recipe.AddIngredient<SuperMonkeysPaw>();
         recipe.AddIngredient<PhatBlunt>();
-        recipe.AddIngredient<AzuriteSaber>();
+        recipe.AddIngredient<SporeSower>(2);
         recipe.AddIngredient<GunOfRoses>();
         recipe.AddIngredient<RednecksRustBucket>();
         recipe.AddIngredient<DirtBar>(6767);

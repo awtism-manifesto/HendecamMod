@@ -1,4 +1,5 @@
 using HendecamMod.Common.Systems;
+using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Tiles.Blocks;
 using System.Collections.Generic;
 
@@ -37,7 +38,7 @@ public class GogBlock : ModItem
            config.GogEnabler5 && config2.EnableGogEnablers && config3.EnableExperimentalFeatures)
         {
             Recipe recipe = CreateRecipe();
-            recipe.AddIngredient<AzuriteOre>(200);
+            recipe.AddIngredient<AncientCobaltOre>(200);
             recipe.AddIngredient(ItemID.BlueDye, 20);
             recipe.AddTile(TileID.Hellforge);
             recipe.Register();
