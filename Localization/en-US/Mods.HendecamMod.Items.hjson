@@ -7762,7 +7762,7 @@ AlpineRelicItem: {
 
 AlpinePetItem: {
 	DisplayName: Heli Disk
-	Tooltip: 
+	Tooltip:
 		'''
 		Summons a Mini Elfship
 		'Alpine plush sold seperately'

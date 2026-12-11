@@ -448,7 +448,13 @@ public class FreeestBird : ModNPC
 
         if (aiTimer >= 135f && Main.netMode != NetmodeID.MultiplayerClient)
         {
-            ActionState nextAttack = ActionState.Screenshot;
+            ActionState nextAttack = (attackCycle % 4) switch
+            {
+                0 => ActionState.BigFlap,
+                1 => ActionState.FeatherChomp,
+                2 => ActionState.FeatherCrossing,
+                _ => ActionState.Screenshot
+            };
             attackCycle++;
             SwitchState(nextAttack);
         }
