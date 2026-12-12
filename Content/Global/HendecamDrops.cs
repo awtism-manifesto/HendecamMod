@@ -24,7 +24,9 @@ public class HendecamDrops : GlobalNPC
         #region
         if (npc.type == NPCID.PirateShip)
         {
-            npcLoot.Add(ItemDropRule.Common(ItemType<BigBuddy>(), chanceDenominator: 8));
+            npcLoot.Add(ItemDropRule.Common(ItemType<BigBuddy>(), chanceDenominator: 6));
+            npcLoot.Add(ItemDropRule.ByCondition(new PiratesDrop(), ItemType<PyriteBar>(), chanceDenominator: 1, minimumDropped: 10, maximumDropped: 20));
+            npcLoot.Add(ItemDropRule.ByCondition(new PiratesDrop(), ItemType<PyriteOre>(), chanceDenominator: 1, minimumDropped: 35, maximumDropped: 60));
         }
 
         if (npc.type == NPCID.PirateCaptain)
@@ -32,6 +34,7 @@ public class HendecamDrops : GlobalNPC
             npcLoot.Add(ItemDropRule.Common(ItemType<ShatteredKeyboard>(), chanceDenominator: 15));
             npcLoot.Add(ItemDropRule.Common(ItemType<CaptainsCannon>(), chanceDenominator: 5));
             npcLoot.Add(ItemDropRule.Common(ItemType<Bundlebuss>(), chanceDenominator: 10));
+            npcLoot.Add(ItemDropRule.ByCondition(new PiratesDrop(), ItemType<PyriteBar>(), chanceDenominator:1,minimumDropped: 4, maximumDropped: 8));
         }
 
         if (npc.type == NPCID.PirateDeadeye)

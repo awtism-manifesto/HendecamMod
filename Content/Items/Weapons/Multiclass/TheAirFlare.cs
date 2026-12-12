@@ -13,25 +13,25 @@ public class TheAirFlare : ModItem
         // Common Properties
         Item.width = 62; // Hitbox width of the item.
         Item.height = 32; // Hitbox height of the item.
-        Item.scale = 1.45f;
-        Item.rare = ItemRarityID.Red; // The color that the item's name will be in-game.
-        Item.value = 390000;
+        Item.scale = 1f;
+        Item.rare = ItemRarityID.Orange; // The color that the item's name will be in-game.
+        Item.value = 320000;
         // Use Properties
         // Use Properties
-        Item.useTime = 40; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 40; // The length of the item's use animation in ticks (60 ticks == 1 second.)
+        Item.useTime = 58; // The item's use time in ticks (60 ticks == 1 second.)
+        Item.useAnimation = 58; // The length of the item's use animation in ticks (60 ticks == 1 second.)
         Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
         Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
         // The sound that this item plays when used.
         Item.UseSound = SoundID.Item67;
         // Weapon Properties
         Item.DamageType = GetInstance<RangedMagicDamage>(); // Sets the damage type to ranged.
-        Item.damage = 50; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
+        Item.damage = 32; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
         Item.knockBack = 0.1f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
         Item.noMelee = true; // So the item's animation doesn't do damage.
-        Item.mana = 15;
+        Item.mana = 16;
         Item.useAmmo = AmmoID.Flare;
-
+        Item.ArmorPenetration = 10;
         // Gun Properties
         // For some reason, all the guns in the vanilla source have this.
         Item.shoot = ProjectileType<MerFlare>();
@@ -47,6 +47,6 @@ public class TheAirFlare : ModItem
     // This method lets you adjust position of the gun in the player's hands. Play with these values until it looks good with your graphics.
     public override Vector2? HoldoutOffset()
     {
-        return new Vector2(-6f, -7f);
+        return new Vector2(-1.5f, -5f);
     }
 }

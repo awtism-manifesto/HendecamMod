@@ -126,13 +126,15 @@ public class JfkBullet : ModProjectile
                 Dust chudDust = Dust.NewDustDirect(new Vector2(Projectile.position.X + 1f + posOffsetX, Projectile.position.Y + 1f + posOffsetY) - Projectile.velocity * 0.1f, Projectile.width - 12, Projectile.height - 12, DustID.GemSapphire, 0f, 0f, 100, default, 0.75f);
                 chudDust.fadeIn = 0.2f + Main.rand.Next(5) * 0.1f;
                 chudDust.velocity *= 0.05f;
+                chudDust.noGravity = true;
                 Dust kms = Dust.NewDustDirect(new Vector2(Projectile.position.X + 1f + posOffsetX, Projectile.position.Y + 1f + posOffsetY) - Projectile.velocity * 0.1f, Projectile.width - 12, Projectile.height - 12, DustID.GemDiamond, 0f, 0f, 100, default, 0.75f);
                 kms.fadeIn = 0.2f + Main.rand.Next(5) * 0.1f;
                 kms.velocity *= 0.05f;
-
+                kms.noGravity = true;
                 Dust fireDust = Dust.NewDustDirect(new Vector2(Projectile.position.X + 1f + posOffsetX, Projectile.position.Y + 1f + posOffsetY) - Projectile.velocity * 0.1f, Projectile.width - 12, Projectile.height - 12, DustID.GemRuby, 0f, 0f, 100, default, 0.75f);
                 fireDust.fadeIn = 0.2f + Main.rand.Next(5) * 0.1f;
                 fireDust.velocity *= 0.25f;
+                fireDust.noGravity = true;
             }
         }
     }

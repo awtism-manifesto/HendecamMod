@@ -1,4 +1,7 @@
-﻿namespace HendecamMod.Content.Projectiles;
+﻿using HendecamMod.Content.Buffs;
+using HendecamMod.Content.Dusts;
+
+namespace HendecamMod.Content.Projectiles;
 
 public class BirdBullet : ModProjectile
 {
@@ -16,7 +19,7 @@ public class BirdBullet : ModProjectile
         Projectile.friendly = true; // Can the projectile deal damage to enemies?
         Projectile.hostile = false; // Can the projectile deal damage to the player?
         Projectile.DamageType = DamageClass.Ranged; // Is the projectile shoot by a ranged weapon?
-        Projectile.penetrate = 6; // How many monsters the projectile can penetrate. (OnTileCollide below also decrements penetrate for bounces as well)
+        Projectile.penetrate = 4; // How many monsters the projectile can penetrate. (OnTileCollide below also decrements penetrate for bounces as well)
         Projectile.timeLeft = 359; // The live time for the projectile (60 = 1 second, so 600 is 10 seconds)
         // The transparency of the projectile, 255 for completely transparent. (aiStyle 1 quickly fades the projectile in) Make sure to delete this if you aren't using an aiStyle that fades in. You'll wonder why your projectile is invisible.
 
@@ -48,12 +51,17 @@ public class BirdBullet : ModProjectile
                 fireDust.fadeIn = 0.1f + Main.rand.Next(1) * 0.1f;
                 fireDust.noGravity = true;
                 fireDust.velocity *= 1.44f;
+                Dust fire2Dust = Dust.NewDustDirect(new Vector2(Projectile.position.X + 1f + posOffsetX, Projectile.position.Y + 1f + posOffsetY) - Projectile.velocity * 0.1f, Projectile.width - 15, Projectile.height - 15, DustType<UraniumDust>(), 0f, 0f, 100, default, 0.67f);
+                fire2Dust.fadeIn = 0.05f * 0.1f;
+                fire2Dust.noGravity = true;
+                fire2Dust.velocity *= 0.65f;
             }
         }
     }
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        Projectile.damage = (int)(Projectile.damage * 0.8f);
+        Projectile.damage = (int)(Projectile.damage * 0.75f);
+        target.AddBuff(BuffType<RadPoisoning>(), 180);
     }
 }

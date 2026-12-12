@@ -5,11 +5,7 @@ using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Items.Weapons.Melee;
 
-/// <summary>
-///     Star Wrath/Starfury style weapon. Spawn projectiles from sky that aim towards mouse.
-///     See Source code for Star Wrath projectile to see how it passes through tiles.
-///     For a detailed sword guide see <see cref="ExampleSword" />
-/// </summary>
+
 public class UraniumSword : ModItem
 {
     public override void SetDefaults()
@@ -17,7 +13,7 @@ public class UraniumSword : ModItem
         Item.useStyle = ItemUseStyleID.Swing;
         Item.useAnimation = 12;
         Item.useTime = 12;
-        Item.damage = 24;
+        Item.damage = 25;
         Item.ArmorPenetration = 10;
         Item.knockBack = 5f;
         Item.width = 40;

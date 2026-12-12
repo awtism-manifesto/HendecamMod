@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.Buffs;
+﻿using HendecamMod.Common.Systems.Particles;
+using HendecamMod.Content.Buffs;
 using HendecamMod.Content.Dusts;
 using Terraria.Audio;
 
@@ -173,13 +174,32 @@ public class ElfMagicMissile : ModProjectile
         // Rocket I: 22, Rocket III: 80, Mini Nuke Rocket: 50
         Projectile.Resize(235, 235);
         // Spawn a bunch of fire dusts.
-        for (int j = 0; j < 25; j++)
+        for (int j = 0; j < 15; j++)
         {
             Dust fireDust = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustID.PurpleTorch, 0f, 0f, 100, default, 1.1f);
             fireDust.noGravity = true;
             fireDust.velocity *= 5.5f;
             fireDust = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustType<PlutoniumDust>(), 0f, 0f, 100, default, 0.66f);
             fireDust.velocity *= 3.5f;
+        }
+        for (int i = 0; i < 8; i++)
+        {
+            Color randColor = Main.rand.NextFromList(Color.Purple, Color.BlueViolet, Color.MediumPurple, Color.MediumVioletRed, Color.Violet);
+            ParticleSystem.SpawnParticle(
+                ParticleID.Streak,
+                Projectile.Center,
+                Vector2.UnitY.RotatedByRandom(6.28f) * Main.rand.NextFloat(7, 10),
+                randColor,
+                1f,
+                Main.rand.NextFloat(1f, 1.5f));
+
+            ParticleSystem.SpawnParticle(
+                ParticleID.Gas,
+                Projectile.Center,
+                Vector2.UnitY.RotatedByRandom(6.28f) * Main.rand.NextFloat(1, 4),
+                randColor,
+                1f,
+                Main.rand.NextFloat(0.2f, 0.5f));
         }
     }
 }

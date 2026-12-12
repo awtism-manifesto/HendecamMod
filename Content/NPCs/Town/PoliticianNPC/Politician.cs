@@ -1,6 +1,7 @@
 using HendecamMod.Content.Dusts;
 using HendecamMod.Content.GlobalNPCs;
 using HendecamMod.Content.Items.Accessories;
+using HendecamMod.Content.Items.Accessories.NormalOnes;
 using HendecamMod.Content.Items.Consumables;
 using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Items.Weapons.Ammo;
@@ -298,7 +299,7 @@ public class Politician : ModNPC
             .Add<CorruptLawman>(Condition.Hardmode)
             .Add<CapitalistCarbine>(Condition.Hardmode)
             .Add<SmallSausageSpammer>(Condition.DownedPumpking)
-            .Add<TheAirFlare>(Condition.DownedEmpressOfLight)
+             .Add(ItemID.BlueFlare, condition: Condition.PlayerCarriesItem(ModContent.ItemType<TheAirFlare>()))
             .Add<CIAJournalismAward>(Condition.DownedMoonLord)
             .Add<GovernmentFeed>(Condition.DownedEowOrBoc);
         npcShop.Register(); // Name of this shop tab

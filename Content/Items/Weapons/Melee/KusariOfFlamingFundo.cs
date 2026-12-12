@@ -136,13 +136,19 @@ public class KusariOfFlamingFundo : ModItem
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
-        recipe.AddIngredient(ItemID.HelFire);
-        recipe.AddIngredient(ItemID.Ectoplasm, 15);
         recipe.AddIngredient<FireDiamond>(50);
+        recipe.AddIngredient(ItemID.Ectoplasm, 15);
+        recipe.AddIngredient(ItemID.HelFire);
         recipe.AddTile(TileID.MythrilAnvil);
         recipe.Register();
+        if (ModLoader.TryGetMod("Xenon", out Mod X) && X.TryFind("WishingStar", out ModItem WishingStar))
+        {
+          
+            recipe.AddIngredient(WishingStar.Type);
 
-       
+           
+        }
+
     }
 }
 public class FunCD : ModPlayer

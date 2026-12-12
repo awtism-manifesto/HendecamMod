@@ -17,7 +17,7 @@ namespace HendecamMod.Content.Items.Weapons.Multiclass;
 public class AmmoRecycler : ModItem 
 {
     private int shotCounter = 0;
-    private int[] ammoTypes = { AmmoID.Bullet, AmmoID.Arrow, AmmoID.Rocket, AmmoID.Dart };
+    private int[] ammoTypes = { AmmoID.Bullet, AmmoID.Arrow, AmmoID.Rocket, AmmoID.Dart }; 
 
     public override void SetDefaults()
     {
@@ -42,7 +42,9 @@ public class AmmoRecycler : ModItem
     }
     public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
     {
-        base.ModifyShootStats(player, ref position, ref velocity, ref type, ref damage, ref knockback);
+        Item ammoItem = FindAmmo(player, currentAmmoType);
+        int finalDamage = damage * GetAmmoDamage(player, ammoItem);
+        int originalDamage = finalDamage;
     }
   
     public override bool CanConsumeAmmo(Item ammo, Player player)
@@ -56,19 +58,19 @@ public class AmmoRecycler : ModItem
     {
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/ThiccShotgun")
         {
-            Volume = 0.3f,
+            Volume = 0.225f,
 
             MaxInstances = 100,
         });
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/AmmoGun2")
         {
-            Volume = 0.6f,
+            Volume = 0.48f,
 
             MaxInstances = 100,
         });
         SoundEngine.PlaySound(new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/AmmoGun1")
         {
-            Volume = 0.6f,
+            Volume = 0.425f,
 
             MaxInstances = 100,
         });

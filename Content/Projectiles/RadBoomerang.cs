@@ -49,7 +49,7 @@ public class RadBoomerang : ModProjectile
         Vector2 velocity = Projectile.velocity.RotatedByRandom(MathHelper.ToRadians(360));
         Vector2 Peanits = Projectile.Center - new Vector2(-30, 30);
         Projectile.NewProjectile(Projectile.GetSource_FromThis(), Peanits, velocity,
-            ProjectileType<RadParticle>(), (int)(Projectile.damage * 0.667f), Projectile.knockBack, Projectile.owner);
+            ProjectileType<RadParticle>(), (int)(Projectile.damage * 0.75f), Projectile.knockBack, Projectile.owner);
     }
 
     public override void OnKill(int timeLeft)

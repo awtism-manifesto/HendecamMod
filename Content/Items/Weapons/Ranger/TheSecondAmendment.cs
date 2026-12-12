@@ -84,7 +84,7 @@ public class TheSecondAmendment : ModItem
                     projType = ProjectileType<AstatineBullet>();
                     break;
                 case 7:
-                    projType = ProjectileType<MerFlare>();
+                    projType = ProjectileType<BirdBullet>();
                     break;
                 case 8:
                     projType = ProjectileType<BeetleRoundProjectile>();

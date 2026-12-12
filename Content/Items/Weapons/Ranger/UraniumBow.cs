@@ -18,8 +18,8 @@ public class UraniumBow : ModItem
         Item.rare = ItemRarityID.Green; // The color that the item's name will be in-game.
         Item.value = 112000;
         // Use Properties
-        Item.useTime = 31; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 31; // The length of the item's use animation in ticks (60 ticks == 1 second.)
+        Item.useTime = 30; // The item's use time in ticks (60 ticks == 1 second.)
+        Item.useAnimation = 30; // The length of the item's use animation in ticks (60 ticks == 1 second.)
         Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
         Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
         Item.UseSound = new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/BowShot")
@@ -30,12 +30,12 @@ public class UraniumBow : ModItem
         };
         // Weapon Properties
         Item.DamageType = DamageClass.Ranged; // Sets the damage type to ranged.
-        Item.damage = 28; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
+        Item.damage = 32; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
         Item.knockBack = 3.5f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
         Item.noMelee = true; // So the item's animation doesn't do damage.
         if (ModLoader.TryGetMod("SOTS", out Mod SOTSMerica) && SOTSMerica.TryFind("RecursiveBow", out ModItem RecursiveBow))
         {
-            Item.damage = 32;
+            Item.damage = 36;
         }
         // Gun Properties
         // For some reason, all the guns in the vanilla source have this.
