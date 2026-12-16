@@ -8134,3 +8134,8 @@ ApacheMountKeyTape: {
 	DisplayName: Apache Mount Key Tape
 	Tooltip: ""
 }
+
+CeramicBlock: {
+	Tooltip: ""
+	DisplayName: Ceramic Block
+}
