@@ -27,8 +27,8 @@ public class MintalLeggings : ModItem
         Item.width = 32; // Width of the item
         Item.height = 28; // Height of the item
         Item.value = 270000;
-        Item.rare = ItemRarityID.LightRed; // The rarity of the item
-        Item.defense = 14; // The amount of defense the item will give when equipped
+        Item.rare = ItemRarityID.Lime;
+        Item.defense = 17; // The amount of defense the item will give when equipped
     }
 
     public override void UpdateEquip(Player player)

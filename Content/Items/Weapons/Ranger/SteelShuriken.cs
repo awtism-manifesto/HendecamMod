@@ -27,11 +27,15 @@ public class SteelShuriken : ModItem
         Item.knockBack = 5f;
         Item.noUseGraphic = true; // The item should not be visible when used
         Item.noMelee = true; // The projectile will do the damage and not the item
-        Item.DamageType = DamageClass.Throwing;
+        Item.DamageType = DamageClass.Ranged;
 
         // Projectile Properties
         Item.shootSpeed = 15f;
         Item.shoot = ProjectileType<SteelShurikenProjectile>(); // The projectile that will be thrown
+        if (ModLoader.TryGetMod("ThoriumMod", out Mod ThorMerica))
+        {
+            Item.DamageType = DamageClass.Throwing;
+        }
     }
 
     // Please see Content/ExampleRecipes.cs for a detailed explanation of recipe creation.

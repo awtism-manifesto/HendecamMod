@@ -12,7 +12,7 @@ public class MintalShuriken : ModItem
         // Alter any of these values as you see fit, but you should probably keep useStyle on 1, as well as the noUseGraphic and noMelee bools
 
         // Common Properties
-        Item.rare = ItemRarityID.Orange;
+        Item.rare = ItemRarityID.LightPurple;
         Item.value = 888;
         Item.maxStack = 9999;
 
@@ -25,11 +25,11 @@ public class MintalShuriken : ModItem
         Item.consumable = true;
 
         // Weapon Properties			
-        Item.damage = 32;
+        Item.damage = 54;
         Item.knockBack = 5f;
         Item.noUseGraphic = true; // The item should not be visible when used
         Item.noMelee = true; // The projectile will do the damage and not the item
-        Item.DamageType = DamageClass.Throwing;
+        Item.DamageType = DamageClass.Ranged;
 
         // Projectile Properties
         Item.shootSpeed = 15.95f;

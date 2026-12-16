@@ -17,7 +17,7 @@ public class MintalSword : ModItem
         Item.knockBack = 12;
         Item.ChangePlayerDirectionOnShoot = true;
         Item.value = 155000;
-        Item.rare = ItemRarityID.LightRed;
+        Item.rare = ItemRarityID.Lime;
         Item.UseSound = SoundID.Item1;
         Item.scale = 2f;
         Item.useTurn = true;

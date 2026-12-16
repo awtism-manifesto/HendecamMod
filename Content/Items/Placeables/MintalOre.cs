@@ -26,7 +26,7 @@ public class MintalOre : ModItem
         Item.DefaultToPlaceableTile(TileType<MintalOrePlaced>());
         Item.width = 12;
         Item.height = 12;
-        Item.rare = ItemRarityID.Orange;
+        Item.rare = ItemRarityID.LightPurple;
         Item.value = 6250;
     }
 }

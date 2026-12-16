@@ -215,17 +215,18 @@ public class HendecamGlobalNPC : GlobalNPC
                 }
                 break;
 
-            case NPCID.WallofFlesh:
-                if (!Main.hardMode)
+            case NPCID.DukeFishron:
+                if (!NPC.downedFishron)
                 {
-                    GetInstance<MintalSystem>().BlessWorldWithMintal();
+                    GetInstance<MorbiumSystem>().BlessWorldWithMorbium();
                 }
                 break;
 
             case NPCID.Plantera:
                 if (!NPC.downedPlantBoss)
                 {
-                    GetInstance<MorbiumSystem>().BlessWorldWithMorbium();
+                    GetInstance<MintalSystem>().BlessWorldWithMintal();
+                   
                 }
                 break;
         }

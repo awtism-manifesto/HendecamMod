@@ -26,6 +26,7 @@ public class SpaceTrash2 : ModProjectile
         Projectile.localNPCHitCooldown = 25;
         Projectile.DamageType = DamageClass.Magic;
         Projectile.timeLeft = 195;
+        Projectile.tileCollide = false;
     }
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)

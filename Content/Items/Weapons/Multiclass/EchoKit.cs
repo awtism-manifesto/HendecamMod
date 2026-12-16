@@ -30,14 +30,14 @@ public class EchoKit : ModItem
         Item.width = 32;
         Item.height = 28;
         Item.value = 1320000;
-        Item.rare = ItemRarityID.LightRed;
+        Item.rare = ItemRarityID.Cyan;
 
         Item.useTime = 21;
         Item.useAnimation = 21;
         Item.useStyle = ItemUseStyleID.Shoot;
         Item.autoReuse = true;
         Item.DamageType = GetInstance<OmniDamage>();
-        Item.damage = 33;
+        Item.damage = 64;
         Item.knockBack = 2.5f;
         Item.noMelee = true;
         Item.noUseGraphic = true;
@@ -157,9 +157,9 @@ public class EchoKit : ModItem
             Vector2 new2Velocity = velocity.RotatedBy(MathHelper.ToRadians(1.25f));
             Vector2 new3Velocity = velocity.RotatedBy(MathHelper.ToRadians(-1.25f));
 
-            Projectile.NewProjectileDirect(source, position, velocity * 1.67f, type, (int)(damage * 1.15f), knockback, player.whoAmI);
-            Projectile.NewProjectileDirect(source, position, new2Velocity * 1.33f, type, (int)(damage * 1.15f), knockback, player.whoAmI);
-            Projectile.NewProjectileDirect(source, position, new3Velocity * 1.33f, type, (int)(damage * 1.15f), knockback, player.whoAmI);
+            Projectile.NewProjectileDirect(source, position, velocity * 2.5f, type, (int)(damage * 1.15f), knockback, player.whoAmI);
+            Projectile.NewProjectileDirect(source, position, new2Velocity * 2.25f, type, (int)(damage * 1.15f), knockback, player.whoAmI);
+            Projectile.NewProjectileDirect(source, position, new3Velocity * 2.25f, type, (int)(damage * 1.15f), knockback, player.whoAmI);
         }
 
         return false;

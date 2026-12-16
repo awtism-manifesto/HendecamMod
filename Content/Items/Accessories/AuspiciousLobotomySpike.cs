@@ -19,14 +19,20 @@ public class AuspiciousLobotomySpike : ModItem
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
-
         recipe.AddIngredient<PearlceramicSheet>(15);
-        recipe.AddIngredient<MintalBar>(5);
+        recipe.AddIngredient(ItemID.MythrilBar, 5);
         recipe.AddIngredient(ItemID.SoulofLight, 5);
         recipe.AddIngredient<LobotomySpike>();
         recipe.AddTile(TileID.MythrilAnvil);
         recipe.Register();
-       
+        recipe = CreateRecipe();
+        recipe.AddIngredient<PearlceramicSheet>(15);
+        recipe.AddIngredient(ItemID.OrichalcumBar, 5);
+        recipe.AddIngredient(ItemID.SoulofLight, 5);
+        recipe.AddIngredient<LobotomySpike>();
+        recipe.AddTile(TileID.MythrilAnvil);
+        recipe.Register();
+
     }
 
     public override void UpdateAccessory(Player player, bool hideVisual)
