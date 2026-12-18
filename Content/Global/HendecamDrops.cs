@@ -312,8 +312,8 @@ public class HendecamDrops : GlobalNPC
         if (npc.type == NPCID.RuneWizard)
         {
             npcLoot.Add(ItemDropRule.Common(ItemType<ShatteredKeyboard>(), chanceDenominator: 5));
-            npcLoot.Add(ItemDropRule.Common(ItemType<RunicRaygun>(), chanceDenominator: 2));
-            npcLoot.Add(ItemDropRule.Common(ItemType<RunicCodex>(), chanceDenominator: 2));
+          
+            npcLoot.Add(ItemDropRule.Common(ItemType<RunicCodex>(), chanceDenominator: 3));
         }
         #endregion
 

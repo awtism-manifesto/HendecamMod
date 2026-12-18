@@ -38,7 +38,16 @@ public class AquaticSlime : ModNPC
         Banner = Type;
         BannerItem = ItemType<AquaticSlimeBanner>();
     }
+    public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)
+    {
 
+
+        int buffType = BuffID.Wet;
+
+
+        int timeToAdd = (int)(Main.rand.NextFloat(2, 5) * 45);
+        target.AddBuff(buffType, timeToAdd);
+    }
     public override void ModifyNPCLoot(NPCLoot npcLoot)
     {
         // Since Party Zombie is essentially just another variation of Zombie, we'd like to mimic the Zombie drops.

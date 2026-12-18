@@ -11,7 +11,7 @@ public class FlatEarthTile : ModTile
         DustType = DustID.CursedTorch;
         Main.tileShine2[Type] = true;
         Main.tileLighted[Type] = true;
-        AddMapEntry(new Color(45, 200, 178));
+        AddMapEntry(new Color(30, 17, 179));
     }
 
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)

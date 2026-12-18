@@ -324,7 +324,6 @@
 	  <None Remove="Content\Projectiles\UsaFlag2.png" />
 	  <None Remove="Content\Projectiles\WaterDart.png" />
 	  <None Remove="Content\Projectiles\Xray2.png" />
-	  <None Remove="Content\Tiles\FlatEarthTile.png" />
 	  <None Remove="Content\Tiles\LegosPlaced.png" />
 	  <None Remove="Content\Tiles\PureSaltTile.png" />
 	  <None Remove="Content\Tiles\RockSaltTile.png" />

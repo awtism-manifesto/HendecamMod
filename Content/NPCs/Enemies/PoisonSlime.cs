@@ -1,4 +1,7 @@
-﻿using HendecamMod.Content.Items.Placeables;
+﻿using HendecamMod.Content.Buffs;
+using HendecamMod.Content.Dusts;
+using HendecamMod.Content.Items.Placeables;
+using HendecamMod.Content.Tiles.Blocks;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ModLoader.Utilities;
 
@@ -39,7 +42,16 @@ public class PoisonSlime : ModNPC
         Banner = Type;
         BannerItem = ItemType<PoisonSlimeBanner>();
     }
+    public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)
+    {
 
+
+        int buffType = BuffID.Poisoned;
+
+
+        int timeToAdd = (int)(Main.rand.NextFloat(2, 5) * 45);
+        target.AddBuff(buffType, timeToAdd);
+    }
     public override void ModifyNPCLoot(NPCLoot npcLoot)
     {
         // Since Party Zombie is essentially just another variation of Zombie, we'd like to mimic the Zombie drops.
@@ -55,12 +67,51 @@ public class PoisonSlime : ModNPC
             npcLoot.Add(zombieDropRule);
         }
 
-        npcLoot.Add(ItemDropRule.Common(ItemID.PoisonStaff, 25));
+        npcLoot.Add(ItemDropRule.Common(ItemID.PoisonStaff, 20));
+        npcLoot.Add(ItemDropRule.Common(ItemID.FlaskofPoison, 10, 3, 6));
         npcLoot.Add(ItemDropRule.Common(ItemType<AcidCloud>(), 1, 5, 35));
     }
 
+    public override void OnKill()
+    {
+      
+        if (Main.netMode == NetmodeID.MultiplayerClient) return;
+        if (!Main.expertMode) return;
+
+        int tileType = ModContent.TileType<AcidCloudPlaced>();
+        int radius = 3; 
+        int centerX = (int)(NPC.Center.X / 16f);
+        int centerY = (int)(NPC.Center.Y / 16f);
+
+        for (int x = centerX - radius; x <= centerX + radius; x++)
+        {
+            for (int y = centerY - radius; y <= centerY + radius; y++)
+            {
+               
+                if (x < 0 || y < 0 || x >= Main.maxTilesX || y >= Main.maxTilesY)
+                    continue;
+
+                
+                float dx = x - centerX;
+                float dy = y - centerY;
+                float dist = MathF.Sqrt(dx * dx + dy * dy);
+                if (dist < radius - 0.5f || dist > radius + 0.5f)
+                    continue;
+
+                Tile tile = Main.tile[x, y];
+
+              
+                if (tile.HasTile)
+                    continue;
+               
+
+                WorldGen.PlaceTile(x, y, tileType, mute: true, forced: false);
+            }
+        }
+    }
     public override float SpawnChance(NPCSpawnInfo spawnInfo)
     {
+        
         return SpawnCondition.HardmodeJungle.Chance * 0.67f;
     }
 }

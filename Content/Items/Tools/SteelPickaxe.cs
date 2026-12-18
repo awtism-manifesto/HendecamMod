@@ -11,7 +11,7 @@ public class SteelPickaxe : ModItem
         Item.height = 36;
 
         Item.useStyle = ItemUseStyleID.Swing;
-        Item.useTime = 13;
+        Item.useTime = 11;
         Item.useAnimation = 20;
         Item.useTurn = true;
 
@@ -20,7 +20,7 @@ public class SteelPickaxe : ModItem
         Item.damage = 9;
         Item.knockBack = 6;
         Item.ChangePlayerDirectionOnShoot = false;
-        Item.pick = 43;
+        Item.pick = 59;
         Item.value = Item.buyPrice(silver: 15);
         Item.rare = ItemRarityID.White;
         Item.UseSound = SoundID.Item1;

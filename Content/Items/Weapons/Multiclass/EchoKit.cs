@@ -21,7 +21,7 @@ public class EchoKit : ModItem
     {
         ItemID.Sets.ItemsThatAllowRepeatedRightClick[Type] = true;
         int wingSlot = EquipLoader.GetEquipSlot(Mod, "EchoKit", EquipType.Wings);
-        ArmorIDs.Wing.Sets.Stats[wingSlot] = new WingStats(180, 10.5f, 2.5f);
+        ArmorIDs.Wing.Sets.Stats[wingSlot] = new WingStats(225, 12.25f, 2.875f);
        
     }
 
@@ -303,7 +303,7 @@ public class EchoWings : ModPlayer
 
             // Reset flight time when on ground
             if (Player.velocity.Y == 0)
-                Player.wingTime = 180;
+                Player.wingTime = 225;
 
             if (Player.velocity.Y != 0 && Main.rand.NextBool(4))
                 Dust.NewDust(Player.position, Player.width, Player.height, DustID.Electric, 0, 0, 100, default, 0.8f);

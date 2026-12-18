@@ -178,7 +178,7 @@ public class UnstablePotionBoom : ModProjectile
         // Resize the hitbox of the projectile for the blast "radius".
         // Rocket I: 128, Rocket III: 200, Mini Nuke Rocket: 250
         // Measurements are in pixels, so 128 / 16 = 8 tiles.
-        Projectile.Resize(933, 933);
+        Projectile.Resize(615, 615);
         // Set the knockback of the blast.
         // Rocket I: 8f, Rocket III: 10f, Mini Nuke Rocket: 12f
         Projectile.knockBack = 16f;
@@ -196,7 +196,7 @@ public class UnstablePotionBoom : ModProjectile
         SoundEngine.PlaySound(SoundID.DD2_BetsyFlameBreath, Projectile.position);
         // Resize the projectile again so the explosion dust and gore spawn from the middle.
         // Rocket I: 22, Rocket III: 80, Mini Nuke Rocket: 50
-        Projectile.Resize(880, 880);
+        Projectile.Resize(595, 595);
 
         for (int i = 0; i < 15; i++)
         {

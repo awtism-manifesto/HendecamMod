@@ -61,7 +61,7 @@ public class Plasmoid : ModNPC
 
     public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)
     {
-        for (int i = 0; i < 7; i++) // Creates a splash of dust around the position the projectile dies.
+        for (int i = 0; i < 7; i++) 
         {
             Dust dust = Dust.NewDustDirect(target.position, target.width, target.height, DustType<UraniumDust>());
             dust.noGravity = true;
@@ -70,9 +70,9 @@ public class Plasmoid : ModNPC
         }
 
         int buffType = BuffType<RadPoisoning>();
-        // Alternatively, you can use a vanilla buff: int buffType = BuffID.Slow;
+       
 
-        int timeToAdd = (int)(Main.rand.NextFloat(6, 7) * 30); // This makes it 5 seconds, one second is 60 ticks
+        int timeToAdd = (int)(Main.rand.NextFloat(6, 7) * 30); 
         target.AddBuff(buffType, timeToAdd);
     }
 

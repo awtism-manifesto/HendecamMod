@@ -421,3 +421,13 @@ ApacheMountBuff: {
 		You know what to do, don't you?
 		'''
 }
+
+DawnsEndSetupDebuff: {
+	DisplayName: Dawns End Setup Debuff
+	Description: Mods.HendecamMod.Buffs.DawnsEndSetupDebuff.Description
+}
+
+PykreteShivSetupDebuff: {
+	DisplayName: Pykrete Shiv Setup Debuff
+	Description: Mods.HendecamMod.Buffs.PykreteShivSetupDebuff.Description
+}

@@ -109,11 +109,15 @@ OilMonster.DisplayName: Oil Monster
 OilSlime.DisplayName: Oil Slime
 PearlsandSlime.DisplayName: Pearlsand Slime
 Plasmoid.DisplayName: Plasmoid
-PoisonSlime.DisplayName: Poison Slime
 
 TrashSlime: {
 	DisplayName: Trash Slime
 	Bestiary: A natural result of the horrific ecological overshoot that has been brought upon this world by humanity...
+}
+
+PoisonSlime: {
+	DisplayName: Poison Slime
+	Bestiary: A dangerous clump of poisonous biomass. Leaves a nasty surprise when killed.
 }
 
 UnstablePlasmoid: {
@@ -158,7 +162,7 @@ FlatEarther: {
 
 LycosporeSlime: {
 	DisplayName: Lycospore Slime
-	Bestiary: Be careful, these Lycospore Slimes can give you an explosive surprise when hurt
+	Bestiary: Be careful, these Lycospore Slimes can give you an explosive surprise when hurt!
 }
 
 DartshipMarine.DisplayName: Dartship Pilot

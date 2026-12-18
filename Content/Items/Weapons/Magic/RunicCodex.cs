@@ -31,8 +31,8 @@ public class RunicCodex : ModItem
         Item.UseSound = SoundID.Item20;
 
         // Gun Properties
-        Item.shoot = ProjectileID.PurificationPowder; // For some reason, all the guns in the vanilla source have this.
-        Item.shootSpeed = 7f; // The speed of the projectile (measured in pixels per frame.)
+        Item.shoot = ProjectileType<RunicCodexProjectile>(); 
+        Item.shootSpeed = 7f;
     }
 
     public override Color? GetAlpha(Color lightColor)

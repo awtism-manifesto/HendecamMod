@@ -32,15 +32,8 @@ public class ElephantYoyo : ModProjectile
         {
             for (int i = 0; i < 2; i++)
             {
-                float posOffsetX = 0f;
-                float posOffsetY = 0f;
-                if (i == 1)
-                {
-                    posOffsetX = Projectile.velocity.X * 2.5f;
-                    posOffsetY = Projectile.velocity.Y * 2.5f;
-                }
 
-                Dust fireDust = Dust.NewDustDirect(new Vector2(Projectile.position.X + -5f + posOffsetX, Projectile.position.Y + 5f + posOffsetY) - Projectile.velocity * 0.1f, Projectile.width - 8, Projectile.height - 8, DustType<PlutoniumDust>(), 0f, 0f, 100, default, 0.9f);
+                Dust fireDust = Dust.NewDustDirect(new Vector2(Projectile.position.X, Projectile.position.Y) - Projectile.velocity * 0.1f, Projectile.width, Projectile.height , DustType<PlutoniumDust>(), 0f, 0f, 100, default, 0.9f);
                 fireDust.fadeIn = 0.2f + Main.rand.Next(5) * 0.1f;
                 fireDust.noGravity = true;
                 fireDust.velocity *= 1.6f;

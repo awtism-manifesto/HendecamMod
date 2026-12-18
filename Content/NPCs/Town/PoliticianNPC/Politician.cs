@@ -2,6 +2,7 @@ using HendecamMod.Content.Dusts;
 using HendecamMod.Content.GlobalNPCs;
 using HendecamMod.Content.Items.Accessories;
 using HendecamMod.Content.Items.Accessories.NormalOnes;
+using HendecamMod.Content.Items.Accessories.PeaceAmongNations;
 using HendecamMod.Content.Items.Consumables;
 using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Items.Weapons.Ammo;
@@ -333,6 +334,11 @@ public class Politician : ModNPC
         npcLoot.Add(ItemDropRule.Common(ItemType<Glock>(), 3));
         npcLoot.Add(ItemDropRule.Common(ItemType<AR15>(), 5));
         npcLoot.Add(ItemDropRule.Common(ItemType<FreeHealthcare>(), 10));
+        npcLoot.Add(ItemDropRule.Common(ItemType<PeaceAmongNationsAccessory>(), 2100000000));
+        if (Main.zenithWorld)
+        {
+            npcLoot.Add(ItemDropRule.Common(ItemType<PeaceAmongNationsAccessory>(), 2));
+        }
     }
 
     public override void TownNPCAttackStrength(ref int damage, ref float knockback)

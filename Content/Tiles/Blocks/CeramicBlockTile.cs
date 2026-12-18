@@ -9,7 +9,7 @@ public class CeramicBlockTile : ModTile
         Main.tileBlockLight[Type] = false;
 
         DustType = DustID.Dirt;
-        HitSound = SoundID.Tink;
+        HitSound = SoundID.Shatter;
 
         AddMapEntry(new Color(81, 41, 17));
     }

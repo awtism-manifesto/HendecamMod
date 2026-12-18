@@ -19,11 +19,11 @@ public class Frankengun : ModItem
         Item.value = 225000;
         // Use Properties
         Item.useTime = 5; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 40; // The length of the item's use animation in ticks (60 ticks == 1 second.)
-        Item.reuseDelay = 30;
+        Item.useAnimation = 25; // The length of the item's use animation in ticks (60 ticks == 1 second.)
+        
         Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
         Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
-        Item.UseSound = new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/BigZap")
+        Item.UseSound = new SoundStyle($"{nameof(HendecamMod)}/Assets/Sounds/BigZap") // shoutout Supercell for the sound lol
         {
             Volume = 0.75f,
             PitchVariance = 0.2f,
@@ -31,13 +31,13 @@ public class Frankengun : ModItem
         };
         // Weapon Properties
         Item.DamageType = DamageClass.Ranged; // Sets the damage type to ranged.
-        Item.damage = 56; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
+        Item.damage = 46; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
         Item.knockBack = 2f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
         Item.noMelee = true; // So the item's animation doesn't do damage.
         Item.ArmorPenetration = 15;
         // Gun Properties
         // For some reason, all the guns in the vanilla source have this.
-        Item.shoot = ProjectileID.PurificationPowder;
+        Item.shoot = ProjectileType<LightningShot>();
 
         Item.shootSpeed = 22f; // The speed of the projectile (measured in pixels per frame.)
         Item.useAmmo = ItemID.MusketBall;

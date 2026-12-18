@@ -1,4 +1,7 @@
-﻿namespace HendecamMod.Content.Items.Placeables;
+﻿using HendecamMod.Content.Items.Materials;
+using HendecamMod.Content.Tiles.Blocks;
+
+namespace HendecamMod.Content.Items.Placeables;
 
 public class CeramicBlock : ModItem
 {
@@ -9,17 +12,17 @@ public class CeramicBlock : ModItem
 
     public override void SetDefaults()
     {
-        Item.DefaultToPlaceableTile(TileType<Tiles.Blocks.CeramicBlockTile>());
+        Item.DefaultToPlaceableTile(TileType<CeramicBlockTile>());
         Item.width = 12;
         Item.height = 12;
     }
 
     public override void AddRecipes()
     {
-        Recipe recipe = CreateRecipe(5);
-        recipe.AddIngredient(ItemID.ClayBlock,5);
-        recipe.AddIngredient<Materials.CeramicSheet>();
-        recipe.AddTile(TileID.Furnaces);
+        Recipe recipe = CreateRecipe(2);
+       
+        recipe.AddIngredient<CeramicSheet>();
+        recipe.AddTile(TileID.WorkBenches);
         recipe.Register();
     }
 }

@@ -3836,7 +3836,7 @@ PissMissile: {
 
 AcidCloud: {
 	DisplayName: Acid Cloud
-	Tooltip: ""
+	Tooltip: Damages and poisons anything it touches
 }
 
 AirBar: {
@@ -8138,4 +8138,49 @@ ApacheMountKeyTape: {
 CeramicBlock: {
 	Tooltip: ""
 	DisplayName: Ceramic Block
+}
+
+PearlceramicBlock: {
+	Tooltip: ""
+	DisplayName: Pearlceramic Block
+}
+
+EbonceramicBlock: {
+	Tooltip: ""
+	DisplayName: Ebonceramic Block
+}
+
+CrimceramicBlock: {
+	Tooltip: ""
+	DisplayName: Crimceramic Block
+}
+
+Bloodslinger: {
+	DisplayName: Bloodslinger
+	Tooltip:
+		'''
+		Left click to stab, right click to throw
+		Releases bloodshots along with your stabs and thrown knives
+		'''
+}
+
+DawnsEnd: {
+	DisplayName: Dawn's End
+	Tooltip:
+		'''
+		Left click to stab, right click to throw
+		Spawns corrupt vortexes upon hitting an enemy
+		Set up a combo attack by throwing, finish it by stabbing
+		Completed combos deal increased damage and spawn a large corrupt vortex on your enemy
+		'''
+}
+
+PykreteShiv: {
+	DisplayName: Pykrete Shiv
+	Tooltip:
+		'''
+		Left click to stab, right click to throw
+		Set up a combo attack by throwing, finish it by stabbing
+		Completed combos deal increased damage and spawn ice shards that go in all directions
+		'''
 }
