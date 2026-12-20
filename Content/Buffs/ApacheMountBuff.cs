@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.Items.Mounts;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.Items.Mounts;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -6,7 +7,7 @@ namespace HendecamMod.Content.Buffs.Mounts
 {
     public class ApacheMountBuff : ModBuff
     {
-        public override string Texture => HendecamMod.BlankTexture;
+        public override string Texture => HendecamTextures.BlankTexturePath;
 
         public override void SetStaticDefaults()
         {

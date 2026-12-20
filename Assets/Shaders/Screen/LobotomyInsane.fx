@@ -6,52 +6,66 @@ float uProgress;
 
 float4 LobotomyInsane(float2 coords : TEXCOORD0) : COLOR0
 {
+    // 1. Centered coords & smooth radial edge factor (0 center, 0.25 edges, 0.50 corners)
     float2 centered = coords - 0.5;
-    float distSq = dot(centered, centered) * 4.0;
+    float edgeAmt = dot(centered, centered) * uIntensity;
+    float front = saturate(edgeAmt * 30.0 - 0.40);
 
-    float shatterMask = saturate(distSq * uIntensity * 2.2 - 0.25);
+    // 2. Random 360-degree rotation + scale (uColor.xy) + 2D shift (uColor.z, uProgress)
+    float2 q;
+    q.x = centered.x * uColor.x + uColor.z - centered.y * uColor.y;
+    q.y = centered.x * uColor.y + uProgress + centered.y * uColor.x;
+    float2 w = q + q.yx * q.yx * float2(0.32, -0.24);
 
-    float2 warped = centered * uColor.xy + uProgress;
-    float2 axis1 = warped.x * float2(1.4, -0.9) + warped.y * float2(0.8, 1.3);
-    float2 axis2 = warped.x * float2(0.6, 1.5) + warped.y * float2(-1.5, 0.5);
+    // 3. Four sweeping primary cracks (positive in their outer border pane)
+    float4 c = w.x * float4(-1.35, 1.25, 0.26, 0.30) + float4(-0.34, -0.36, -0.33, -0.30);
+    c = w.y * float4(-0.35, -0.38, -1.10, 1.10) + c;
 
-    float2 sTrunk = axis1 + abs(axis2) * 0.42;
-    float2 trunk = abs(sTrunk);
+    // 4. Compact BSP masks (pure T-junctions, zero X-crossings)
+    float4 sc = saturate(c * 1000.0);
+    float mid = saturate(1.0 - sc.x - sc.y);
+    float4 cMask = float4(1.0, 1.0, mid, mid);
+    float4 bMask = cMask * sc;
 
-    float2 split1 = saturate(abs(axis1) + abs(axis2) - 0.26) * 0.28;
-    float2 sBranch = trunk - split1;
-    float2 branch = abs(sBranch);
+    // 5. Four secondary branches (b) + four tertiary corner forks (d) = 12 cracks
+    float4 b = w.x * float4(0.45, 0.50, 1.30, -1.25) + float4(0.08, -0.14, 0.16, -0.06);
+    b = w.y * float4(-1.20, 1.15, 0.38, 0.42) + b;
 
-    float2 paneA = saturate(sTrunk * 200.0);
-    float2 paneB = saturate(sBranch * 200.0);
+    float4 dMask = bMask * saturate(b * 1000.0);
+    float4 d = c - b * 0.85;
 
-    float2 panelShift = (paneA - paneB * 0.6 - 0.2) * 0.045;
+    // 6. Single unified crack + shadow/RGB bleed field across all 12 cracks
+    float bleed = dot(saturate(abs(c) * -85.0 + front), cMask);
+    bleed += dot(saturate(abs(b) * -100.0 + front), bMask);
+    bleed += dot(saturate(abs(d) * -120.0 + front), dMask);
+    float crack = saturate(bleed * 4.5 - 3.4);
 
-    float4 color = tex2D(uImage0, coords + panelShift * shatterMask);
+    // 7. Per-pane broken screen shift (8 shifted outer panes, intact center)
+    float4 paneSign = bMask - dMask * 2.0;
+    float2 uvOffset = float2(
+        dot(paneSign, float4(-0.026, 0.028, -0.022, 0.024)),
+        dot(paneSign, float4(0.022, -0.026, -0.020, 0.020))
+    ) * front;
 
-    float3 lcdBars = frac(float3(coords.x * 160.0, coords.x * 430.0, coords.y * 110.0) + paneA.x * 0.5);
-    float brokenZone = saturate(paneB.x - paneA.y) * shatterMask * 0.65;
-    color.rgb = lerp(color.rgb, lcdBars, brokenZone);
+    // 8. Sample shifted broken screen
+    float2 shiftedUV = saturate(coords + uvOffset);
+    float4 col = tex2D(uImage0, shiftedUV);
 
-    float2 branch2 = abs(branch - trunk * 0.45 - 0.06);
+    // 9. Subtle vertical broken-LCD RGB lines tightly hugging the cracks
+    float3 lcdRgb = saturate(frac(shiftedUV.x * float3(137.0, 211.0, 293.0)) * 2.6 - 2.15);
 
-    float2 lineTrunk = saturate(1.0 - trunk * 140.0);
-    float2 lineBranch = saturate(1.0 - branch * 170.0);
-    float2 lineSub = saturate(1.0 - branch2 * 200.0);
-    float2 allLines = lineTrunk + lineBranch + lineSub * 0.85;
-    float cracks = saturate(allLines.x + allLines.y) * shatterMask;
+    // 10. Darkened border + deep crack shadow + tilted glass glare + crisp crack + RGB
+    float shade = saturate(1.12 - edgeAmt * 4.8 - bleed * 0.72);
+    col.rgb = col.rgb * shade + saturate(crack + uvOffset.x * 4.2);
+    col.rgb += lcdRgb * bleed;
 
-    float inkBleed = saturate(1.0 - branch.x * 35.0) * paneA.x * shatterMask;
-    float darkness = saturate((distSq - 0.2) * uIntensity * 1.6 + inkBleed);
-
-    color.rgb = color.rgb * (1.0 - darkness) + cracks * 1.15;
-    return color;
+    return col;
 }
 
 technique Technique1
 {
     pass LobotomyInsane
     {
-        PixelShader = compile ps_3_0 LobotomyInsane();
+        PixelShader = compile ps_2_0 LobotomyInsane();
     }
 }

@@ -2521,8 +2521,8 @@ ApacheElfShipSummon: {
 	DisplayName: Candy Heart Box
 	Tooltip:
 		'''
-		Show the commander of the elves that their comrades perished in vein
-		[c/9B0000:Summons Alpine, pilot of the Apache Elf Ship]
+		Summons the [c/9B0000:Apache Elf Ship]
+		'Show the commander of the elves that their subordinates perished in vain'
 		'''
 	FirstSummon: Target found, firing at will.
 	RematchSummon: Well, I'm not one to turn down a rematch.
@@ -8110,7 +8110,11 @@ UraniumChip: {
 
 GovernmentFeed: {
 	DisplayName: Government Feed
-	Tooltip: It's just your personal information?!
+	Tooltip:
+		'''
+		Attracts the Watching Bird
+		It's just your personal information?!
+		'''
 }
 
 JerryRiggedFlockCamera: {
@@ -8131,8 +8135,8 @@ MasterBuilderChestplate: {
 }
 
 ApacheMountKeyTape: {
-	DisplayName: Apache Mount Key Tape
-	Tooltip: ""
+	DisplayName: Helicopter Key Tape
+	Tooltip: Hijacks an Apache Helicopter
 }
 
 CeramicBlock: {

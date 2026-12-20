@@ -53,7 +53,7 @@ public class HendecamClientConfig : ModConfig
     [DrawTicks]
     public LobotomyMode LobotomyShaderMode;
 
-    [DefaultValue(1f)]
+    [DefaultValue(0.5f)]
     [Range(0f, 1f)]
     [Increment(0.05f)]
     [Slider]

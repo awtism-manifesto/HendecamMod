@@ -17,6 +17,7 @@ public abstract class ParticleID
         Circle = ParticleSystem.RegisterParticle(new CircleParticle());
         Glowy = ParticleSystem.RegisterParticle(new GlowyParticle());
         Gas = ParticleSystem.RegisterParticle(new GasParticle());
+        Flame = ParticleSystem.RegisterParticle(new FlameParticle());
     }
 
     public static int Count => ParticleSystem.TypesByID.Count;
@@ -41,4 +42,9 @@ public abstract class ParticleID
     /// data[3] - Slowdown multiplier
     /// </summary>
     public static int Glowy;
+
+    /// <summary>
+    /// data[0] - Duration in ticks (0 => 30)
+    /// </summary>
+    public static int Flame;
 }

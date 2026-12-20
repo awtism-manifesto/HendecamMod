@@ -133,15 +133,19 @@ public static partial class LemonUtils
         Main.EntitySpriteDraw(HendecamTextures.GlowBallTexture.Value, position - Main.screenPosition, null, color * opacity, 0f, HendecamTextures.GlowBallTexture.Size() * 0.5f, scale, SpriteEffects.None);
     }
 
-    public static void QuickScreenShake(Vector2 pos, float strength, float vibrationCyclesPerSecond, int frames, float distanceFalloff)
+    public static void QuickScreenShake(Vector2 pos, float strength, float vibrationCyclesPerSecond, int frames, float distanceFalloff, string uniqueIdentity = null)
     {
+        if (Main.dedServ)
+            return;
+
         PunchCameraModifier mod = new PunchCameraModifier(
             pos,
             Vector2.UnitY.RotatedByRandom(MathHelper.Pi * 2),
             strength,
             vibrationCyclesPerSecond,
             frames,
-            distanceFalloff);
+            distanceFalloff,
+            uniqueIdentity);
         Main.instance.CameraModifiers.Add(mod);
     }
 

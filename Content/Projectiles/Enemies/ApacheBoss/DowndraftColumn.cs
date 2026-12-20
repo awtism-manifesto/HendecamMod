@@ -1,4 +1,5 @@
-﻿using HendecamMod.Common.Systems.Particles;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Common.Systems.Particles;
 using HendecamMod.Common.Utilities;
 using HendecamMod.Content.Buffs;
 using HendecamMod.Content.NPCs.Bosses;
@@ -16,8 +17,7 @@ namespace HendecamMod.Content.Projectiles.Enemies.ApacheBoss;
 
 public class DowndraftTelegraph : ModProjectile
 {
-    public override string Texture => HendecamMod.BlankTexture;
-
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public ref float AimAngle => ref Projectile.ai[0];
     public ref float BossIndex => ref Projectile.ai[1];
     public ref float MaxTime => ref Projectile.ai[2];
@@ -88,7 +88,7 @@ public class DowndraftTelegraph : ModProjectile
 
 public class DowndraftColumn : ModProjectile
 {
-    public override string Texture => HendecamMod.BlankTexture;
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public float MaxWindLength = 2200f;
     public float WindWidth = 150f;
@@ -160,7 +160,7 @@ public class DowndraftColumn : ModProjectile
         RaycastData data = Helpers.QuickRaycast(
             Projectile.Center,
             Projectile.velocity,
-            point => Main.tile[point].HasTile && Main.tileSolidTop[Main.tile[point].TileType],
+            point => Main.tile[point].HasTile || Main.tileSolidTop[Main.tile[point].TileType],
             MaxWindLength / 16f
         );
         CurrentWindLength = data.Length;

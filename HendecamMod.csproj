@@ -333,7 +333,8 @@
 	
 	
 	<ItemGroup>
-	  <Folder Include="Assets\Shaders\Projectiles\" />
+	  <Folder Include="Assets\Shaders\Misc\" />
+	  <Folder Include="Assets\Shaders\Armor\" />
 	  <Folder Include="Content\Sounds\" />
 	</ItemGroup>
 

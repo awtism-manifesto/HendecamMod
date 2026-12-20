@@ -1,4 +1,5 @@
-﻿using HendecamMod.Common.Utilities;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Common.Utilities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -18,7 +19,7 @@ public abstract class PerlinExplosion : ModProjectile
     public virtual float Fadeout(float completion) => (1f - (float)Math.Sqrt(completion)) * 0.8f;
     public abstract int Lifetime { get; }
     public abstract Color GetCurrentExplosionColor(float pulseCompletionRatio);
-    public override string Texture => HendecamMod.BlankTexture;
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public abstract Vector2 ScaleRatio { get; }
 
     public override void SetStaticDefaults()

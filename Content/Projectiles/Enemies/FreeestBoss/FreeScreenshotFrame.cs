@@ -28,6 +28,7 @@ public class ScreenshotFrame : ModProjectile
     private float prevState;
     private float frameAlpha;
     private float coneAlpha;
+    private float scanAlpha;
     private float snapFlash;
     private float aimProgress;
     private float fadeOutTimer;
@@ -64,11 +65,22 @@ public class ScreenshotFrame : ModProjectile
         Projectile.timeLeft = Math.Max(Projectile.timeLeft, 600);
         Projectile.velocity = Vector2.Zero;
 
-        bool bossValid = BossIndex >= 0
-            && BossIndex < Main.maxNPCs
-            && Main.npc[BossIndex].active
-            && Main.npc[BossIndex].type == ModContent.NPCType<FreeestBird>()
-            && Main.npc[BossIndex].ai[0] == (float)FreeestBird.ActionState.Screenshot;
+        bool bossValid = false;
+        bool fedScanning = false;
+
+        if (BossIndex >= 0 && BossIndex < Main.maxNPCs && Main.npc[BossIndex].active)
+        {
+            NPC owner = Main.npc[BossIndex];
+            if (owner.type == ModContent.NPCType<FreeestBird>() && owner.ai[0] == (float)FreeestBird.ActionState.Screenshot)
+            {
+                bossValid = true;
+            }
+            else if (owner.type == ModContent.NPCType<FedBird>() && owner.ai[0] == (float)FedBird.ActionState.Hologram)
+            {
+                bossValid = true;
+                fedScanning = owner.ai[3] == 1f && owner.ai[2] < 160f;
+            }
+        }
 
         if (!bossValid && FrameState < 2f)
         {
@@ -89,16 +101,18 @@ public class ScreenshotFrame : ModProjectile
         if (FrameState == 0f)
         {
             if (TargetIndex >= 0 && TargetIndex < Main.maxPlayers && Main.player[TargetIndex].active)
-                Projectile.Center = Vector2.Lerp(Projectile.Center, Main.player[TargetIndex].Center, 0.07f);
+                Projectile.Center = Vector2.Lerp(Projectile.Center, Main.player[TargetIndex].Center, 0.06f);
 
-            frameAlpha = MathHelper.Min(1f, frameAlpha + 0.08f);
-            coneAlpha = MathHelper.Min(1f, coneAlpha + 0.07f);
-            aimProgress = MathHelper.Min(1f, aimProgress + 1f / 60f);
+            frameAlpha = MathHelper.Min(1f, frameAlpha + 0.07f);
+            coneAlpha = MathHelper.Min(1f, coneAlpha + 0.06f);
+            scanAlpha = MathHelper.Max(0f, scanAlpha - 0.1f);
+            aimProgress = MathHelper.Min(1f, aimProgress + 1f / 115f);
         }
         else if (FrameState == 1f)
         {
             frameAlpha = 1f;
-            coneAlpha = MathHelper.Lerp(coneAlpha, 0.42f, 0.08f);
+            coneAlpha = MathHelper.Lerp(coneAlpha, 0.45f, 0.08f);
+            scanAlpha = MathHelper.Lerp(scanAlpha, fedScanning ? 1f : 0f, 0.12f);
             snapFlash = MathHelper.Max(0f, snapFlash - 0.065f);
         }
         else
@@ -108,6 +122,7 @@ public class ScreenshotFrame : ModProjectile
             float t = 1f - Utils.GetLerpValue(0f, fadeOutEndTimer, fadeOutTimer, true);
             frameAlpha = t;
             coneAlpha = MathHelper.Min(coneAlpha, t);
+            scanAlpha = MathHelper.Min(scanAlpha, t);
             snapFlash = MathHelper.Max(0f, snapFlash - 0.1f);
 
             if (fadeOutTimer >= fadeOutEndTimer)
@@ -124,94 +139,160 @@ public class ScreenshotFrame : ModProjectile
         Texture2D glowBall = glowBallTexture.Value;
         Rectangle unit = new(0, 0, 1, 1);
 
+        float focusScale = FrameState == 0f ? MathHelper.Lerp(1.12f, 1f, MathHelper.SmoothStep(0f, 1f, aimProgress)) : 1f;
+        float w = BoxWidth * focusScale;
+        float h = BoxHeight * focusScale;
         Vector2 center = Projectile.Center - Main.screenPosition;
-        float halfW = BoxWidth * 0.5f;
-        float halfH = BoxHeight * 0.5f;
-        Vector2 topLeft = center - new Vector2(halfW, halfH);
+        Vector2 topLeft = center - new Vector2(w * 0.5f, h * 0.5f);
 
         if (frameAlpha > 0.01f)
         {
-            float veilAlpha = FrameState == 1f ? 0.24f : 0.12f;
-            Main.EntitySpriteDraw(pixel, topLeft, unit, new Color(6, 22, 12) * (veilAlpha * frameAlpha), 0f, Vector2.Zero, new Vector2(BoxWidth, BoxHeight), SpriteEffects.None, 0);
+            float veilAlpha = FrameState == 1f ? 0.24f : 0.10f;
+            Main.EntitySpriteDraw(pixel, topLeft, unit, new Color(6, 22, 12) * (veilAlpha * frameAlpha), 0f, Vector2.Zero, new Vector2(w, h), SpriteEffects.None, 0);
 
             if (FrameState == 1f)
-                DrawOuterMask(pixel, unit, topLeft, BoxWidth, BoxHeight, Color.Black * (0.5f * frameAlpha));
+                DrawOuterMask(pixel, unit, topLeft, w, h, Color.Black * (0.5f * frameAlpha));
         }
 
-        if (coneAlpha > 0.01f && BossIndex >= 0 && BossIndex < Main.maxNPCs && Main.npc[BossIndex].active && Main.npc[BossIndex].ModNPC is FreeestBird bird)
-            DrawCone(pixel, glowBall, bird.GetEyeWorldPosition() - Main.screenPosition, center, halfW, halfH);
+        if (coneAlpha > 0.01f && BossIndex >= 0 && BossIndex < Main.maxNPCs && Main.npc[BossIndex].active)
+        {
+            NPC owner = Main.npc[BossIndex];
+            if (owner.ModNPC is FreeestBird bird)
+                DrawProjection(pixel, glowBall, bird.GetEyeWorldPosition() - Main.screenPosition, center, w, h);
+            else if (owner.ModNPC is FedBird fed)
+                DrawProjection(pixel, glowBall, fed.GetEyeWorldPosition() - Main.screenPosition, center, w, h);
+        }
+
+        if (scanAlpha > 0.01f && BossIndex >= 0 && BossIndex < Main.maxNPCs && Main.npc[BossIndex].active)
+            DrawBoxScanner(pixel, glowBall, unit, topLeft, w, h, Main.npc[BossIndex].ai[2], scanAlpha);
 
         if (frameAlpha > 0.01f)
-            DrawViewfinder(pixel, glowBall, center, halfW, halfH);
+            DrawViewfinder(pixel, glowBall, center, w, h);
 
         if (snapFlash > 0.01f)
         {
             Color flashColor = new Color(225, 255, 220, 0) * (snapFlash * snapFlash * 0.5f);
-            Main.EntitySpriteDraw(pixel, topLeft, unit, flashColor, 0f, Vector2.Zero, new Vector2(BoxWidth, BoxHeight), SpriteEffects.None, 0);
+            Main.EntitySpriteDraw(pixel, topLeft, unit, flashColor, 0f, Vector2.Zero, new Vector2(w, h), SpriteEffects.None, 0);
         }
 
         return false;
     }
 
-    private void DrawCone(Texture2D pixel, Texture2D glowBall, Vector2 eyePos, Vector2 boxCenter, float halfW, float halfH)
+    private static void DrawBoxScanner(Texture2D pixel, Texture2D glowBall, Rectangle unit, Vector2 topLeft, float width, float height, float scanTimer, float alpha)
     {
-        int slices = 64;
-        float time = Main.GlobalTimeWrappedHourly;
+        float cycleTicks = 56f;
+        float sweepPhase = (scanTimer % cycleTicks) / cycleTicks;
+        float edgeFade = Utils.GetLerpValue(0f, 0.08f, sweepPhase, true) * Utils.GetLerpValue(1f, 0.88f, sweepPhase, true);
+        float barAlpha = alpha * edgeFade;
+        float barY = topLeft.Y + sweepPhase * height;
+
+        Color greenTint = new(55, 255, 85, 0);
+        Color whiteCore = new(230, 255, 230, 0);
         Vector2 glowOrigin = glowBall.Size() * 0.5f;
 
-        for (int i = 1; i <= slices; i++)
+        float trailHeight = MathF.Min(70f, barY - topLeft.Y);
+        if (trailHeight > 1f)
+            Main.EntitySpriteDraw(pixel, new Vector2(topLeft.X, barY - trailHeight), unit, greenTint * (0.045f * barAlpha), 0f, Vector2.Zero, new Vector2(width, trailHeight), SpriteEffects.None, 0);
+
+        foreach (Player p in Main.ActivePlayers)
         {
-            float raw = i / (float)slices;
-            float t = MathF.Pow(raw, 1.75f);
-            Vector2 pos = Vector2.Lerp(eyePos, boxCenter, t);
-            float w = halfW * 2f * t;
-            float h = halfH * 2f * t;
+            if (p.dead)
+                continue;
 
-            float wave = 0.72f + 0.28f * MathF.Sin(raw * MathHelper.TwoPi * 6f - time * 9f);
-            float depthFade = MathHelper.Lerp(1.35f, 0.45f, raw);
-            Color wallTint = Color.Lerp(new Color(225, 255, 230, 0), new Color(55, 255, 80, 0), raw);
+            Vector2 pScreen = p.Center - Main.screenPosition;
+            if (pScreen.X < topLeft.X || pScreen.X > topLeft.X + width || pScreen.Y < topLeft.Y || pScreen.Y > topLeft.Y + height)
+                continue;
 
-            float wallThickness = MathHelper.Lerp(3f, 22f, t);
-            DrawBox(pixel, pos, w, h, wallTint * (0.042f * depthFade * wave * coneAlpha), wallThickness);
-            DrawBox(pixel, pos, w, h, wallTint * (0.095f * depthFade * wave * coneAlpha), MathHelper.Lerp(1f, 3.5f, t));
-
-            if (i % 2 == 0)
+            float proximity = 1f - Utils.GetLerpValue(0f, 95f, MathF.Abs(pScreen.Y - barY), true);
+            if (proximity > 0.05f)
             {
-                Vector2 bloomScale = new Vector2(w, h) / glowBall.Size() * 1.1f;
-                Main.EntitySpriteDraw(glowBall, pos, null, wallTint * (0.032f * depthFade * coneAlpha), 0f, glowOrigin, bloomScale, SpriteEffects.None, 0);
+                Main.EntitySpriteDraw(glowBall, pScreen, null, greenTint * (0.6f * proximity * barAlpha), 0f, glowOrigin, 0.5f * proximity, SpriteEffects.None, 0);
+                Main.EntitySpriteDraw(glowBall, pScreen, null, whiteCore * (0.75f * proximity * barAlpha), 0f, glowOrigin, 0.2f * proximity, SpriteEffects.None, 0);
             }
         }
 
-        Color edgeOuter = new Color(55, 255, 80, 0) * (0.28f * coneAlpha);
-        Color edgeMid = new Color(135, 255, 145, 0) * (0.48f * coneAlpha);
-        Color edgeCore = new Color(235, 255, 235, 0) * (0.75f * coneAlpha);
+        Main.EntitySpriteDraw(pixel, new Vector2(topLeft.X, barY - 4.5f), unit, greenTint * (0.28f * barAlpha), 0f, Vector2.Zero, new Vector2(width, 9f), SpriteEffects.None, 0);
+        Main.EntitySpriteDraw(pixel, new Vector2(topLeft.X, barY - 1.5f), unit, greenTint * (0.75f * barAlpha), 0f, Vector2.Zero, new Vector2(width, 3f), SpriteEffects.None, 0);
+        Main.EntitySpriteDraw(pixel, new Vector2(topLeft.X, barY - 0.5f), unit, whiteCore * (0.95f * barAlpha), 0f, Vector2.Zero, new Vector2(width, 1.2f), SpriteEffects.None, 0);
+    }
+    private void DrawProjection(Texture2D pixel, Texture2D glowBall, Vector2 eyePos, Vector2 boxCenter, float width, float height)
+    {
+        float halfW = width * 0.5f;
+        float halfH = height * 0.5f;
+        Vector2 glowOrigin = glowBall.Size() * 0.5f;
+
+        Color wallGlow = new Color(65, 255, 90, 0) * (0.085f * coneAlpha);
+        Color innerGlow = new Color(185, 255, 195, 0) * (0.055f * coneAlpha);
+
+        for (int i = 0; i <= 7; i++)
+        {
+            float x = MathHelper.Lerp(-halfW, halfW, i / 7f);
+            DrawSoftBeam(glowBall, eyePos, boxCenter + new Vector2(x, -halfH), 250f, wallGlow);
+            DrawSoftBeam(glowBall, eyePos, boxCenter + new Vector2(x, halfH), 270f, wallGlow);
+        }
+
+        for (int i = 1; i <= 4; i++)
+        {
+            float y = MathHelper.Lerp(-halfH, halfH, i / 5f);
+            DrawSoftBeam(glowBall, eyePos, boxCenter + new Vector2(-halfW, y), 240f, wallGlow);
+            DrawSoftBeam(glowBall, eyePos, boxCenter + new Vector2(halfW, y), 240f, wallGlow);
+        }
+
+        DrawSoftBeam(glowBall, eyePos, boxCenter, width * 0.45f, innerGlow);
+
+        int ringCount = 7;
+        float speed = FrameState == 0f ? MathHelper.Lerp(0.55f, 1.15f, aimProgress) : 0.45f;
+        float farZ = 6f;
+
+        for (int i = 0; i < ringCount; i++)
+        {
+            float u = (i / (float)ringCount + Main.GlobalTimeWrappedHourly * speed) % 1f;
+            float z = MathHelper.Lerp(farZ, 1f, u);
+            float t = (1f / z - 1f / farZ) / (1f - 1f / farZ);
+
+            Vector2 pos = Vector2.Lerp(eyePos, boxCenter, t);
+            float fade = MathF.Sin(u * MathHelper.Pi) * coneAlpha;
+            Color ringColor = Color.Lerp(new Color(235, 255, 235, 0), new Color(65, 255, 85, 0), t);
+
+            DrawBox(pixel, pos, width * t, height * t, ringColor * (0.14f * fade), MathHelper.Lerp(3f, 14f, t));
+            DrawBox(pixel, pos, width * t, height * t, ringColor * (0.50f * fade), MathHelper.Lerp(1.5f, 4f, t));
+        }
+
+        Color edgeOuter = new Color(55, 255, 80, 0) * (0.30f * coneAlpha);
+        Color edgeMid = new Color(150, 255, 160, 0) * (0.55f * coneAlpha);
+        Color edgeCore = new Color(240, 255, 240, 0) * (0.85f * coneAlpha);
 
         for (int sx = -1; sx <= 1; sx += 2)
         {
             for (int sy = -1; sy <= 1; sy += 2)
             {
                 Vector2 corner = boxCenter + new Vector2(sx * halfW, sy * halfH);
-                DrawLine(pixel, eyePos, corner, edgeOuter, 12f);
+                DrawLine(pixel, eyePos, corner, edgeOuter, 14f);
                 DrawLine(pixel, eyePos, corner, edgeMid, 5f);
                 DrawLine(pixel, eyePos, corner, edgeCore, 2f);
+
+                Main.EntitySpriteDraw(glowBall, corner, null, new Color(80, 255, 95, 0) * (0.45f * coneAlpha), 0f, glowOrigin, 0.45f, SpriteEffects.None, 0);
+                Main.EntitySpriteDraw(glowBall, corner, null, new Color(235, 255, 235, 0) * (0.55f * coneAlpha), 0f, glowOrigin, 0.18f, SpriteEffects.None, 0);
             }
         }
 
-        Main.EntitySpriteDraw(glowBall, eyePos, null, new Color(75, 255, 90, 0) * (0.75f * coneAlpha), 0f, glowOrigin, 0.58f, SpriteEffects.None, 0);
-        Main.EntitySpriteDraw(glowBall, eyePos, null, new Color(240, 255, 240, 0) * (0.9f * coneAlpha), 0f, glowOrigin, 0.24f, SpriteEffects.None, 0);
+        Main.EntitySpriteDraw(glowBall, eyePos, null, new Color(75, 255, 90, 0) * (0.85f * coneAlpha), 0f, glowOrigin, 0.72f, SpriteEffects.None, 0);
+        Main.EntitySpriteDraw(glowBall, eyePos, null, new Color(245, 255, 245, 0) * coneAlpha, 0f, glowOrigin, 0.30f, SpriteEffects.None, 0);
     }
 
-    private void DrawViewfinder(Texture2D pixel, Texture2D glowBall, Vector2 center, float halfW, float halfH)
+    private void DrawViewfinder(Texture2D pixel, Texture2D glowBall, Vector2 center, float width, float height)
     {
         bool locked = FrameState == 1f;
+        float halfW = width * 0.5f;
+        float halfH = height * 0.5f;
         Color green = new(65, 255, 85, 0);
         Color white = new(225, 255, 220, 0);
 
         float borderThick = locked ? 4f : 2f;
-        DrawBox(pixel, center, BoxWidth, BoxHeight, green * ((locked ? 0.32f : 0.18f) * frameAlpha), borderThick + 6f);
-        DrawBox(pixel, center, BoxWidth, BoxHeight, Color.Lerp(green, white, snapFlash) * ((locked ? 0.9f : 0.55f) * frameAlpha), borderThick);
+        DrawBox(pixel, center, width, height, green * ((locked ? 0.35f : 0.22f) * frameAlpha), borderThick + 8f);
+        DrawBox(pixel, center, width, height, Color.Lerp(green, white, snapFlash) * ((locked ? 0.95f : 0.65f) * frameAlpha), borderThick);
 
-        float bracketLen = locked ? 72f : MathHelper.Lerp(92f, 62f, aimProgress);
+        float bracketLen = locked ? 72f : MathHelper.Lerp(96f, 64f, aimProgress);
         float bracketThick = locked ? 6f : 5f;
         Color bracketColor = Color.Lerp(new Color(140, 255, 130, 0), white, MathF.Max(snapFlash, locked ? 0.45f : 0f)) * frameAlpha;
 
@@ -233,8 +314,8 @@ public class ScreenshotFrame : ModProjectile
 
         if (FrameState == 0f)
         {
-            float r = MathHelper.Lerp(82f, 34f, aimProgress);
-            Color retColor = new Color(155, 255, 145, 0) * (0.65f * frameAlpha);
+            float r = MathHelper.Lerp(92f, 34f, aimProgress);
+            Color retColor = new Color(155, 255, 145, 0) * (0.70f * frameAlpha);
 
             for (int sx = -1; sx <= 1; sx += 2)
             {
@@ -249,6 +330,18 @@ public class ScreenshotFrame : ModProjectile
             DrawLine(pixel, center - new Vector2(10f, 0f), center + new Vector2(10f, 0f), retColor, 2f);
             DrawLine(pixel, center - new Vector2(0f, 10f), center + new Vector2(0f, 10f), retColor, 2f);
         }
+    }
+
+    private static void DrawSoftBeam(Texture2D glowBall, Vector2 start, Vector2 end, float width, Color color)
+    {
+        Vector2 diff = end - start;
+        float len = diff.Length();
+        if (len < 1f)
+            return;
+
+        Vector2 mid = Vector2.Lerp(start, end, 0.54f);
+        Vector2 scale = new(len * 1.15f / glowBall.Width, width / glowBall.Height);
+        Main.EntitySpriteDraw(glowBall, mid, null, color, diff.ToRotation(), glowBall.Size() * 0.5f, scale, SpriteEffects.None, 0);
     }
 
     private static void DrawOuterMask(Texture2D pixel, Rectangle unit, Vector2 topLeft, float width, float height, Color color)
@@ -325,6 +418,7 @@ public class ScreenshotCameraPlayer : ModPlayer
                 Player.position.Y = minY;
                 if (Player.velocity.Y < 0f)
                     Player.velocity.Y = 0f;
+                Player.fallStart = (int)(Player.position.Y / 16f);
                 hitBorder = true;
             }
             else if (Player.position.Y > maxY)
@@ -332,6 +426,7 @@ public class ScreenshotCameraPlayer : ModPlayer
                 Player.position.Y = maxY;
                 if (Player.velocity.Y > 0f)
                     Player.velocity.Y = 0f;
+                Player.fallStart = (int)(Player.position.Y / 16f);
                 hitBorder = true;
             }
 
@@ -362,7 +457,7 @@ public class ScreenshotCameraPlayer : ModPlayer
     private Projectile FindActiveFrame()
     {
         int frameType = ModContent.ProjectileType<ScreenshotFrame>();
-        float rangeSq = 2000f * 2000f;
+        float rangeSq = 4000f * 4000f;
 
         foreach (Projectile proj in Main.ActiveProjectiles)
         {
