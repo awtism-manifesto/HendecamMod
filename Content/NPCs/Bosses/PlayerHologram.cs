@@ -1011,7 +1011,7 @@ public class PlayerHologram : ModNPC
 
     public void RangedBounce(Player target)
     {
-        int totalShots = 4;
+        int totalShots = 3;
         float telegraphTick = 20f;
         float shootTick = 50f;
         float longDelayEndTick =200f;
@@ -1072,7 +1072,7 @@ public class PlayerHologram : ModNPC
             attackCount++;
 
             if (attackCount >= totalShots)
-                SwitchState(ActionState.RangedBow, delay: 150f);
+                SwitchState(ActionState.RangedBow, delay: 120f);
             else
                 NPC.netUpdate = true;
         }
@@ -1083,9 +1083,9 @@ public class PlayerHologram : ModNPC
         int totalVolleys = 5;
         int arrowCount = 3;
         float spreadRad = MathHelper.ToRadians(45f);
-        float telegraphTick = 25f;
-        float shootTick = 50f;
-        float volleyEndTick = 90f;
+        float telegraphTick = 20f;
+        float shootTick = 40f;
+        float volleyEndTick = 50f;
 
         aiTimer++;
         attackTimer++;
