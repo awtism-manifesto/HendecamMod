@@ -35,7 +35,7 @@ public class OilDeposit : ModTile
         MinPick = 20;
     }
 
-    // ExampleOreSystem contains code related to spawning ExampleOre. It contains both spawning ore during world generation, seen in ModifyWorldGenTasks, and spawning ore after defeating a boss, seen in BlessWorldWithExampleOre and MinionBossBody.OnKill.
+   
     public class FrozenOilSystem : ModSystem
     {
         public static LocalizedText ManifestoOrePassMessage { get; private set; }

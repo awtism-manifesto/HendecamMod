@@ -168,6 +168,8 @@ public partial class HendecamPlayer : ModPlayer
     public float recoilFront = 0f;
     public float recoilBack = 0f;
 
+    
+
     public Vector2 MousePosition { get; set; }
     private Vector2 mousePosPrev;
 

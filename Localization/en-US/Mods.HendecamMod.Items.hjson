@@ -3784,11 +3784,7 @@ OilSlimeBanner: {
 
 OrbitalLaserGun: {
 	DisplayName: Orbital Laser Gun
-	Tooltip:
-		'''
-		Shoots a tracer round that marks targets for an orbital death laser strike
-		Will fail to deploy if too close to space
-		'''
+	Tooltip: Calls down a devastating orbital laser strike
 }
 
 OtherworldlySixPack: {
@@ -5040,11 +5036,13 @@ SkibidiToilet: {
 }
 
 SlimeMineStaff: {
-	DisplayName: Slime Mine Staff
+	DisplayName: Slime Mines Staff
 	Tooltip:
 		'''
+		Summons a large, powerful slime mine on the mouse position
 		These mines explode upon contact with an enemy or after 10 seconds, and occupy half a minion slot
-		The mines take a second to fully arm
+		The mines take about a second to fully arm
+		Cannot summon mines unless you have open summon slots
 		'''
 }
 

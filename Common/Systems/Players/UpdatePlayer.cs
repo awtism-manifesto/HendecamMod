@@ -15,6 +15,9 @@ namespace HendecamMod.Common.Systems.Players;
 
 public partial class HendecamPlayer
 {
+
+    public float lastSlotsMinion = 0; 
+
     private void ApplyBuffImmunities(int[] buffs)
     {
         for (int i = 0; i < buffs.Length; i++)
@@ -348,6 +351,11 @@ public partial class HendecamPlayer
             b = 0.1f;
         }
     }
+    public override void PostUpdateMiscEffects()
+    {
+        lastSlotsMinion = Player.slotsMinions;//Needed to prevent weird useless explosions with the Slime Mines staff, shoutout to GabeHasWon
+    }
+
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {

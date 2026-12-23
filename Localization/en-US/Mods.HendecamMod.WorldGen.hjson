@@ -26,3 +26,4 @@ StartupMessage:
 	If you happen to disagree with any of these reworks or changes,
 	You can disable them in the Primary Config section in Hendecam's mod configs
 	'''
+BlessedWithFireDiamondOreMessage: Mods.HendecamMod.WorldGen.BlessedWithFireDiamondOreMessage

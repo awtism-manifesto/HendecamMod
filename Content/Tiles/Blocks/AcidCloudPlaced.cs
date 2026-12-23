@@ -1,4 +1,5 @@
-﻿using Terraria;
+﻿using HendecamMod.Content.NPCs.Enemies;
+using Terraria;
 using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Tiles.Blocks;
@@ -52,7 +53,7 @@ public class AcidCloudPlayer : ModPlayer
                 Tile tile = Main.tile[x, y];
                 if (tile.HasTile && tile.TileType == ModContent.TileType<AcidCloudPlaced>())
                 {
-                    Player.Hurt(PlayerDeathReason.ByCustomReason($"{Player.name} was dissolved in an acid cloud"), 50, 0);
+                    Player.Hurt(PlayerDeathReason.ByCustomReason($"{Player.name} was dissolved in an acid cloud"), 50, 0); // need to hook up w localization later
                     Player.AddBuff(BuffID.Poisoned, 180);
                     AcidCloudCooldown.Cooldown = AcidCloudCooldown.MaxCooldown;
                     return;
@@ -66,6 +67,7 @@ public class AcidCloudNPC : GlobalNPC
     {
         if (AcidCloudCooldown.Cooldown > 0) return;
         if (Main.netMode == NetmodeID.MultiplayerClient) return;
+        if (npc.type == NPCType<PoisonSlime>()) return;
         Point min = (npc.position / 16).ToPoint();
         Point max = ((npc.position + npc.Size) / 16).ToPoint();
 

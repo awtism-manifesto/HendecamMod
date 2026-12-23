@@ -50,7 +50,7 @@ public class SlimeMine : ModProjectile
 
     public override void AI()
     {
-        if (Projectile.timeLeft < 546)
+        if (Projectile.timeLeft < 515)
         {
             Projectile.friendly = true;
         }
@@ -168,6 +168,9 @@ public class SlimeMine : ModProjectile
         // Play an exploding sound.
         SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode, Projectile.position);
         SoundEngine.PlaySound(SoundID.Item14, Projectile.position);
+        SoundEngine.PlaySound(SoundID.DeerclopsRubbleAttack, Projectile.position);
+        SoundEngine.PlaySound(SoundID.NPCDeath1, Projectile.position);
+       
 
         // Resize the projectile again so the explosion dust and gore spawn from the middle.
         // Rocket I: 22, Rocket III: 80, Mini Nuke Rocket: 50
