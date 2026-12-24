@@ -1,49 +1,43 @@
-using System.Collections.Generic;
+using HendecamMod.Common.Systems.Players;
+using HendecamMod.Common.Utilities;
 using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Projectiles;
+using System.Collections.Generic;
+using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Items.Weapons.Magic;
 
 public class PlasmaRifle : ModItem
 {
+    public override void SetStaticDefaults()
+    {
+        Item.ResearchUnlockCount = 1;
+        FrontGunLayer.RegisterData(Item.type);
+
+    }
     public override void SetDefaults()
     {
-        // Modders can use Item.DefaultToRangedWeapon to quickly set many common properties, such as: useTime, useAnimation, useStyle, autoReuse, DamageType, shoot, shootSpeed, useAmmo, and noMelee. These are all shown individually here for teaching purposes.
-
-        // Common Properties
-        Item.width = 62; // Hitbox width of the item.
-        Item.height = 32; // Hitbox height of the item.
+        Item.width = 62;
+        Item.height = 32;
         Item.scale = 0.825f;
-        Item.rare = ItemRarityID.Green; // The color that the item's name will be in-game.
+        Item.rare = ItemRarityID.Green;
         Item.value = 152500;
-        // Use Properties
-        // Use Properties
-        Item.useTime = 21; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 21; // The length of the item's use animation in ticks (60 ticks == 1 second.)
-        Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
-        Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
-        // The sound that this item plays when used.
+        Item.useTime = 21;
+        Item.useAnimation = 21;
+        Item.useStyle = ItemUseStyleID.Shoot;
+        Item.autoReuse = true;
         Item.UseSound = SoundID.Item92;
-        // Weapon Properties
-        Item.DamageType = DamageClass.Magic; // Sets the damage type to ranged.
-        Item.damage = 20; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
-        Item.knockBack = 4.5f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
-        Item.noMelee = true; // So the item's animation doesn't do damage.
-
+        Item.DamageType = DamageClass.Magic;
+        Item.damage = 20;
+        Item.knockBack = 4.5f;
+        Item.noMelee = true;
         Item.ArmorPenetration = 10;
         Item.mana = 8;
-        // Gun Properties
-        // For some reason, all the guns in the vanilla source have this.
-        Item.shoot = ProjectileID.PurificationPowder;
+        Item.noUseGraphic = true;
+        Item.shoot = ModContent.ProjectileType<PlasmaLaser>();
 
-        Item.shootSpeed = 12.5f; // The speed of the projectile (measured in pixels per frame.)
+        Item.shootSpeed = 12.5f;
     }
-
-    public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
-    {
-        type = ProjectileType<PlasmaLaser>();
-    }
-
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
@@ -53,9 +47,49 @@ public class PlasmaRifle : ModItem
         recipe.Register();
     }
 
-    // This method lets you adjust position of the gun in the player's hands. Play with these values until it looks good with your graphics.
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+    {
+        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+
+        modPlayer.recoilFront = 0.125f;
+        modPlayer.recoilBack = 0.125f;
+
+        const int NumProjectiles = 1;
+        Vector2 muzzleOffset = Vector2.Normalize(velocity) * 10f;
+        position += muzzleOffset;
+        for (int i = 0; i < NumProjectiles; i++)
+        {
+            Vector2 newVelocity = velocity;//fornow
+            Projectile.NewProjectileDirect(source, position, newVelocity, type, damage, knockback, player.whoAmI);
+        }
+
+        return false;
+    }
+    public static void Hold(Player player)
+    {
+        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+        Vector2 mouse = modPlayer.MousePosition;
+
+        if (mouse.X < player.Center.X)
+            player.direction = -1;
+        else
+            player.direction = 1;
+
+        float rotation = (Vector2.Normalize(mouse - player.MountedCenter) * player.direction).ToRotation();
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilFront * player.direction - MathHelper.PiOver2 * player.direction);
+        player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilBack * player.direction - MathHelper.PiOver2 * player.direction);
+    }
+
+    public override void UseStyle(Player player, Rectangle heldItemFrame)
+    {
+        Hold(player);
+    }
+    public override void HoldStyle(Player player, Rectangle heldItemFrame)
+    {
+        Hold(player);
+    }
     public override Vector2? HoldoutOffset()
     {
-        return new Vector2(-9f, -2f);
+        return new Vector2(12f, -14f);
     }
 }

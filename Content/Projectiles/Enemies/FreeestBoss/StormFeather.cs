@@ -246,7 +246,7 @@ public class StormFeather : ModProjectile
     {
         aiTimer++;
         float radius = 400f + radiusOffset;
-        float spiralTime = 45f + MathHelper.Clamp(-RowOffset / 2200f, 0f, 1f) * 40f;
+        float spiralTime = 45f + MathHelper.Clamp(-RowOffset / 1600f, 0f, 1f) * 40f;
         float t = MathHelper.Clamp(aiTimer / spiralTime, 0f, 1f);
 
         Vector2 prevPos = Projectile.Center;
@@ -352,7 +352,7 @@ public class StormFeather : ModProjectile
         float dx = nextX - prevX;
 
         if (nowFront)
-            currentY = Math.Min(-30f, currentY + dx * slope);
+            currentY = MathHelper.Clamp(currentY + dx * slope, -1540f, -30f);
         else
             currentY = MathHelper.Lerp(currentY, RowOffset, 0.06f);
 

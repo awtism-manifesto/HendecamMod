@@ -3,14 +3,14 @@ using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Items.Accessories;
 using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Projectiles;
-using System.Collections.Generic;
 using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Items.Weapons.Stupid;
 
 public class TheMoon : ModItem
 {
-   
+    public float LobotometerCost = 18f;
+
     public override void SetDefaults()
     {
         Item.width = 33;
@@ -31,7 +31,12 @@ public class TheMoon : ModItem
         Item.shoot = ProjectileType<TheFuckingMoon>();
         Item.shootSpeed = 16f;
     }
-    public float LobotometerCost = 18f;
+
+    public override bool CanUseItem(Player player)
+    {
+        return !TheFuckingMoon.AnyActive();
+    }
+
     public override bool? UseItem(Player player)
     {
         if (player.whoAmI == Main.myPlayer)
@@ -41,20 +46,14 @@ public class TheMoon : ModItem
         }
         return base.UseItem(player);
     }
+
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
-        const int NumProjectiles = 1; 
+        if (TheFuckingMoon.AnyActive())
+            return false;
 
-        for (int i = 0; i < NumProjectiles; i++)
-        {
-            Vector2 newVelocity = velocity.RotatedByRandom(MathHelper.ToRadians(2));
-
-            newVelocity *= 1f - Main.rand.NextFloat(0.33f);
-
-            Projectile.NewProjectileDirect(source, position, newVelocity, type, damage, knockback, player.whoAmI);
-        }
-
-        return false; 
+        Projectile.NewProjectile(source, position, Vector2.Zero, type, damage, knockback, player.whoAmI, 0f, Main.MouseWorld.X, Main.MouseWorld.Y);
+        return false;
     }
 
     public override Color? GetAlpha(Color lightColor)

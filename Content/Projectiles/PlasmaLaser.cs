@@ -1,189 +1,282 @@
-﻿using HendecamMod.Content.Buffs;
-using HendecamMod.Content.Dusts;
+﻿using HendecamMod.Common.Systems.Particles;
+using HendecamMod.Common.Systems.Particles.Renderers;
+using HendecamMod.Common.Utilities;
+using System.IO;
 using Terraria.Audio;
+using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Projectiles;
 
 public class PlasmaLaser : ModProjectile
 {
+    private Color plasmaColor = new(9, 121, 255);
+    private Vector2 targetPos;
+    public ref float tier => ref Projectile.ai[0];
+    public ref float poolTime => ref Projectile.ai[1];
+
     public override void SetStaticDefaults()
     {
-        ProjectileID.Sets.PlayerHurtDamageIgnoresDifficultyScaling[Type] = true; // Damage dealt to players does not scale with difficulty in vanilla.
-        ProjectileID.Sets.TrailCacheLength[Projectile.type] = 25; // The length of old position to be recorded
-        ProjectileID.Sets.TrailingMode[Projectile.type] = 0; // The recording mode
-        // This set handles some things for us already:
-        // Sets the timeLeft to 3 and the projectile direction when colliding with an NPC or player in PVP (so the explosive can detonate).
-        // Explosives also bounce off the top of Shimmer, detonate with no blast damage when touching the bottom or sides of Shimmer, and damage other players in For the Worthy worlds.
-        ProjectileID.Sets.Explosive[Type] = true;
-        ProjectileID.Sets.RocketsSkipDamageForPlayers[Type] = true;
-        Main.projFrames[Projectile.type] = 2;
-        // This set makes it so the rocket doesn't deal damage to players. Only used for vanilla rockets.
-        // Simply remove the Projectile.HurtPlayer() part to stop the projectile from damaging its user.
-        // ProjectileID.Sets.RocketsSkipDamageForPlayers[Type] = true;
+        Main.projFrames[Projectile.type] = 1;
+        ProjectileID.Sets.DontAttachHideToAlpha[Type] = true;
     }
 
     public override void SetDefaults()
     {
-        Projectile.width = 25;
-        Projectile.height = 25;
+        Projectile.width = 30;
+        Projectile.height = 30;
+        Projectile.aiStyle = 0;
         Projectile.friendly = true;
-        Projectile.penetrate = -1; // Infinite penetration so that the blast can hit all enemies within its radius.
+        Projectile.hostile = false;
         Projectile.DamageType = DamageClass.Magic;
-        Projectile.light = 0.5f; // How much light emit around the projectile
-        Projectile.usesLocalNPCImmunity = true;
+        Projectile.penetrate = 1;
+        Projectile.timeLeft = 900;
+        Projectile.light = 0f;
+        Projectile.ignoreWater = true;
+        Projectile.tileCollide = false;
         Projectile.extraUpdates = 1;
-        Projectile.timeLeft = 51;
-        // Rockets use explosive AI, ProjAIStyleID.Explosive (16). You could use that instead here with the correct AIType.
-        // But, using our own AI allows us to customize things like the dusts that the rocket creates.
-        // Projectile.aiStyle = ProjAIStyleID.Explosive;
-        // AIType = ProjectileID.RocketI;
+    }
+
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.WriteVector2(targetPos);
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        targetPos = reader.ReadVector2();
+    }
+
+    public override void OnSpawn(IEntitySource source)
+    {
+        if (Projectile.owner == Main.myPlayer)
+        {
+            targetPos = Main.player[Projectile.owner].GetHCPlayer().MousePosition;
+            Projectile.netUpdate = true;
+        }
+
+        switch ((int)tier)
+        {
+            case 1:
+                Projectile.ArmorPenetration = 15;
+                poolTime = 540f;
+                plasmaColor = new(119, 0, 255);
+                break;
+            case 2:
+                Projectile.ArmorPenetration = 25;
+                poolTime = 1000f;
+                plasmaColor = new(221, 0, 101);
+                break;
+            default:
+                Projectile.ArmorPenetration = 10;
+                poolTime = 240f;
+                plasmaColor = new(109, 255, 0);
+                break;
+        }
+
+        if (Main.dedServ)
+            return;
+
+        Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+        Color glowCol = Color.Lerp(plasmaColor, Color.White, 0.45f);
+
+        for (int i = 0; i < 6; i++)
+        {
+            Vector2 offset = Main.rand.NextVector2Circular(8f, 8f);
+            Vector2 vel = Projectile.velocity * Main.rand.NextFloat(0.9f, 1.5f) + Main.rand.NextVector2Circular(2f, 2f);
+            ParticleSystem.SpawnParticle<BeforeProjectilesParticleRendererLayered>(
+                ParticleID.Plasma,
+                Projectile.Center + offset,
+                vel,
+                plasmaColor,
+                1f,
+                Main.rand.NextFloat(0.6f, 1f) + tier * 0.12f,
+                data0: Main.rand.NextFloat(7f, 13f)
+            );
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 vel = dir.RotatedByRandom(0.55f) * Main.rand.NextFloat(6f, 13f);
+            ParticleSystem.SpawnParticle(ParticleID.Streak, Projectile.Center, vel, glowCol, 0.9f, Main.rand.NextFloat(0.45f, 0.8f), data0: Main.rand.NextFloat(6f, 10f));
+        }
     }
 
     public override void AI()
     {
-        int frameSpeed = 8;
+        if (Projectile.velocity.LengthSquared() > 0.01f)
+            Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
-        Projectile.frameCounter++;
-
-        if (Projectile.frameCounter >= frameSpeed)
+        if (targetPos != Vector2.Zero)
         {
-            Projectile.frameCounter = 0;
-            Projectile.frame++;
-
-            if (Projectile.frame >= Main.projFrames[Projectile.type])
+            float speed = Projectile.velocity.Length();
+            float dist = Projectile.Distance(targetPos);
+            if (dist <= MathF.Max(16f, speed * 1.15f) || (dist < 110f && Vector2.Dot(targetPos - Projectile.Center, Projectile.velocity) <= 0f))
             {
-                Projectile.frame = 0;
+                Projectile.Center = targetPos;
+                Projectile.Kill();
+                return;
             }
         }
 
-        // If timeLeft is <= 3, then explode the rocket.
-        if (Projectile.owner == Main.myPlayer && Projectile.timeLeft <= 3)
+        if (Main.dedServ)
+            return;
+
+        float clusterRadius = 6f + tier * 2.5f;
+        float sizeBonus = tier * 0.14f;
+
+        for (int i = 0; i < 2; i++)
         {
-            Projectile.PrepareBombToBlow();
-        }
-        else
-        {
-            // Spawn dusts if the rocket is moving at or greater than half of its max speed.
-            if (Math.Abs(Projectile.velocity.X) >= 8f || Math.Abs(Projectile.velocity.Y) >= 8f)
-            {
-                for (int i = 0; i < 2; i++)
-                {
-                    float posOffsetX = 0f;
-                    float posOffsetY = 0f;
-                    if (i == 1)
-                    {
-                        posOffsetX = Projectile.velocity.X * 0.5f;
-                        posOffsetY = Projectile.velocity.Y * 0.5f;
-                    }
-
-                    // Used by the liquid rockets which leave trails of their liquid instead of fire.
-                    // if (fireDust.type == Dust.dustWater()) {
-                    //	fireDust.scale *= 0.65f;
-                    //	fireDust.velocity += Projectile.velocity * 0.1f;
-                    // }
-
-                    // Spawn smoke dusts at the back of the rocket.
-                    Dust smokeDust = Dust.NewDustDirect(new Vector2(Projectile.position.X + 3f + posOffsetX, Projectile.position.Y + 3f + posOffsetY) - Projectile.velocity * 0.5f, Projectile.width - 8, Projectile.height - 8, DustType<UraniumDust>(), 0f, 0f, 100, default, 0.35f);
-                    smokeDust.fadeIn = 1f + Main.rand.Next(5) * 0.1f;
-                    smokeDust.velocity *= 0.05f;
-                }
-            }
-
-            // Increase the speed of the rocket if it is moving less than 1 block per second.
-            // It is not recommended to increase the number past 16f to increase the speed of the rocket. It could start no clipping through blocks.
-            // Instead, increase extraUpdates in SetDefaults() to make the rocket move faster.
-            if (Math.Abs(Projectile.velocity.X) <= 15f && Math.Abs(Projectile.velocity.Y) <= 15f)
-            {
-                Projectile.velocity *= 1.1f;
-            }
+            Vector2 offset = Main.rand.NextVector2Circular(clusterRadius, clusterRadius);
+            Vector2 vel = Projectile.velocity * Main.rand.NextFloat(1.2f, 1.65f) + Main.rand.NextVector2Circular(1.4f, 1.4f);
+            ParticleSystem.SpawnParticle<BeforeProjectilesParticleRendererLayered>(
+                ParticleID.Plasma,
+                Projectile.Center + offset,
+                vel,
+                plasmaColor,
+                1f,
+                Main.rand.NextFloat(0.65f, 1.05f) + sizeBonus,
+                data0: Main.rand.NextFloat(6f, 11f)
+            );
         }
 
-        // Rotate the rocket in the direction that it is moving.
-        if (Projectile.velocity != Vector2.Zero)
+        if (Main.rand.NextBool(3))
         {
-            Projectile.rotation = (float)Math.Atan2(Projectile.velocity.Y, Projectile.velocity.X) + MathHelper.PiOver2;
-        }
-    }
-
-    // When the rocket hits a tile, NPC, or player, get ready to explode.
-    public override bool OnTileCollide(Vector2 oldVelocity)
-    {
-        Projectile.velocity *= 0f; // Stop moving so the explosion is where the rocket was.
-        Projectile.timeLeft = 3; // Set the timeLeft to 3 so it can get ready to explode.
-        return false; // Returning false is important here. Otherwise the projectile will die without being resized (no blast radius).
-    }
-
-    public override void PrepareBombToBlow()
-    {
-        Projectile.tileCollide = false; // This is important or the explosion will be in the wrong place if the rocket explodes on slopes.
-        Projectile.alpha = 255; // Make the rocket invisible.
-
-        // Resize the hitbox of the projectile for the blast "radius".
-        // Rocket I: 128, Rocket III: 200, Mini Nuke Rocket: 250
-        // Measurements are in pixels, so 128 / 16 = 8 tiles.
-        Projectile.Resize(104, 104);
-        // Set the knockback of the blast.
-        // Rocket I: 8f, Rocket III: 10f, Mini Nuke Rocket: 12f
-        Projectile.knockBack = 8f;
-    }
-
-    public override void OnKill(int timeLeft)
-    {
-        // Vanilla code takes care ensuring that in For the Worthy or Get Fixed Boi worlds the blast can damage other players because
-        // this projectile is ProjectileID.Sets.Explosive[Type] = true;. It also takes care of hurting the owner. The Projectile.PrepareBombToBlow
-        // and Projectile.HurtPlayer methods can be used directly if needed for a projectile not using ProjectileID.Sets.Explosive
-
-        // Play an exploding sound.
-        SoundEngine.PlaySound(SoundID.Item14, Projectile.position);
-
-        // Resize the projectile again so the explosion dust and gore spawn from the middle.
-        // Rocket I: 22, Rocket III: 80, Mini Nuke Rocket: 50
-        Projectile.Resize(22, 22);
-
-        // Spawn a bunch of smoke dusts.
-        for (int i = 0; i < 15; i++)
-        {
-            Dust smokeDust = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustType<UraniumDust>(), 0f, 0f, 100, default, 1.25f);
-            smokeDust.velocity *= 1.33f;
+            Vector2 sparkPos = Projectile.Center + Main.rand.NextVector2Circular(clusterRadius, clusterRadius);
+            Vector2 sparkVel = Projectile.velocity * Main.rand.NextFloat(0.5f, 1f) + Main.rand.NextVector2Circular(2.5f, 2.5f);
+            ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(
+                ParticleID.Glowy,
+                sparkPos,
+                sparkVel,
+                Color.Lerp(plasmaColor, Color.White, 0.5f),
+                0.9f,
+                Main.rand.NextFloat(0.35f, 0.6f) + tier * 0.08f,
+                data0: 12f,
+                data1: 1f,
+                data2: 6f,
+                data3: 0.9f
+            );
         }
 
-        // Spawn a bunch of fire dusts.
-        for (int j = 0; j < 25; j++)
-        {
-            Dust fireDust = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustType<UraniumDust>(), 0f, 0f, 100, default, 2.75f);
-            fireDust.noGravity = true;
-            fireDust.velocity *= 6.75f;
-            fireDust = Dust.NewDustDirect(Projectile.position, Projectile.width, Projectile.height, DustType<UraniumDust>(), 0f, 0f, 100, default, 1.25f);
-            fireDust.velocity *= 2.9f;
-        }
-
-        Vector2 velocity = Projectile.velocity.RotatedBy(MathHelper.ToRadians(0));
-        Vector2 Peanits = Projectile.Center - new Vector2(Main.rand.NextFloat(0, 0));
-        Projectile.NewProjectile(Projectile.GetSource_FromThis(), Peanits, velocity,
-            ProjectileType<PlasmaPool>(), (int)(Projectile.damage * 0.5f), Projectile.knockBack, Projectile.owner);
+        Vector3 lightTint = Vector3.Lerp(plasmaColor.ToVector3(), Vector3.One, 0.35f);
+        float lightPower = 1.2f + tier * 0.3f;
+        Lighting.AddLight(Projectile.Center, lightTint * lightPower);
+        Lighting.AddLight(Projectile.Center - Projectile.velocity * 0.5f, lightTint * (lightPower * 0.75f));
     }
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        target.AddBuff(BuffType<RadPoisoning>(), 250);
-        target.immune[Projectile.owner] = 4;
+        if (Main.dedServ)
+            return;
+
+        Projectile.Kill();
+
+        Color glowCol = Color.Lerp(plasmaColor, Color.White, 0.45f);
+        LemonUtils.QuickScreenShake(Projectile.Center, tier * 1.2f, 10f, 6, 900f, "PlasmaHit");
+
+        for (int i = 0; i < 6; i++)
+        {
+            Vector2 dir = Main.rand.NextVector2Unit();
+            ParticleSystem.SpawnParticle(ParticleID.Streak, Projectile.Center, dir * Main.rand.NextFloat(8f, 16f), glowCol, 0.95f, Main.rand.NextFloat(0.5f, 0.85f), data0: Main.rand.NextFloat(7f, 11f));
+        }
+
+        for (int i = 0; i < 4; i++)
+        {
+            Vector2 dir = Main.rand.NextVector2Unit();
+            ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(ParticleID.Glowy, Projectile.Center, dir * Main.rand.NextFloat(4f, 10f), glowCol, 0.9f, Main.rand.NextFloat(0.45f, 0.75f), data0: 14f, data1: 1f, data2: 8f, data3: 0.9f);
+        }
     }
 
-    // Rocket II explosion that damages tiles.
-    //if (Projectile.owner == Main.myPlayer) {
-    //	int blastRadius = 3; // Rocket IV: 5, Mini Nuke Rocket II: 7
+    public override bool? CanDamage() => true;
 
-    //	int minTileX = (int)(Projectile.Center.X / 16f - blastRadius);
-    //	int maxTileX = (int)(Projectile.Center.X / 16f + blastRadius);
-    //	int minTileY = (int)(Projectile.Center.Y / 16f - blastRadius);
-    //	int maxTileY = (int)(Projectile.Center.Y / 16f + blastRadius);
+    public override void OnKill(int timeLeft)
+    {
+        if (Projectile.owner == Main.myPlayer)
+        {
+            Projectile.NewProjectile(
+                Projectile.GetSource_FromThis(),
+                Projectile.Center,
+                Vector2.Zero,
+                ProjectileType<PlasmaPool>(),
+                Projectile.damage,
+                Projectile.knockBack,
+                Projectile.owner,
+                tier,
+                poolTime
+            );
+        }
 
-    // Make sure the tiles are inside the world.
-    // Utils.ClampWithinWorld(ref minTileX, ref maxTileX, ref minTileY, ref maxTileY);
+        if (Main.dedServ)
+            return;
 
-    // Check to see if the walls should be destroyed, too.
-    //	bool wallSplode = Projectile.ShouldWallExplode(Projectile.position, blastRadius, minTileX, maxTileX, minTileY, maxTileY);
-    // Do the damage.
-    //	Projectile.ExplodeTiles(Projectile.position, blastRadius, minTileX, maxTileX, minTileY, maxTileY, wallSplode);
-    //}
+        SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.25f - tier * 0.25f, Volume = 0.85f + tier * 0.15f }, Projectile.Center);
+        SoundEngine.PlaySound(SoundID.Item93 with { Pitch = 0.1f - tier * 0.2f, Volume = 0.7f + tier * 0.15f }, Projectile.Center);
+
+        LemonUtils.QuickScreenShake(Projectile.Center, 5f + tier * 3.5f, 11f, 12 + (int)tier * 5, 1800f, "PlasmaImpact");
+
+        Color glowCol = Color.Lerp(plasmaColor, Color.White, 0.45f);
+        Vector2 forwardBias = Projectile.velocity * 0.18f;
+        int burstCount = 14 + (int)tier * 6;
+
+        for (int i = 0; i < burstCount; i++)
+        {
+            Vector2 dir = Main.rand.NextVector2Unit();
+            Vector2 offset = dir * Main.rand.NextFloat(4f, 16f + tier * 8f);
+            Vector2 vel = dir * Main.rand.NextFloat(3.5f, 9f + tier * 2.5f) + forwardBias;
+            ParticleSystem.SpawnParticle<BeforeProjectilesParticleRendererLayered>(
+                ParticleID.Plasma,
+                Projectile.Center + offset,
+                vel,
+                plasmaColor,
+                1f,
+                Main.rand.NextFloat(0.65f, 1.35f) + tier * 0.15f,
+                data0: Main.rand.NextFloat(20f, 38f)
+            );
+        }
+
+        int streakCount = 10 + (int)tier * 5;
+        for (int i = 0; i < streakCount; i++)
+        {
+            Vector2 dir = (MathHelper.TwoPi * (i / (float)streakCount) + Main.rand.NextFloat(-0.2f, 0.2f)).ToRotationVector2();
+            ParticleSystem.SpawnParticle(
+                ParticleID.Streak,
+                Projectile.Center + dir * Main.rand.NextFloat(4f, 14f),
+                dir * Main.rand.NextFloat(12f, 24f + tier * 5f),
+                glowCol,
+                1f,
+                Main.rand.NextFloat(0.65f, 1.2f) + tier * 0.15f,
+                data0: Main.rand.NextFloat(9f, 16f)
+            );
+        }
+
+        int glowCount = 8 + (int)tier * 4;
+        for (int i = 0; i < glowCount; i++)
+        {
+            Vector2 dir = Main.rand.NextVector2Unit();
+            ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(
+                ParticleID.Glowy,
+                Projectile.Center + dir * Main.rand.NextFloat(4f, 18f),
+                dir * Main.rand.NextFloat(4f, 12f + tier * 3f),
+                glowCol,
+                0.95f,
+                Main.rand.NextFloat(0.6f, 1.15f) + tier * 0.15f,
+                data0: 22f,
+                data1: 1f,
+                data2: 12f,
+                data3: 0.9f
+            );
+        }
+
+        Vector3 lightTint = Vector3.Lerp(plasmaColor.ToVector3(), Vector3.One, 0.45f);
+        Lighting.AddLight(Projectile.Center, lightTint * (2.2f + tier * 0.5f));
+    }
+
+    public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
+    {
+        if (targetHitbox.Width > 6 && targetHitbox.Height > 6)
+            targetHitbox.Inflate(-targetHitbox.Width / 6, -targetHitbox.Height / 6);
+
+        return projHitbox.Intersects(targetHitbox);
+    }
+
+    public override bool PreDraw(ref Color lightColor) => false;
 }

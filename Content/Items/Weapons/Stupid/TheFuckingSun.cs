@@ -4,13 +4,14 @@ using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Projectiles;
 using HendecamMod.Content.Rarities;
 using HendecamMod.Content.Tiles.Furniture;
-using System.Collections.Generic;
+using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Items.Weapons.Stupid;
 
 public class TheFuckingSun : ModItem
 {
     public float LobotometerCost = 36f;
+
     public override void SetDefaults()
     {
         Item.width = 33;
@@ -22,8 +23,8 @@ public class TheFuckingSun : ModItem
         Item.DamageType = GetInstance<StupidDamage>();
         Item.damage = 11111;
         Item.knockBack = 333;
-        Item.noMelee = true; // This makes it so the item doesn't do damage to enemies (the projectile does that).
-        Item.noUseGraphic = true; // Makes the item invisible while using it (the projectile is the visible part).
+        Item.noMelee = true;
+        Item.noUseGraphic = true;
         Item.ArmorPenetration = 999;
         Item.value = Item.buyPrice(gold: 99999);
         Item.rare = RarityType<Seizure2>();
@@ -36,6 +37,12 @@ public class TheFuckingSun : ModItem
             Item.useAnimation = 55;
         }
     }
+
+    public override bool CanUseItem(Player player)
+    {
+        return !TheSun.AnyActive();
+    }
+
     public override bool? UseItem(Player player)
     {
         if (player.whoAmI == Main.myPlayer)
@@ -45,6 +52,16 @@ public class TheFuckingSun : ModItem
         }
         return base.UseItem(player);
     }
+
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+    {
+        if (TheSun.AnyActive())
+            return false;
+
+        Projectile.NewProjectile(source, position, Vector2.Zero, type, damage, knockback, player.whoAmI, 0f, Main.MouseWorld.X, Main.MouseWorld.Y);
+        return false;
+    }
+
     public override Color? GetAlpha(Color lightColor)
     {
         return Color.White;
@@ -54,11 +71,12 @@ public class TheFuckingSun : ModItem
     {
         Recipe recipe = CreateRecipe();
 
-        if (ModLoader.TryGetMod("CalamityMod", out Mod CalMerica) && CalMerica.TryFind("AshesofAnnihilation", out ModItem AshesofAnnihilation)
-                                                                  && CalMerica.TryFind("AuricBar", out ModItem AuricBar) && CalMerica.TryFind("YharonSoulFragment", out ModItem YharonSoulFragment))
+        if (ModLoader.TryGetMod("CalamityMod", out Mod CalMerica)
+            && CalMerica.TryFind("AshesofAnnihilation", out ModItem AshesofAnnihilation)
+            && CalMerica.TryFind("AuricBar", out ModItem AuricBar)
+            && CalMerica.TryFind("YharonSoulFragment", out ModItem YharonSoulFragment))
         {
             recipe = CreateRecipe();
-
             recipe.AddIngredient<TheMoon>();
             recipe.AddIngredient<FissionDrive>();
             recipe.AddIngredient(AshesofAnnihilation.Type, 5);

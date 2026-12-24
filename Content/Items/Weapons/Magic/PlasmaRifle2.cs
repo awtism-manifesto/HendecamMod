@@ -1,62 +1,76 @@
-using System.Collections.Generic;
+using HendecamMod.Common.Systems.Players;
+using HendecamMod.Common.Utilities;
 using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Projectiles;
+using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Items.Weapons.Magic;
 
 public class PlasmaRifle2 : ModItem
 {
-    public override void SetDefaults()
+    public override void SetStaticDefaults()
     {
-        // Modders can use Item.DefaultToRangedWeapon to quickly set many common properties, such as: useTime, useAnimation, useStyle, autoReuse, DamageType, shoot, shootSpeed, useAmmo, and noMelee. These are all shown individually here for teaching purposes.
-
-        // Common Properties
-        Item.width = 62; // Hitbox width of the item.
-        Item.height = 32; // Hitbox height of the item.
-        Item.scale = 0.825f;
-        Item.rare = ItemRarityID.LightPurple; // The color that the item's name will be in-game.
-        Item.value = 1395000;
-        // Use Properties
-        // Use Properties
-        Item.useTime = 17; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 17; // The length of the item's use animation in ticks (60 ticks == 1 second.)
-        Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
-        Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
-        // The sound that this item plays when used.
-        Item.UseSound = SoundID.Item92;
-        // Weapon Properties
-        Item.DamageType = DamageClass.Magic; // Sets the damage type to ranged.
-        Item.damage = 55; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
-        Item.knockBack = 4.5f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
-        Item.noMelee = true; // So the item's animation doesn't do damage.
-
-        Item.ArmorPenetration = 15;
-        Item.mana = 10;
-        // Gun Properties
-        // For some reason, all the guns in the vanilla source have this.
-        Item.shoot = ProjectileID.PurificationPowder;
-
-        Item.shootSpeed = 13.5f; // The speed of the projectile (measured in pixels per frame.)
+        Item.ResearchUnlockCount = 1;
+        FrontGunLayer.RegisterData(Item.type);
     }
 
-    public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
+    public override void SetDefaults()
     {
-        type = ProjectileType<PlutoBlob>();
+        Item.width = 62;
+        Item.height = 32;
+        Item.scale = 0.825f;
+        Item.rare = ItemRarityID.LightPurple;
+        Item.value = 1395000;
+        Item.useTime = 17;
+        Item.useAnimation = 17;
+        Item.useStyle = ItemUseStyleID.Shoot;
+        Item.autoReuse = true;
+        Item.UseSound = SoundID.Item92;
+        Item.DamageType = DamageClass.Magic;
+        Item.damage = 55;
+        Item.knockBack = 4.5f;
+        Item.noMelee = true;
+        Item.ArmorPenetration = 15;
+        Item.mana = 10;
+        Item.noUseGraphic = true;
+        Item.shoot = ProjectileType<PlasmaLaser>();
+        Item.shootSpeed = 13.5f;
     }
 
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
-
         recipe.AddIngredient<PlasmaRifle>();
         recipe.AddIngredient<PlutoniumBar>(15);
         recipe.AddTile(TileID.MythrilAnvil);
         recipe.Register();
     }
 
-    // This method lets you adjust position of the gun in the player's hands. Play with these values until it looks good with your graphics.
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+    {
+        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+        modPlayer.recoilFront = 0.125f;
+        modPlayer.recoilBack = 0.125f;
+
+        Vector2 muzzleOffset = Vector2.Normalize(velocity) * 10f;
+        position += muzzleOffset;
+
+        Projectile.NewProjectileDirect(source, position, velocity, type, damage, knockback, player.whoAmI, 1f);
+        return false;
+    }
+
+    public override void UseStyle(Player player, Rectangle heldItemFrame)
+    {
+        PlasmaRifle.Hold(player);
+    }
+
+    public override void HoldStyle(Player player, Rectangle heldItemFrame)
+    {
+        PlasmaRifle.Hold(player);
+    }
+
     public override Vector2? HoldoutOffset()
     {
-        return new Vector2(-18f, -2f);
+        return new Vector2(12f, -14f);
     }
 }

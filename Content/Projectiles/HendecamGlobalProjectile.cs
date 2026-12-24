@@ -100,8 +100,8 @@ namespace HendecamMod.Content.Projectiles
                     }
                     break;
 
-                case ProjectileItemSource.MechGun:
-                    projectile.extraUpdates = 5;
+                case ProjectileItemSource.MechGun://now that i've read up on this, this system is shit
+/*                    projectile.extraUpdates = 5;
                     var laserPlayer = player.GetModPlayer<LaserCD>();
                     if (firstFrame && laserPlayer.LaserTimer > 0)
                     {
@@ -119,7 +119,7 @@ namespace HendecamMod.Content.Projectiles
                                 projectile.owner
                             );
                         }
-                    }
+                    }*/
                     break;
 
                 case ProjectileItemSource.VP70:

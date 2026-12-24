@@ -84,7 +84,8 @@ public class PlutoBlob : ModProjectile
                     // }
 
                     // Spawn smoke dusts at the back of the rocket.
-                    Dust smokeDust = Dust.NewDustDirect(new Vector2(Projectile.position.X + 3f + posOffsetX, Projectile.position.Y + 3f + posOffsetY) - Projectile.velocity * 0.5f, Projectile.width - 8, Projectile.height - 8, DustType<PlutoniumDust>(), 0f, 0f, 100, default, 0.7f);
+                    Dust smokeDust = Dust.NewDustDirect(new Vector2(Projectile.position.X + 3f + posOffsetX, Projectile.position.Y + 3f + posOffsetY) -
+                        Projectile.velocity * 0.5f, Projectile.width - 8, Projectile.height - 8, DustType<PlutoniumDust>(), 0f, 0f, 100, default, 0.7f);
                     smokeDust.fadeIn = 1f + Main.rand.Next(5) * 0.1f;
                     smokeDust.velocity *= 0.05f;
                 }
@@ -166,7 +167,7 @@ public class PlutoBlob : ModProjectile
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        target.immune[Projectile.owner] = 4;
+        target.immune[Projectile.owner] = 4;//???
         target.AddBuff(BuffType<RadPoisoning2>(), 170);
     }
     // Rocket II explosion that damages tiles.

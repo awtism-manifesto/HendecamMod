@@ -248,7 +248,7 @@ public class OrbitalDeathRay : ModProjectile
         sb.Draw(pixel, startPos, null, Color.White, BeamAngle, beamOrigin, new Vector2(len / pixel.Width, w * 0.38f / pixel.Height), SpriteEffects.None, 0f);
 
         float pulse = 1f + MathF.Sin(Main.GlobalTimeWrappedHourly * 10f) * 0.04f;
-        float tip = w * pulse;
+        float tip = w * pulse * 1.5f;
 
         if (GameShaders.Misc.TryGetValue("OrbitalDeathRayFlare", out MiscShaderData flareShader))
         {

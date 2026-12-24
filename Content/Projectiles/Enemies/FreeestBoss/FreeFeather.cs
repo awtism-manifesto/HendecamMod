@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using HendecamMod.Content.Buffs;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
@@ -42,7 +43,13 @@ public class FreeFeather : ModProjectile
         Projectile.timeLeft = 280;
         Projectile.alpha = 255;
     }
-
+    public override void OnHitPlayer(Player target, Player.HurtInfo info)
+    {
+        if (Main.rand.NextBool(3))
+        {
+            target.AddBuff(ModContent.BuffType<RadPoisoning>(), 120);
+        }
+    }
     public override bool? CanDamage() => Launched;
 
     public override void AI()

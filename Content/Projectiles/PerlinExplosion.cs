@@ -36,6 +36,10 @@ public abstract class PerlinExplosion : ModProjectile
     {
         modifiers.HitDirectionOverride = (Projectile.Center.X < target.Center.X).ToDirectionInt();
     }
+    public override void PrepareBombToBlow()
+    {
+        return;
+    }
     public override bool PreDraw(ref Color lightColor)
     {
         Main.spriteBatch.End();

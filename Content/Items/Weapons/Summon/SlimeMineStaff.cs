@@ -1,5 +1,6 @@
 using HendecamMod.Common.Systems;
 using HendecamMod.Common.Systems.Players;
+using HendecamMod.Common.Utilities;
 using HendecamMod.Content.Buffs;
 using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Items.Materials;
@@ -68,9 +69,9 @@ public class SlimeMineStaff : ModItem
     }
     public override bool CanUseItem(Player player)
     {
-        var Hplayer = player.GetModPlayer<HendecamPlayer>();
+        var modplayer = player.GetHCPlayer();
 
-        return Hplayer.lastSlotsMinion < player.maxMinions; //Shoutout to gabehaswon x2, this weapon now finally works as intended after a full year of being forgotten about
+        return modplayer.lastSlotsMinion < player.maxMinions; //Shoutout to gabehaswon x2, this weapon now finally works as intended after a full year of being forgotten about
     }
     public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
     {

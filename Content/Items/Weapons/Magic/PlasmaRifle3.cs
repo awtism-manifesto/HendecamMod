@@ -1,8 +1,8 @@
-using HendecamMod.Content.Items.Accessories;
+using HendecamMod.Common.Systems.Players;
+using HendecamMod.Common.Utilities;
 using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Projectiles;
 using HendecamMod.Content.Tiles.Furniture;
-using System.Collections.Generic;
 using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Items.Weapons.Magic;
@@ -11,78 +11,73 @@ public class PlasmaRifle3 : ModItem
 {
     public override void SetStaticDefaults()
     {
+        Item.ResearchUnlockCount = 1;
+        FrontGunLayer.RegisterData(Item.type);
+
         if (ModLoader.TryGetMod("CalamityMod", out Mod Cal) && Cal.TryFind("PlasmaRifle", out ModItem PlasmaRifle))
         {
             ItemID.Sets.ShimmerTransformToItem[Type] = PlasmaRifle.Type;
         }
     }
+
     public override void SetDefaults()
     {
-        // Modders can use Item.DefaultToRangedWeapon to quickly set many common properties, such as: useTime, useAnimation, useStyle, autoReuse, DamageType, shoot, shootSpeed, useAmmo, and noMelee. These are all shown individually here for teaching purposes.
-
-        // Common Properties
-        Item.width = 62; // Hitbox width of the item.
-        Item.height = 32; // Hitbox height of the item.
+        Item.width = 62;
+        Item.height = 32;
         Item.scale = 0.83f;
-        Item.rare = ItemRarityID.Red; // The color that the item's name will be in-game.
+        Item.rare = ItemRarityID.Red;
         Item.value = 1950000;
-        // Use Properties
-        // Use Properties
-        Item.useTime = 12; // The item's use time in ticks (60 ticks == 1 second.)
-        Item.useAnimation = 12; // The length of the item's use animation in ticks (60 ticks == 1 second.)
-        Item.useStyle = ItemUseStyleID.Shoot; // How you use the item (swinging, holding out, etc.)
-        Item.autoReuse = true; // Whether or not you can hold click to automatically use it again.
-        // The sound that this item plays when used.
+        Item.useTime = 12;
+        Item.useAnimation = 12;
+        Item.useStyle = ItemUseStyleID.Shoot;
+        Item.autoReuse = true;
         Item.UseSound = SoundID.Item92;
-        // Weapon Properties
-        Item.DamageType = DamageClass.Magic; // Sets the damage type to ranged.
-        Item.damage = 70; // Sets the item's damage. Note that projectiles shot by this weapon will use its and the used ammunition's damage added together.
-        Item.knockBack = 6.5f; // Sets the item's knockback. Note that projectiles shot by this weapon will use its and the used ammunition's knockback added together.
-        Item.noMelee = true; // So the item's animation doesn't do damage.
-
+        Item.DamageType = DamageClass.Magic;
+        Item.damage = 70;
+        Item.knockBack = 6.5f;
+        Item.noMelee = true;
         Item.ArmorPenetration = 20;
         Item.mana = 12;
-        // Gun Properties
-        // For some reason, all the guns in the vanilla source have this.
-        Item.shoot = ProjectileID.PurificationPowder;
-
-        Item.shootSpeed = 16.5f; // The speed of the projectile (measured in pixels per frame.)
-    }
-
-    public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
-    {
-        type = ProjectileType<AstaBlob>();
-    }
-
-    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
-    {
-        const int NumProjectiles = 1; // The number of projectiles that this gun will shoot.
-
-        for (int i = 0; i < NumProjectiles; i++)
-        {
-            // Rotate the velocity randomly by 30 degrees at max.
-            Vector2 newVelocity = velocity.RotatedByRandom(MathHelper.ToRadians(2.22f));
-
-            // Create a projectile.
-            Projectile.NewProjectileDirect(source, position, newVelocity, type, damage, knockback, player.whoAmI);
-        }
-
-        return false; // Return false because we don't want tModLoader to shoot projectile
+        Item.noUseGraphic = true;
+        Item.shoot = ProjectileType<PlasmaLaser>();
+        Item.shootSpeed = 16.5f;
     }
 
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();
-
         recipe.AddIngredient<PlasmaRifle2>();
         recipe.AddIngredient<AstatineBar>(18);
         recipe.AddTile<CultistCyclotronPlaced>();
         recipe.Register();
     }
 
-    // This method lets you adjust position of the gun in the player's hands. Play with these values until it looks good with your graphics.
+    public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
+    {
+        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+        modPlayer.recoilFront = 0.125f;
+        modPlayer.recoilBack = 0.125f;
+
+        Vector2 muzzleOffset = Vector2.Normalize(velocity) * 10f;
+        position += muzzleOffset;
+        Vector2 newVelocity = velocity.RotatedByRandom(MathHelper.ToRadians(2.22f));
+
+        Projectile.NewProjectileDirect(source, position, newVelocity, type, damage, knockback, player.whoAmI, 2f);
+        return false;
+    }
+
+    public override void UseStyle(Player player, Rectangle heldItemFrame)
+    {
+        PlasmaRifle.Hold(player);
+    }
+
+    public override void HoldStyle(Player player, Rectangle heldItemFrame)
+    {
+        PlasmaRifle.Hold(player);
+    }
+
     public override Vector2? HoldoutOffset()
     {
-        return new Vector2(-18f, -2f);
+        return new Vector2(12f, -14f);
     }
 }

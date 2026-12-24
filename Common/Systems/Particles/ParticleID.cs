@@ -18,6 +18,7 @@ public abstract class ParticleID
         Glowy = ParticleSystem.RegisterParticle(new GlowyParticle());
         Gas = ParticleSystem.RegisterParticle(new GasParticle());
         Flame = ParticleSystem.RegisterParticle(new FlameParticle());
+        Plasma = ParticleSystem.RegisterParticle(new PlasmaParticle());
     }
 
     public static int Count => ParticleSystem.TypesByID.Count;
@@ -47,4 +48,10 @@ public abstract class ParticleID
     /// data[0] - Duration in ticks (0 => 30)
     /// </summary>
     public static int Flame;
+
+    /// <summary>
+    /// data[1] - scale lmao
+    /// </summary>
+    public static int Plasma;
+
 }

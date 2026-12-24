@@ -3686,7 +3686,7 @@ MechanicalMurdergun: {
 	DisplayName: Mechanical Murdergun
 	Tooltip:
 		'''
-		Shoots laser swords that pierce enemy armor and are, quite frankly, pretty badass
+		Shoots laser that pierce enemy armor and are, quite frankly, pretty badass
 		Right Click to activate Drone Swarm, which causes all five probes to shoot along with the main gun for 15 seconds
 		'''
 }
@@ -5272,7 +5272,7 @@ TheFuckingSun: {
 	DisplayName: Literally The Fucking Sun
 	Tooltip:
 		'''
-		Literally throws the fucking sun at your enemy
+		Calls forth the Sun to flay your enemies
 		Uses 36 Lobotometer
 		'''
 }
@@ -5319,8 +5319,7 @@ TheMoon: {
 	DisplayName: Literally The Fucking Moon
 	Tooltip:
 		'''
-		Literally throws the fucking moon at your enemies
-		Inflicts hit enemies with Moon Burn for a long time
+		Calls forth the Moon to crush your enemies
 		Uses 18 Lobotometer
 		'''
 }
@@ -8186,4 +8185,14 @@ PykreteShiv: {
 		Set up a combo attack by throwing, finish it by stabbing
 		Completed combos deal increased damage and spawn ice shards that go in all directions
 		'''
+}
+
+AbyssWaster: {
+	DisplayName: Abyss Waster
+	Tooltip:
+	'''
+	Fires several barrages of special rockets
+	Rockets inherit the effects of all four ammo types
+	EXTREMELY UNSTABLE AND MAY NOT WORK WITH ALL AMMO TYPES
+	'''
 }

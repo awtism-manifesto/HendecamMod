@@ -1404,7 +1404,7 @@ public class FreeestBird : ModNPC
 
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    SpawnStormFeathers(0, 6, 12, -1);
+                    SpawnStormFeathers(0, 6, 14, -1);
                     NPC.netUpdate = true;
                 }
             }
@@ -1424,7 +1424,7 @@ public class FreeestBird : ModNPC
                         Tile tile = Framing.GetTileSafely(point);
                         return tile.IsActuated || Main.tileSolidTop[tile.TileType] || TileID.Sets.Platforms[tile.TileType];
                     },
-                    160f
+                    80f
                 );
 
                 tornadoCenter = ground.End;
@@ -2174,7 +2174,7 @@ public class FreeestBird : ModNPC
         int gap1 = Main.rand.Next(third);
         int gap2 = inBackground ? -1 : Main.rand.Next(third, third * 2);
         int gap3 = Main.rand.Next(third * 2, rows);
-        float spacing = 2400f / rows;
+        float spacing = rows > 1 ? 1440f / (rows - 1) : 0f;
 
         for (int r = 0; r < rows; r++)
         {
@@ -2184,7 +2184,7 @@ public class FreeestBird : ModNPC
             int side = Main.rand.NextBool() ? 1 : -1;
             Vector2 spawnPos = NPC.Center + new Vector2(side * Main.rand.NextFloat(80f, 160f), Main.rand.NextFloat(-35f, 45f));
             Vector2 vel = new(side * Main.rand.NextFloat(6f, 12f), Main.rand.NextFloat(-4f, 2f));
-            float rowY = -60f - r * spacing + Main.rand.NextFloat(-20f, 20f);
+            float rowY = -60f - r * spacing + Main.rand.NextFloat(-16f, 16f);
             float angle = baseAngle + Main.rand.NextFloat(-0.08f, 0.08f);
 
             Projectile proj = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), spawnPos, vel, type, ProjectileDamage(30), 0f, -1, nadoIdx, angle, rowY);
