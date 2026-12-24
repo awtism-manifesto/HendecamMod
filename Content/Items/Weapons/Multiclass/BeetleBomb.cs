@@ -15,7 +15,7 @@ public class BeetleBomb : ModItem
     public override void SetDefaults()
     {
         Item.damage = 40; // The damage for projectiles isn't actually 12, it actually is the damage combined with the projectile and the item together.
-        Item.DamageType = GetInstance<RangedStupidDamage>();
+        Item.DamageType = GetInstance<OmniDamage>();
         Item.useTime = 30;
         Item.useAnimation = 30;
         Item.useStyle = ItemUseStyleID.Swing;
@@ -31,10 +31,7 @@ public class BeetleBomb : ModItem
         Item.shoot = ProjectileType<BeetleBombProj>(); // The projectile that weapons fire when using this item as ammunition.
         Item.shootSpeed = 14.25f; // The speed of the projectile.
 
-        if (ModLoader.TryGetMod("ThoriumMod", out Mod ThorMerica))
-        {
-            Item.DamageType = DamageClass.Throwing;
-        }
+       
     }
     public float LobotometerCost = 9f;
     public override bool? UseItem(Player player)

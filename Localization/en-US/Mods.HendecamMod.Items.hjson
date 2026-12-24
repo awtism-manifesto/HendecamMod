@@ -2052,7 +2052,6 @@ BeetleBomb: {
 		The faster the bomb is moving when it explodes, the faster the beetles fly
 		Does not damage tiles
 		Uses 9 Braincells
-		Hendecam Mod Cross-Mod (Thorium): Now deals Throwing damage
 		'''
 }
 
@@ -3686,7 +3685,7 @@ MechanicalMurdergun: {
 	DisplayName: Mechanical Murdergun
 	Tooltip:
 		'''
-		Shoots laser that pierce enemy armor and are, quite frankly, pretty badass
+		Shoots lasers that pierce enemy armor and are, quite frankly, pretty badass
 		Right Click to activate Drone Swarm, which causes all five probes to shoot along with the main gun for 15 seconds
 		'''
 }
@@ -8190,9 +8189,9 @@ PykreteShiv: {
 AbyssWaster: {
 	DisplayName: Abyss Waster
 	Tooltip:
-	'''
-	Fires several barrages of special rockets
-	Rockets inherit the effects of all four ammo types
-	EXTREMELY UNSTABLE AND MAY NOT WORK WITH ALL AMMO TYPES
-	'''
+		'''
+		Fires several barrages of special rockets
+		Rockets inherit the effects of all four ammo types
+		EXTREMELY UNSTABLE AND MAY NOT WORK WITH ALL AMMO TYPES
+		'''
 }

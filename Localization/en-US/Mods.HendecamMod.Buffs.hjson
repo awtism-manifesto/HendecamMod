@@ -349,7 +349,7 @@ ScaldBurn: {
 }
 
 DroneSwarmCooldown: {
-	Description: Mods.HendecamMod.Buffs.DroneSwarmCooldown.Description
+	Description: Cannot activate Drone Swarm
 	DisplayName: Drone Swarm Cooldown
 }
 
@@ -360,12 +360,12 @@ PhlinxBuff: {
 
 Lucidity: {
 	DisplayName: Lucidity
-	Description: Mods.HendecamMod.Buffs.Lucidity.Description
+	Description: Lobotometer impacts vision less
 }
 
 TerminalLucidity: {
 	DisplayName: Terminal Lucidity
-	Description: Mods.HendecamMod.Buffs.TerminalLucidity.Description
+	Description: Lobotometer impacts vision MUCH less when on low health
 }
 
 RadSpeed: {

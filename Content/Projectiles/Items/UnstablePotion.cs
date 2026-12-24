@@ -1,4 +1,5 @@
-﻿using HendecamMod.Common.Systems.Particles;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Common.Systems.Particles;
 using HendecamMod.Content.Buffs;
 using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Items.Accessories;
@@ -125,6 +126,7 @@ public class UnstablePotion : ModProjectile
 }
 public class UnstablePotionBoom : ModProjectile
 {
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetStaticDefaults()
     {
         // This set handles some things for us already:

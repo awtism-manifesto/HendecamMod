@@ -35,10 +35,10 @@ public class MechanicalBeam : ModProjectile
         Projectile.light = 1f;
         Projectile.tileCollide = true;
         Projectile.timeLeft = 300;
-        Projectile.penetrate = 1;
+        Projectile.penetrate = 2;
         Projectile.extraUpdates = 5;
         Projectile.usesLocalNPCImmunity = true;
-        Projectile.localNPCHitCooldown = 10;
+        Projectile.localNPCHitCooldown = -1;
     }
 
     public override void AI()
