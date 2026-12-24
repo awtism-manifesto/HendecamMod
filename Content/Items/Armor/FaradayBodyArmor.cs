@@ -112,7 +112,7 @@ public class FlatEarthSunMoon : ModPlayer
             // Cooldown check - spawn new sentries if needed
             if (BodyUseTime <= 0 && !HasActiveSentries())
             {
-                int baseDamage = 46;
+                int baseDamage = 36;
 
                 // Spawn moon sentry
                 int moonSentry = Projectile.NewProjectile(

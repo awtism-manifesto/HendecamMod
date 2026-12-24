@@ -1,5 +1,6 @@
 ﻿using HendecamMod.Content.Buffs;
 using HendecamMod.Content.DamageClasses;
+using HendecamMod.Content.Dusts;
 
 namespace HendecamMod.Content.Projectiles.Items;
 
@@ -50,7 +51,7 @@ public class MartianSyringeGreen : ModProjectile
             Projectile.velocity.Y += 0.17f;
         }
 
-        // The projectile is rotated to face the direction of travel
+
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
         // Cap downward velocity
@@ -60,8 +61,9 @@ public class MartianSyringeGreen : ModProjectile
         }
 
        
-    }
 
+    }
+    
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         if (Main.rand.NextBool(2))

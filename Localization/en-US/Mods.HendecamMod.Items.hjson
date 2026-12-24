@@ -5863,7 +5863,7 @@ AlpinePlushieGlitterbomb: {
 	Tooltip:
 		'''
 		Throws a glitter bomb disguised as an Alpine plushie
-		The shiny glitter causes your summons to focus hit enemies, and homes in, dealing up to 150 un-negateable damage
+		The shiny glitter causes your summons to focus hit enemies, and repeatedly hits, dealing hundreds of un-negateable damage
 		Uses 5 Braincells
 		11 summon tag damage
 		'Huh, so that's why they won't tell us where glitter comes from'
@@ -6672,7 +6672,8 @@ CanofLasers: {
 	Tooltip:
 		'''
 		All projectile attacks shoot an extra laser projectile every 4th shot
-		'Why'
+		'No worms were harmed in the making of this item'
+		(Crafting this item puts the worms in your inventory)
 		'''
 }
 

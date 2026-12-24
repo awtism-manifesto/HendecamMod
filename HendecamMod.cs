@@ -175,9 +175,11 @@ public class HendecamMod : Mod
         ArmorShaders?.Clear();
         Instance = null;
     }
-
+   
     public override void HandlePacket(BinaryReader reader, int whoAmI)
     {
         CardGameManager.Instance.HandlePacket(reader, whoAmI);
+
+       
     }
 }

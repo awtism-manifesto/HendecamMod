@@ -10,11 +10,7 @@ using Terraria.ModLoader;
 
 namespace HendecamMod.Content.Items
 {
-    // This class showcases a "pickup". Also known as a power-up.
-    // Pickup refers to items that don't enter then inventory when picked up, but rather have some other effect when obtained.
-    // Pickups usually provide resources to the player, such as hearts providing life or stars providing mana. Nebula armor boosters are another example.
-    // This example drops from enemies when Example Resource is low, similar to how hearts and stars only drop if the player is lacking health or mana.
-    // See ExampleResourcePickupGlobalNPC for the item drop code.
+    
     public class BrainMatter : ModItem
     {
 
@@ -35,9 +31,13 @@ namespace HendecamMod.Content.Items
         }
         public override bool OnPickup(Player player)
         {
-            // When the item is picked up, heal the player's ExampleResource stat and spawn and sync the corresponding CombatText
+
             var loboPlayer = player.GetModPlayer<LobotometerPlayer>();
-            loboPlayer.Current -= 67;
+            if (loboPlayer.Current <= 0)
+            {
+                loboPlayer.Current -= 67;
+            }
+          
 
             // We need to play this ourselves since we are returning false meaning it won't play automatically.
             SoundEngine.PlaySound(SoundID.Grab, player.Center);

@@ -1,5 +1,6 @@
 ﻿using HendecamMod.Content.Buffs;
 using HendecamMod.Content.DamageClasses;
+using HendecamMod.Content.Dusts;
 
 namespace HendecamMod.Content.Projectiles.Items;
 
@@ -58,10 +59,10 @@ public class MartianSyringeRed : ModProjectile
         {
             Projectile.velocity.Y = 24f;
         }
+        
 
-       
     }
-
+    
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
         if (Main.rand.NextBool(2))
