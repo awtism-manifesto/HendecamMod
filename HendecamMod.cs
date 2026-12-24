@@ -4,6 +4,7 @@ global using Terraria;
 global using Terraria.ID;
 global using Terraria.ModLoader;
 global using static Terraria.ModLoader.ModContent;
+using HendecamMod.Networking;
 using HendecamMod.Networking.Packets;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -175,11 +176,20 @@ public class HendecamMod : Mod
         ArmorShaders?.Clear();
         Instance = null;
     }
-   
+
+    public const byte NetSystemChannel = byte.MaxValue;
+
     public override void HandlePacket(BinaryReader reader, int whoAmI)
     {
-        CardGameManager.Instance.HandlePacket(reader, whoAmI);
+        long startPos = reader.BaseStream.Position;
+        byte header = reader.ReadByte();
+        if (header == NetSystemChannel)
+        {
+            NetSystem.HandlePacket(reader, whoAmI);
+            return;
+        }
 
-       
+        reader.BaseStream.Position = startPos;
+        CardGameManager.Instance.HandlePacket(reader, whoAmI);
     }
 }

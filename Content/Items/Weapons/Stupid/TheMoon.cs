@@ -3,6 +3,8 @@ using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Items.Accessories;
 using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Projectiles;
+using HendecamMod.Networking;
+using HendecamMod.Networking.Packets;
 using Terraria.DataStructures;
 
 namespace HendecamMod.Content.Items.Weapons.Stupid;
@@ -34,24 +36,22 @@ public class TheMoon : ModItem
 
     public override bool CanUseItem(Player player)
     {
-        return !TheFuckingMoon.AnyActive();
-    }
-
-    public override bool? UseItem(Player player)
-    {
-        if (player.whoAmI == Main.myPlayer)
-        {
-            player.GetModPlayer<LobotometerPlayer>()
-                  .AddLobotometer(LobotometerCost);
-        }
-        return base.UseItem(player);
+        return !TheFuckingMoon.AnyActive() && !TheFuckingMoon.IsSpawnPending();
     }
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
-        if (TheFuckingMoon.AnyActive())
+        if (player.whoAmI != Main.myPlayer || TheFuckingMoon.AnyActive() || TheFuckingMoon.IsSpawnPending())
             return false;
 
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            TheFuckingMoon.MarkSpawnPending();
+            NetSystem.SendPacket(new CelestialSpawnPacket(false, Main.MouseWorld, damage, knockback, LobotometerCost));
+            return false;
+        }
+
+        player.GetModPlayer<LobotometerPlayer>().AddLobotometer(LobotometerCost);
         Projectile.NewProjectile(source, position, Vector2.Zero, type, damage, knockback, player.whoAmI, 0f, Main.MouseWorld.X, Main.MouseWorld.Y);
         return false;
     }

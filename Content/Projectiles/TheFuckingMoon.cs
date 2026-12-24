@@ -29,6 +29,9 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
     public bool HidesSkyMoon => fromNight && Projectile.active;
     public float LightLoss { get; private set; }
 
+    private static uint pendingUntil;
+
+    private bool clientInit;
     private bool fromNight;
     private bool useSkyMoon;
     private bool impacted;
@@ -68,6 +71,10 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
         }
         return false;
     }
+
+    public static bool IsSpawnPending() => pendingUntil > Main.GameUpdateCount && pendingUntil - Main.GameUpdateCount <= 30u;
+    public static void MarkSpawnPending() => pendingUntil = Main.GameUpdateCount + 20u;
+    public static void ClearSpawnPending() => pendingUntil = 0u;
 
     public override void SetStaticDefaults()
     {
@@ -161,12 +168,70 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
 
         if (!Main.dedServ)
         {
+            clientInit = true;
+            ClearSpawnPending();
             Player owner = Main.player[Projectile.owner];
             SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.35f, Volume = 0.9f }, owner.active ? owner.Center : TargetPos);
             LemonUtils.QuickScreenShake(startPos, 4f, 9f, 12, 6000f, "TheFuckingMoonApproach");
         }
 
         Projectile.netUpdate = true;
+    }
+
+    private bool IsDuplicate()
+    {
+        foreach (Projectile p in Main.ActiveProjectiles)
+        {
+            if (p.whoAmI == Projectile.whoAmI || p.type != Type || p.ModProjectile is not TheFuckingMoon other)
+                continue;
+
+            if (other.State > State || (other.State == State && (other.timer > timer || (other.timer == timer && p.whoAmI < Projectile.whoAmI))))
+                return true;
+        }
+        return false;
+    }
+
+    private void InitClient()
+    {
+        clientInit = true;
+        ClearSpawnPending();
+
+        if (State == 0 && timer <= 8f)
+        {
+            if (fromNight && SkySunMoonDetour.IsSkyMoonOnScreen())
+            {
+                useSkyMoon = true;
+                originPos = SkySunMoonDetour.GetSkyWorldPos();
+                startPos = originPos;
+                moonScale = SkyScale();
+                Projectile.rotation = SkySunMoonDetour.SkyMoonRot;
+                fullPhaseBlend = 0f;
+                inBG = true;
+            }
+            else
+            {
+                useSkyMoon = false;
+                moonScale = 2.6f;
+                fullPhaseBlend = 1f;
+                inBG = false;
+            }
+
+            Projectile.Center = startPos;
+
+            Player owner = Main.player[Projectile.owner];
+            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.35f, Volume = 0.9f }, owner.active ? owner.Center : TargetPos);
+            LemonUtils.QuickScreenShake(startPos, 4f, 9f, 12, 6000f, "TheFuckingMoonApproach");
+
+            if (Projectile.owner == Main.myPlayer && Main.netMode == NetmodeID.MultiplayerClient)
+                Projectile.netUpdate = true;
+        }
+        else
+        {
+            useSkyMoon = fromNight && SkySunMoonDetour.HasLiveSkyMoon;
+            fullPhaseBlend = 1f;
+            if (State == 2)
+                moonScale = maxMoonScale;
+        }
     }
 
     public override bool? CanDamage() => State == 1 || (State == 2 && timer <= 8f);
@@ -188,6 +253,15 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
 
     public override void AI()
     {
+        if (Main.netMode != NetmodeID.MultiplayerClient && IsDuplicate())
+        {
+            Projectile.Kill();
+            return;
+        }
+
+        if (!Main.dedServ && !clientInit)
+            InitClient();
+
         Projectile.timeLeft = Math.Max(Projectile.timeLeft, 60);
 
         if (spawnGlow > 0f)
@@ -582,7 +656,7 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
 
     public void DrawInSurfaceBG(SpriteBatch spriteBatch, Vector2 screenPos, Color lightColor)
     {
-        if (!inBG)
+        if (!clientInit || !inBG)
             return;
 
         drewBG = true;
@@ -592,6 +666,9 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
 
     public override bool PreDraw(ref Color lightColor)
     {
+        if (!clientInit)
+            return false;
+
         if (inBG && drewBG)
         {
             drewBG = false;

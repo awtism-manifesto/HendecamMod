@@ -58,20 +58,22 @@ public class PulsePistols : ModItem
     public static void Hold(Player player)
     {
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-        Vector2 mouse = modPlayer.MousePosition;
+        Vector2 mouse = FrontGunLayer.GetSyncedMouse(player, modPlayer);
 
-        if (mouse.X < player.Center.X)
-            player.direction = -1;
-        else
-            player.direction = 1;
+        player.direction = mouse.X < player.Center.X ? -1 : 1;
 
-        float rotation = (Vector2.Normalize(mouse - player.MountedCenter) * player.direction).ToRotation();
+        float rotation = ((mouse - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction) * player.direction).ToRotation();
         player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilFront * player.direction - MathHelper.PiOver2 * player.direction);
         player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilBack * player.direction - MathHelper.PiOver2 * player.direction);
     }
-
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {
+        if (player.ItemAnimationJustStarted)
+        {
+            HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+            modPlayer.recoilFront = 0.2f;
+            modPlayer.recoilBack = 0.2f;
+        }
         Hold(player);
     }
     public override void HoldStyle(Player player, Rectangle heldItemFrame)
@@ -82,11 +84,6 @@ public class PulsePistols : ModItem
     {
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
         attackCycle = ++attackCycle % 2;
-
-        modPlayer.recoilFront = 0.2f;
-
-        
-        modPlayer.recoilBack = 0.2f;
         
         const int NumProjectiles = 2; // The number of projectiles that this gun will shoot.
         

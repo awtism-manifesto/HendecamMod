@@ -171,7 +171,7 @@ public class PlasmaLaser : ModProjectile
         Projectile.Kill();
 
         Color glowCol = Color.Lerp(plasmaColor, Color.White, 0.45f);
-        LemonUtils.QuickScreenShake(Projectile.Center, tier * 1.2f, 10f, 6, 900f, "PlasmaHit");
+        LemonUtils.QuickScreenShake(Projectile.Center, tier * 0.5f, 10f, 6, 900f, "PlasmaHit");
 
         for (int i = 0; i < 6; i++)
         {
@@ -211,7 +211,7 @@ public class PlasmaLaser : ModProjectile
         SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.25f - tier * 0.25f, Volume = 0.85f + tier * 0.15f }, Projectile.Center);
         SoundEngine.PlaySound(SoundID.Item93 with { Pitch = 0.1f - tier * 0.2f, Volume = 0.7f + tier * 0.15f }, Projectile.Center);
 
-        LemonUtils.QuickScreenShake(Projectile.Center, 5f + tier * 3.5f, 11f, 12 + (int)tier * 5, 1800f, "PlasmaImpact");
+        LemonUtils.QuickScreenShake(Projectile.Center, tier * 2.5f, 11f, 12 + (int)tier * 5, 1800f, "PlasmaImpact");
 
         Color glowCol = Color.Lerp(plasmaColor, Color.White, 0.45f);
         Vector2 forwardBias = Projectile.velocity * 0.18f;

@@ -22,10 +22,11 @@ namespace HendecamMod.Common.Utilities;
 
 public sealed class FrontGunLayer : PlayerDrawLayer
 {
-    private static List<int> ItemLayerData { get; set; }
+    private static List<int> ItemLayerData { get; set; } = [];
 
     public static void RegisterData(int type)
     {
+        ItemLayerData ??= [];
         if (!ItemLayerData.Contains(type))
         {
             ItemLayerData.Add(type);
@@ -60,12 +61,27 @@ public sealed class FrontGunLayer : PlayerDrawLayer
         return true;
     }
 
+    internal static Vector2 GetSyncedMouse(Player player, HendecamPlayer modPlayer)
+    {
+        if (modPlayer.MousePosition == Vector2.Zero)
+        {
+            return player.MountedCenter + new Vector2(player.direction * 32f, 0f);
+        }
+
+        return modPlayer.MousePosition;
+    }
+
     protected override void Draw(ref PlayerDrawSet drawInfo)
     {
         Player drawPlayer = drawInfo.drawPlayer;
         HendecamPlayer modPlayer = drawPlayer.GetModPlayer<HendecamPlayer>();
 
         Item heldItem = drawInfo.heldItem;
+
+        if (ItemLayerData == null)
+        {
+            return;
+        }
 
         bool valid = false;
         foreach (var type in ItemLayerData)
@@ -98,7 +114,8 @@ public sealed class FrontGunLayer : PlayerDrawLayer
             position += new Vector2(drawPlayer.direction, drawPlayer.gravDir);
         }
 
-        float rotation = (Vector2.Normalize(modPlayer.MousePosition - drawPlayer.MountedCenter) * drawPlayer.direction).ToRotation();
+        Vector2 mouse = GetSyncedMouse(drawPlayer, modPlayer);
+        float rotation = ((mouse - drawPlayer.MountedCenter).SafeNormalize(Vector2.UnitX * drawPlayer.direction) * drawPlayer.direction).ToRotation();
 
         Vector2 origin = new(0f, texture.Height);
         SpriteEffects effects = SpriteEffects.None;
@@ -114,7 +131,7 @@ public sealed class FrontGunLayer : PlayerDrawLayer
         }
 
         float adjustedItemScale = drawPlayer.GetAdjustedItemScale(heldItem);
-        Vector2 offset = heldItem.ModItem.HoldoutOffset() ?? new Vector2();
+        Vector2 offset = heldItem.ModItem?.HoldoutOffset() ?? new Vector2();
 
         DrawData drawData = new(texture, position, sourceRectangle, drawColor, rotation - modPlayer.recoilFront * drawPlayer.direction * drawPlayer.gravDir, origin + new Vector2((offset.X - 4f) * drawPlayer.direction, (offset.Y - 4f) * drawPlayer.gravDir), adjustedItemScale, effects, 0f);
         drawInfo.DrawDataCache.Add(drawData);
@@ -123,10 +140,11 @@ public sealed class FrontGunLayer : PlayerDrawLayer
 
 public sealed class BackGunLayer : PlayerDrawLayer
 {
-    private static List<int> ItemLayerData { get; set; }
+    private static List<int> ItemLayerData { get; set; } = [];
 
     public static void RegisterData(int type)
     {
+        ItemLayerData ??= [];
         if (!ItemLayerData.Contains(type))
         {
             ItemLayerData.Add(type);
@@ -168,6 +186,11 @@ public sealed class BackGunLayer : PlayerDrawLayer
 
         Item heldItem = drawInfo.heldItem;
 
+        if (ItemLayerData == null)
+        {
+            return;
+        }
+
         bool valid = false;
         foreach (var type in ItemLayerData)
         {
@@ -199,7 +222,8 @@ public sealed class BackGunLayer : PlayerDrawLayer
             position += new Vector2(drawPlayer.direction, drawPlayer.gravDir);
         }
 
-        float rotation = (Vector2.Normalize(modPlayer.MousePosition - drawPlayer.MountedCenter) * drawPlayer.direction).ToRotation();
+        Vector2 mouse = FrontGunLayer.GetSyncedMouse(drawPlayer, modPlayer);
+        float rotation = ((mouse - drawPlayer.MountedCenter).SafeNormalize(Vector2.UnitX * drawPlayer.direction) * drawPlayer.direction).ToRotation();
 
         Vector2 origin = new(0f, texture.Height);
         SpriteEffects effects = SpriteEffects.None;
@@ -215,7 +239,7 @@ public sealed class BackGunLayer : PlayerDrawLayer
         }
 
         float adjustedItemScale = drawPlayer.GetAdjustedItemScale(heldItem);
-        Vector2 offset = heldItem.ModItem.HoldoutOffset() ?? new Vector2();
+        Vector2 offset = heldItem.ModItem?.HoldoutOffset() ?? new Vector2();
 
         DrawData drawData = new(texture, position, sourceRectangle, drawColor, rotation - modPlayer.recoilBack * drawPlayer.direction * drawPlayer.gravDir, origin + new Vector2(offset.X * drawPlayer.direction, offset.Y * drawPlayer.gravDir), adjustedItemScale, effects, 0f);
         drawInfo.DrawDataCache.Add(drawData);
