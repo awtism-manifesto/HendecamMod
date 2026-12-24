@@ -12,19 +12,19 @@ public class AR15 : ModItem
     {
         Item.ResearchUnlockCount = 1;
         FrontGunLayer.RegisterData(Item.type);
-     
     }
+
     public override void SetDefaults()
     {
-        Item.width = 62; 
+        Item.width = 62;
         Item.height = 32;
         Item.scale = 1.2f;
         Item.rare = ItemRarityID.Green;
         Item.value = 236000;
-        Item.useTime = 15; 
+        Item.useTime = 15;
         Item.useAnimation = 15;
         Item.useStyle = ItemUseStyleID.Shoot;
-        Item.autoReuse = true; 
+        Item.autoReuse = true;
         Item.UseSound = SoundID.Item41;
         Item.DamageType = DamageClass.Ranged;
         Item.damage = 20;
@@ -38,11 +38,6 @@ public class AR15 : ModItem
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
-        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-
-        modPlayer.recoilFront = 0.125f;
-        modPlayer.recoilBack = 0.125f;
-        
         const int NumProjectiles = 1; // The number of projectiles that this gun will shoot.
         Vector2 muzzleOffset = Vector2.Normalize(velocity) * 10f;
         position += muzzleOffset;
@@ -57,29 +52,36 @@ public class AR15 : ModItem
 
         return false; // Return false because we don't want tModLoader to shoot projectile
     }
+
     public static void Hold(Player player)
     {
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-        Vector2 mouse = modPlayer.MousePosition;
+        Vector2 mouse = FrontGunLayer.GetSyncedMouse(player, modPlayer);
 
-        if (mouse.X < player.Center.X)
-            player.direction = -1;
-        else
-            player.direction = 1;
+        player.direction = mouse.X < player.Center.X ? -1 : 1;
 
-        float rotation = (Vector2.Normalize(mouse - player.MountedCenter) * player.direction).ToRotation();
+        float rotation = ((mouse - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction) * player.direction).ToRotation();
         player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilFront * player.direction - MathHelper.PiOver2 * player.direction);
         player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilBack * player.direction - MathHelper.PiOver2 * player.direction);
     }
 
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {
+        if (player.ItemAnimationJustStarted)
+        {
+            HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+            modPlayer.recoilFront = 0.125f;
+            modPlayer.recoilBack = 0.125f;
+        }
+
         Hold(player);
     }
+
     public override void HoldStyle(Player player, Rectangle heldItemFrame)
     {
         Hold(player);
     }
+
     public override void AddRecipes()
     {
         Recipe recipe = CreateRecipe();

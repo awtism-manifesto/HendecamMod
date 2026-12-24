@@ -8190,9 +8190,9 @@ PykreteShiv: {
 AbyssWaster: {
 	DisplayName: Abyss Waster
 	Tooltip:
-	'''
-	Fires several barrages of special rockets
-	Rockets inherit the effects of all four ammo types
-	EXTREMELY UNSTABLE AND MAY NOT WORK WITH ALL AMMO TYPES
-	'''
+		'''
+		Fires several barrages of special rockets
+		Rockets inherit the effects of all four ammo types
+		EXTREMELY UNSTABLE AND MAY NOT WORK WITH ALL AMMO TYPES
+		'''
 }

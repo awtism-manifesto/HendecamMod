@@ -44,6 +44,17 @@ public class AbyssWaster : ModItem
         Item.noUseGraphic = true;
     }
 
+    public override bool CanUseItem(Player player)
+    {
+        for (int i = 0; i < RequiredAmmos.Length; i++)
+        {
+            if (!TryFindAmmo(player, RequiredAmmos[i], out _))
+                return false;
+        }
+
+        return HasEnoughMana(player, 10);
+    }
+
     public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
     {
         float ammoSum = 0f;
@@ -90,7 +101,7 @@ public class AbyssWaster : ModItem
 
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
-        if (player.itemAnimation >= player.itemAnimationMax - 1)
+        if (player.ItemAnimationJustStarted)
             burstStep = 0;
 
         if (burstStep >= 3)
@@ -100,17 +111,21 @@ public class AbyssWaster : ModItem
         for (int i = 0; i < 4; i++)
         {
             if (!TryFindAmmo(player, RequiredAmmos[i], out chosen[i]))
+            {
+                player.itemAnimation = 0;
+                player.itemTime = 0;
                 return false;
+            }
         }
 
         if (!player.CheckMana(Item, 10, pay: true))
+        {
+            player.itemAnimation = 0;
+            player.itemTime = 0;
             return false;
+        }
 
         player.manaRegenDelay = (int)player.maxRegenDelay;
-
-        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-        modPlayer.recoilFront = 0.1f + 0.2f * (burstStep);
-        modPlayer.recoilBack = 0.1f + 0.2f * (burstStep);
 
         int[] projTypes = new int[4];
         float extraSpeed = 0f;
@@ -120,9 +135,17 @@ public class AbyssWaster : ModItem
             extraSpeed += chosen[i].shootSpeed + bonusSpeed;
             ConsumeOne(player, chosen[i], projTypes[i]);
         }
+
         int set = burstStep++;
+
+        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+        float recoil = 0.1f + 0.2f * set;
+        modPlayer.recoilFront = recoil;
+        modPlayer.recoilBack = recoil;
+
         int count = 5 - set;
         float spacing = set == 0 ? 18f : set == 1 ? 14f : 10f;
+        float spreadRad = MathHelper.ToRadians(set == 0 ? 50f : set == 1 ? 40f : 30f);
         float mult = set == 0 ? 1f : set == 1 ? 1.25f : 1.66f;
 
         Vector2 dir = velocity.SafeNormalize(Vector2.UnitX);
@@ -146,7 +169,6 @@ public class AbyssWaster : ModItem
             spawnBase += muzzle;
 
         Vector2 perp = dir.RotatedBy(MathHelper.PiOver2);
-        Vector2 shotVel = dir * speed;
         float halfCount = (count - 1) * 0.5f;
 
         for (int i = 0; i < count; i++)
@@ -156,9 +178,30 @@ public class AbyssWaster : ModItem
                 ? spawnBase + offsetSpawn
                 : spawnBase;
 
+            float t = count > 1 ? (i / (float)(count - 1)) - 0.5f : 0f;
+            Vector2 shotVel = dir.RotatedBy(t * spreadRad) * speed;
+
             Projectile proj = Projectile.NewProjectileDirect(source, spawnPos, shotVel, type, shotDamage, knockback, player.whoAmI, set);
             if (proj.ModProjectile is AbyssWasterProj abyss)
                 abyss.Setup(set, projTypes[0], projTypes[1], projTypes[2], projTypes[3]);
+        }
+
+        return false;
+    }
+
+    private bool HasEnoughMana(Player player, int amount)
+    {
+        if (player.CheckMana(Item, amount, pay: false))
+            return true;
+
+        if (!player.manaFlower)
+            return false;
+
+        for (int i = 0; i < 58; i++)
+        {
+            Item item = player.inventory[i];
+            if (!item.IsAir && item.stack > 0 && item.healMana > 0)
+                return true;
         }
 
         return false;
@@ -227,15 +270,12 @@ public class AbyssWaster : ModItem
 
     public static void Hold(Player player)
     {
-        HendecamPlayer modPlayer = player.GetHCPlayer();
-        Vector2 mouse = modPlayer.MousePosition;
+        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+        Vector2 mouse = FrontGunLayer.GetSyncedMouse(player, modPlayer);
 
-        if (mouse.X < player.Center.X)
-            player.direction = -1;
-        else
-            player.direction = 1;
+        player.direction = mouse.X < player.Center.X ? -1 : 1;
 
-        float rotation = (Vector2.Normalize(mouse - player.MountedCenter) * player.direction).ToRotation();
+        float rotation = ((mouse - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction) * player.direction).ToRotation();
         player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilFront * player.direction - MathHelper.PiOver2 * player.direction);
         player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilBack * player.direction - MathHelper.PiOver2 * player.direction);
     }

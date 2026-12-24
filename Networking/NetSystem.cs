@@ -21,7 +21,9 @@ public class NetSystem : ModSystem
     public override void Load()
     {
         // registers the packets into the packets list and the dictionary
-        foreach (var type in Mod.Code.GetTypes().Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(HendecamPacket))))
+        foreach (var type in Mod.Code.GetTypes()
+            .Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(HendecamPacket)))
+            .OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
             var instance = (HendecamPacket)RuntimeHelpers.GetUninitializedObject(type);
             instance.ID = packets.Count;
@@ -32,11 +34,13 @@ public class NetSystem : ModSystem
             ContentInstance.Register(instance);
         }
     }
+
     public override void Unload()
     {
         packets?.Clear();
         packetsByType?.Clear();
     }
+
     public static HendecamPacket GetPacket(byte id)
         => packets[id];
 
@@ -45,15 +49,18 @@ public class NetSystem : ModSystem
 
     public static T GetPacket<T>() where T : HendecamPacket
         => ModContent.GetInstance<T>();
+
     public static void SendPacket<T>(T packet, int ignoreClient = -1, int toClient = -1) where T : HendecamPacket
     {
         if (Main.netMode == NetmodeID.SinglePlayer)
         {
+            packet.Dispose();
             return;
         }
 
         ModPacket packetToSend = HendecamMod.Instance.GetPacket();
 
+        packetToSend.Write(HendecamMod.NetSystemChannel);
         packetToSend.Write((byte)packet.ID);
         packet.WriteAndDispose(packetToSend);
 
@@ -67,11 +74,12 @@ public class NetSystem : ModSystem
             packetToSend.Send(ignoreClient: ignoreClient, toClient: toClient);
         }
     }
+
     internal static void HandlePacket(BinaryReader reader, int sender)
     {
         byte packetId = reader.ReadByte();
 
-        if (packetId > packets.Count)
+        if (packetId >= packets.Count)
         {
             return;
         }

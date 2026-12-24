@@ -29,6 +29,9 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
     public float Brightness { get; private set; }
     public bool AtImpact => State == 2;
 
+    private static uint pendingUntil;
+
+    private bool clientInit;
     private bool fromDay;
     private bool useSkySun;
     private bool impacted;
@@ -67,6 +70,10 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
         }
         return false;
     }
+
+    public static bool IsSpawnPending() => pendingUntil > Main.GameUpdateCount && pendingUntil - Main.GameUpdateCount <= 30u;
+    public static void MarkSpawnPending() => pendingUntil = Main.GameUpdateCount + 20u;
+    public static void ClearSpawnPending() => pendingUntil = 0u;
 
     public override void SetStaticDefaults()
     {
@@ -158,12 +165,67 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
 
         if (!Main.dedServ)
         {
+            clientInit = true;
+            ClearSpawnPending();
             Player owner = Main.player[Projectile.owner];
             SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.45f, Volume = 1f }, owner.active ? owner.Center : TargetPos);
             LemonUtils.QuickScreenShake(startPos, 5f, 10f, 14, 6500f, "TheSunApproach");
         }
 
         Projectile.netUpdate = true;
+    }
+
+    private bool IsDuplicate()
+    {
+        foreach (Projectile p in Main.ActiveProjectiles)
+        {
+            if (p.whoAmI == Projectile.whoAmI || p.type != Type || p.ModProjectile is not TheSun other)
+                continue;
+
+            if (other.State > State || (other.State == State && (other.timer > timer || (other.timer == timer && p.whoAmI < Projectile.whoAmI))))
+                return true;
+        }
+        return false;
+    }
+
+    private void InitClient()
+    {
+        clientInit = true;
+        ClearSpawnPending();
+
+        if (State == 0 && timer <= 8f)
+        {
+            if (fromDay && SkySunMoonDetour.IsSkySunOnScreen())
+            {
+                useSkySun = true;
+                originPos = SkySunMoonDetour.GetSunSkyWorldPos();
+                startPos = originPos;
+                sunScale = SkyScale();
+                Projectile.rotation = SkySunMoonDetour.SkySunRot;
+                inBG = true;
+            }
+            else
+            {
+                useSkySun = false;
+                sunScale = 3.8f;
+                inBG = false;
+            }
+
+            Projectile.Center = startPos;
+
+            Player owner = Main.player[Projectile.owner];
+            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.45f, Volume = 1f }, owner.active ? owner.Center : TargetPos);
+            LemonUtils.QuickScreenShake(startPos, 5f, 10f, 14, 6500f, "TheSunApproach");
+
+            if (Projectile.owner == Main.myPlayer && Main.netMode == NetmodeID.MultiplayerClient)
+                Projectile.netUpdate = true;
+        }
+        else
+        {
+            useSkySun = fromDay && SkySunMoonDetour.HasLiveSkySun;
+            if (State == 2)
+                sunScale = maxSunScale;
+        }
     }
 
     public override bool? CanDamage() => State == 1 || (State == 2 && timer <= 12f);
@@ -183,8 +245,18 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
         target.AddBuff(BuffID.OnFire, 1250);
         target.AddBuff(BuffID.OnFire3, 1250);
     }
+
     public override void AI()
     {
+        if (Main.netMode != NetmodeID.MultiplayerClient && IsDuplicate())
+        {
+            Projectile.Kill();
+            return;
+        }
+
+        if (!Main.dedServ && !clientInit)
+            InitClient();
+
         Projectile.timeLeft = Math.Max(Projectile.timeLeft, 60);
 
         if (spawnGlow > 0f)
@@ -366,7 +438,6 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
                                 angle,
                                 i % 2 == 0 ? 1f : 0f,
                                 sweepDir
-                                
                             );
                         }
                     }
@@ -609,7 +680,7 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
 
     public void DrawInSurfaceBG(SpriteBatch spriteBatch, Vector2 screenPos, Color lightColor)
     {
-        if (!inBG)
+        if (!clientInit || !inBG)
             return;
 
         drewBG = true;
@@ -619,6 +690,9 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
 
     public override bool PreDraw(ref Color lightColor)
     {
+        if (!clientInit)
+            return false;
+
         if (inBG && drewBG)
         {
             drewBG = false;

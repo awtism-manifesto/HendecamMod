@@ -50,10 +50,6 @@ public class PlasmaRifle : ModItem
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-
-        modPlayer.recoilFront = 0.125f;
-        modPlayer.recoilBack = 0.125f;
-
         const int NumProjectiles = 1;
         Vector2 muzzleOffset = Vector2.Normalize(velocity) * 10f;
         position += muzzleOffset;
@@ -68,20 +64,24 @@ public class PlasmaRifle : ModItem
     public static void Hold(Player player)
     {
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-        Vector2 mouse = modPlayer.MousePosition;
+        Vector2 mouse = FrontGunLayer.GetSyncedMouse(player, modPlayer);
 
-        if (mouse.X < player.Center.X)
-            player.direction = -1;
-        else
-            player.direction = 1;
+        player.direction = mouse.X < player.Center.X ? -1 : 1;
 
-        float rotation = (Vector2.Normalize(mouse - player.MountedCenter) * player.direction).ToRotation();
+        float rotation = ((mouse - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction) * player.direction).ToRotation();
         player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilFront * player.direction - MathHelper.PiOver2 * player.direction);
         player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilBack * player.direction - MathHelper.PiOver2 * player.direction);
     }
 
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {
+        if (player.ItemAnimationJustStarted)
+        {
+            HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+
+            modPlayer.recoilFront = 0.125f;
+            modPlayer.recoilBack = 0.125f;
+        }
         Hold(player);
     }
     public override void HoldStyle(Player player, Rectangle heldItemFrame)
