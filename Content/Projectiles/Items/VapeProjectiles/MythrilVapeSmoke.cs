@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Global;
 using Terraria.DataStructures;
 using static HendecamMod.Content.Items.Accessories.IronLung;
@@ -7,10 +8,7 @@ namespace HendecamMod.Content.Projectiles.Items.VapeProjectiles;
 
 public class MythrilVapeSmoke : ModProjectile
 {
-    public override void SetStaticDefaults()
-    {
-       
-    }
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public override void SetDefaults()
     {

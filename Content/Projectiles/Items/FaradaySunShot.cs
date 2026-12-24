@@ -1,12 +1,13 @@
-﻿using HendecamMod.Content.Buffs;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.Buffs;
 using HendecamMod.Content.DamageClasses;
 
 namespace HendecamMod.Content.Projectiles.Items;
 
 public class FaradaySunShot : ModProjectile
 {
-    
 
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetDefaults()
     {
         Projectile.width = 13;

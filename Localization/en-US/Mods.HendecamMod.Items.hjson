@@ -3686,7 +3686,7 @@ MechanicalMurdergun: {
 	Tooltip:
 		'''
 		Shoots lasers that pierce enemy armor and are, quite frankly, pretty badass
-		Right Click to activate Drone Swarm, which causes all five probes to shoot along with the main gun for 15 seconds
+		Right Click to activate Drone Swarm, which causes five probes to shoot along with the main gun for 15 seconds
 		'''
 }
 

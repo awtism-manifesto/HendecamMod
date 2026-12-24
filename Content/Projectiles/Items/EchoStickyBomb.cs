@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.DamageClasses;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.GameContent;
 
@@ -262,6 +263,7 @@ public class EchoStickyBomb : ModProjectile
 // Separate explosion projectile for cleaner implementation
 public class EchoStickyBombExplosion : ModProjectile
 {
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetDefaults()
     {
         Projectile.width = 100;

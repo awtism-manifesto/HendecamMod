@@ -1,4 +1,6 @@
-﻿namespace HendecamMod.Content.Projectiles.Items;
+﻿using HendecamMod.Common.Systems.Assets;
+
+namespace HendecamMod.Content.Projectiles.Items;
 
 public class BladeSpawn : ModProjectile
 {
@@ -6,7 +8,7 @@ public class BladeSpawn : ModProjectile
     {
         ProjectileID.Sets.SentryShot[Type] = true;
     }
-
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetDefaults()
     {
         Projectile.width = 1; // The width of projectile hitbox

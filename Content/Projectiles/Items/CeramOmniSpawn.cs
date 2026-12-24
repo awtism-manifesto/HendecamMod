@@ -1,10 +1,12 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.DamageClasses;
 using Terraria.Audio;
 
 namespace HendecamMod.Content.Projectiles.Items;
 
 public class CeramOmniSpawn : ModProjectile
 {
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetDefaults()
     {
         Projectile.width = 1; // The width of projectile hitbox

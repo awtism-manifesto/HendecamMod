@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Dusts;
 using HendecamMod.Content.Global;
 using Terraria.DataStructures;
@@ -6,25 +7,22 @@ using static HendecamMod.Content.Items.Accessories.IronLung;
 
 namespace HendecamMod.Content.Projectiles.Items.VapeProjectiles;
 
-// This example is similar to the Wooden Arrow projectile
+
 public class GalaxyVapeSmoke : ModProjectile
 {
-    public override void SetStaticDefaults()
-    {
-       
-    }
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public override void SetDefaults()
     {
-        Projectile.width = 42; // The width of projectile hitbox
-        Projectile.height = 42; // The height of projectile hitbox
+        Projectile.width = 42; 
+        Projectile.height = 42; 
         Projectile.usesLocalNPCImmunity = true;
         Projectile.penetrate = 20;
         Projectile.localNPCHitCooldown = 11;
         Projectile.tileCollide = false;
         Projectile.friendly = true;
         Projectile.DamageType = GetInstance<StupidDamage>();
-        Projectile.timeLeft = 236;
+        Projectile.timeLeft = 292;
         Projectile.GetGlobalProjectile<VapeMark>().VapeProj = true;
         Projectile.extraUpdates = 1;
     }
@@ -36,6 +34,7 @@ public class GalaxyVapeSmoke : ModProjectile
 
 
     }
+
     public override void AI()
     {
         Player player = Main.player[Projectile.owner];
@@ -45,42 +44,45 @@ public class GalaxyVapeSmoke : ModProjectile
             Projectile.extraUpdates = 3;
         }
 
-        // --- Spiral parameters (tweak these to taste) ---
-         float angularSpeed = MathHelper.ToRadians(6);   // how fast it rotates around player
-        const float radiusGrowth = 1.75f;                       // how fast it expands outward
-        const float maxRadius = 5550f;                        // cap so it doesn't fly off forever
-        const float followSpeed = 25f;                         // how strongly it snaps to target position
+       
+        float angularSpeed = MathHelper.ToRadians(6f);
+        const float radiusGrowth = 1.5f;               
+        const float maxRadius = 980f;                
+        const float followSpeed = 25f;                 
 
-        // ai[0] = current angle, ai[1] = current radius
-        // Initialize on first tick based on spawn position
+       
         if (Projectile.localAI[0] == 0f)
         {
             Vector2 spawnOffset = Projectile.Center - player.Center;
-            Projectile.ai[0] = spawnOffset.ToRotation();       // start angle
-            Projectile.ai[1] = Math.Max(spawnOffset.Length(), 20f); // start radius
+            Projectile.ai[0] = spawnOffset.ToRotation();           
+            Projectile.ai[1] = Math.Max(spawnOffset.Length(), 20f); 
             Projectile.localAI[0] = 1f;
         }
 
-        // Advance the spiral
+       
         Projectile.ai[0] += angularSpeed;
         Projectile.ai[1] += radiusGrowth;
         if (Projectile.ai[1] > maxRadius)
             Projectile.ai[1] = maxRadius;
 
-        // Compute the target position on the spiral
+       
         Vector2 offset = Projectile.ai[0].ToRotationVector2() * Projectile.ai[1];
         Vector2 targetPos = player.Center + offset;
 
-        // Steer the projectile toward that target position
+       
         Vector2 toTarget = targetPos - Projectile.Center;
         Projectile.velocity = Vector2.Lerp(Projectile.velocity, toTarget * 0.2f, 0.375f);
-        if (Projectile.velocity.Length() > followSpeed)
-            Projectile.velocity = Vector2.Normalize(Projectile.velocity) * followSpeed;
 
-        // Rotate sprite to face travel direction
+        
+        float requiredSpeed = Projectile.ai[1] * angularSpeed + radiusGrowth;
+        float effectiveFollowSpeed = Math.Max(followSpeed, requiredSpeed * 1.5f);
+        if (Projectile.velocity.Length() > effectiveFollowSpeed)
+            Projectile.velocity = Vector2.Normalize(Projectile.velocity) * effectiveFollowSpeed;
+
+       
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
-        // --- Dust (unchanged, just kept your visuals) ---
+       
         for (int i = 0; i < 2; i++)
         {
             float posOffsetX = 0f;
@@ -121,7 +123,7 @@ public class GalaxyVapeSmoke : ModProjectile
     {
        
 
-        Projectile.damage = (int)(Projectile.damage * 0.975f);
+        Projectile.damage = (int)(Projectile.damage * 0.99f);
     }
 
    

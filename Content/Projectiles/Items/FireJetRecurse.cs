@@ -1,7 +1,10 @@
-﻿namespace HendecamMod.Content.Projectiles.Items;
+﻿using HendecamMod.Common.Systems.Assets;
+
+namespace HendecamMod.Content.Projectiles.Items;
 
 public class FireJetRecurse : ModProjectile
 {
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetDefaults()
     {
         Projectile.width = 18; // The width of projectile hitbox

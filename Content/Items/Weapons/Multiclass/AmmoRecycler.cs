@@ -1,4 +1,5 @@
 using HendecamMod.Content.DamageClasses;
+using HendecamMod.Content.Items.Materials;
 using HendecamMod.Content.Items.Weapons.Ammo;
 using HendecamMod.Content.Items.Weapons.Ranger;
 using Microsoft.Xna.Framework;
@@ -272,6 +273,8 @@ public class AmmoRecycler : ModItem
         recipe.AddIngredient<Boomshark>();
         recipe.AddIngredient<ImprovisedMortarLauncher>();
         recipe.AddIngredient<ObsidianCompoundBow>();
+        recipe.AddIngredient(ItemID.Lens, 2);
+        recipe.AddIngredient<FireDiamond>();
         recipe.AddTile(TileID.TinkerersWorkbench);
         recipe.Register();
     }

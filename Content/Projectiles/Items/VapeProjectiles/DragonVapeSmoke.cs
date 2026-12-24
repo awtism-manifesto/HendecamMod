@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Global;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.DataStructures;
@@ -10,11 +11,7 @@ namespace HendecamMod.Content.Projectiles.Items.VapeProjectiles;
 // This example is similar to the Wooden Arrow projectile
 public class DragonVapeSmoke : ModProjectile
 {
-    public override void SetStaticDefaults()
-    {
-        ProjectileID.Sets.TrailCacheLength[Projectile.type] = 8; // The length of old position to be recorded
-        ProjectileID.Sets.TrailingMode[Projectile.type] = 0; // The recording mode
-    }
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public override void SetDefaults()
     {

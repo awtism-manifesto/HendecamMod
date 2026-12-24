@@ -1,9 +1,11 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.DamageClasses;
 
 namespace HendecamMod.Content.Projectiles.Items;
 
 public class BeatSpawn : ModProjectile
 {
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetDefaults()
     {
         Projectile.width = 1; // The width of projectile hitbox

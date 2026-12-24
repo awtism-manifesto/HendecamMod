@@ -1,10 +1,11 @@
-﻿using HendecamMod.Content.DamageClasses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.DamageClasses;
 
 namespace HendecamMod.Content.Projectiles.Items;
 
 public class FargoSand : ModProjectile
 {
-   
+    public override string Texture => HendecamTextures.BlankTexturePath;
     public override void SetDefaults()
     {
         Projectile.width = 18; // The width of projectile hitbox
