@@ -1,4 +1,5 @@
 ﻿using HendecamMod.Common.Systems.Particles;
+using HendecamMod.Common.Systems.Particles.Renderers;
 using HendecamMod.Common.Utilities;
 using HendecamMod.Content.Projectiles.Enemies.FreeestBoss;
 using Microsoft.Xna.Framework;
@@ -17,16 +18,16 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace HendecamMod.Content.NPCs.Bosses;
+namespace HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 
 [AutoloadBossHead]
 public class FreeestBird : ModNPC
 {
-    public static readonly Asset<Texture2D> bodyTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBird_Body");
-    public static readonly Asset<Texture2D> headTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBird_Head");
-    public static readonly Asset<Texture2D> innerWingTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBird_InnerWing");
-    public static readonly Asset<Texture2D> outerWingTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBird_OuterWing");
-    public static readonly Asset<Texture2D> tailTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBird_Tail");
+    public static readonly Asset<Texture2D> bodyTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/FreeestBird_Body");
+    public static readonly Asset<Texture2D> headTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/FreeestBird_Head");
+    public static readonly Asset<Texture2D> innerWingTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/FreeestBird_InnerWing");
+    public static readonly Asset<Texture2D> outerWingTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/FreeestBird_OuterWing");
+    public static readonly Asset<Texture2D> tailTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/FreeestBird_Tail");
     public static readonly Asset<Texture2D> glowBallTexture = ModContent.Request<Texture2D>("HendecamMod/Assets/Textures/Misc/GlowBall");
 
     public enum ActionState
@@ -105,8 +106,12 @@ public class FreeestBird : ModNPC
     private Vector2[] beamPositions;
     private float[] beamRotations;
 
-    private bool IsSmoking => NPC.life <= NPC.lifeMax * 0.75f;
+    private bool IsSmoking => NPC.life <= NPC.lifeMax * 0.5f;
+    private float BrokenSeverity => IsSmoking ? Utils.GetLerpValue(0.5f, 0.08f, NPC.life / (float)NPC.lifeMax, true) : 0f;
     private float RenderScale => NPC.scale * MathHelper.Lerp(1f, 0.90f, screenshotDepthBlend);
+    public static bool ExpertMode => Main.expertMode;
+    public static bool MasterMode => Main.masterMode;
+    public static bool LegendaryMode => (Main.getGoodWorld || Main.zenithWorld) && Main.masterMode;
 
     private struct WingPose
     {
@@ -336,7 +341,7 @@ public class FreeestBird : ModNPC
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
         cooldownSlot = ImmunityCooldownID.Bosses;
-        return AIState is not (ActionState.Intro or ActionState.Screenshot or ActionState.Transition or ActionState.Despawn);
+        return AIState is not (ActionState.Intro or ActionState.Screenshot or ActionState.TornadoBlender or ActionState.Transition or ActionState.Despawn);
     }
 
     public override void SendExtraAI(BinaryWriter writer)
@@ -369,6 +374,7 @@ public class FreeestBird : ModNPC
 
     public override void OnSpawn(IEntitySource source)
     {
+        Main.NewText("cver");
         AIState = ActionState.Intro;
         aiTimer = 0f;
         attackTimer = 0f;
@@ -415,9 +421,9 @@ public class FreeestBird : ModNPC
 
     public int ProjectileDamage(int damage)
     {
-        if (Main.masterMode)
+        if (MasterMode)
             return (int)(damage / 3.5f);
-        if (Main.expertMode)
+        if (ExpertMode)
             return (int)(damage / 2.5f);
         return damage;
     }
@@ -491,7 +497,7 @@ public class FreeestBird : ModNPC
                 switch (AIState)
                 {
                     case ActionState.Intro: Intro(player); break;
-                    case ActionState.Chase: Chase(player); break;
+                    case ActionState.Chase: DoChase(player); break;
                     case ActionState.BigFlap: BigFlap(player); break;
                     case ActionState.BigFlapMaster: BigFlapMaster(player); break;
                     case ActionState.FeatherChomp: FeatherChomp(player); break;
@@ -536,7 +542,10 @@ public class FreeestBird : ModNPC
         if (eyeGlowBlend < 0.005f)
             eyeGlowBlend = 0f;
 
-        float targetDepth = AIState == ActionState.Screenshot && (attackCount >= 1f || attackTimer >= 25f) ? 1f : 0f;
+        float targetDepth = (AIState == ActionState.Screenshot && (attackCount >= 1f || attackTimer >= 25f))
+            || (AIState == ActionState.TornadoBlender && attackCount == 6f)
+            ? 1f
+            : 0f;
         screenshotDepthBlend = MathHelper.Lerp(screenshotDepthBlend, targetDepth, 0.10f);
         if (screenshotDepthBlend < 0.005f)
             screenshotDepthBlend = 0f;
@@ -601,36 +610,7 @@ public class FreeestBird : ModNPC
             wingBlurCount = 0;
         }
 
-        if (IsSmoking && AIState != ActionState.Transition)
-        {
-            if (Main.rand.NextBool(3))
-            {
-                Color gasColor = Color.Lerp(new Color(55, 255, 70), new Color(130, 255, 100), Main.rand.NextFloat());
-                ParticleSystem.SpawnParticle(
-                    ParticleID.Gas,
-                    GetNeckWorldPosition(leftPose, rightPose) + Main.rand.NextVector2Circular(12f, 10f),
-                    -Vector2.UnitY.RotatedByRandom(1.1f) * Main.rand.NextFloat(0.8f, 2.2f),
-                    gasColor,
-                    0.9f,
-                    Main.rand.NextFloat(0.55f, 0.85f),
-                    data0: 0.03f
-                );
-            }
-
-            if (Main.rand.NextBool(4))
-            {
-                Color gasColor = Color.Lerp(new Color(45, 240, 65), new Color(115, 255, 95), Main.rand.NextFloat());
-                ParticleSystem.SpawnParticle(
-                    ParticleID.Gas,
-                    GetWingJointWorldPosition(leftPose, rightPose) + Main.rand.NextVector2Circular(10f, 10f),
-                    -Vector2.UnitY.RotatedByRandom(1.3f) * Main.rand.NextFloat(0.8f, 2.2f),
-                    gasColor,
-                    0.9f,
-                    Main.rand.NextFloat(0.5f, 0.8f),
-                    data0: 0.03f
-                );
-            }
-        }
+        UpdateBrokenEffects(leftPose, rightPose);
     }
 
     #region Attacks
@@ -663,7 +643,7 @@ public class FreeestBird : ModNPC
         }
     }
 
-    public void Chase(Player target)
+    public void DoChase(Player target)
     {
         aiTimer++;
         landingSpreadBlend = MathHelper.Max(0f, landingSpreadBlend - 0.08f);
@@ -673,12 +653,13 @@ public class FreeestBird : ModNPC
         {
             ActionState nextAttack = (attackCycle % 5) switch
             {
-                0 => Main.masterMode && Main.rand.NextBool() ? ActionState.BigFlapMaster : ActionState.BigFlap,
-                1 => Main.masterMode && Main.rand.NextBool() ? ActionState.FeatherChompMaster : ActionState.FeatherChomp,
+                0 => MasterMode && Main.rand.NextBool() ? ActionState.BigFlapMaster : ActionState.BigFlap,
+                1 => MasterMode && Main.rand.NextBool() ? ActionState.FeatherChompMaster : ActionState.FeatherChomp,
                 2 => ActionState.FeatherCrossing,
                 3 => ActionState.Screenshot,
                 _ => ActionState.TornadoBlender
             };
+
             attackCycle++;
             SwitchState(nextAttack);
         }
@@ -686,7 +667,7 @@ public class FreeestBird : ModNPC
 
     public void BigFlap(Player target)
     {
-        int bigFlapCount = 3;
+        int bigFlapCount = MasterMode ? 5 : (ExpertMode ? 4 : 3);
 
         aiTimer++;
         attackTimer++;
@@ -733,7 +714,7 @@ public class FreeestBird : ModNPC
 
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    int featherCount = (Main.expertMode ? 12 : 10) + ((int)attackCount % 2 == 0 ? 1 : 0);
+                    int featherCount = (ExpertMode ? 12 : 8) + ((int)attackCount);
                     float spreadRad = MathHelper.ToRadians(120f);
                     int featherType = ModContent.ProjectileType<FreeFeather>();
 
@@ -784,7 +765,7 @@ public class FreeestBird : ModNPC
 
     public void BigFlapMaster(Player target)
     {
-        int bigFlapCount = 3;
+        int bigFlapCount = 5;
 
         aiTimer++;
         attackTimer++;
@@ -822,7 +803,7 @@ public class FreeestBird : ModNPC
         {
             if (attackTimer == 30f)
             {
-                NPC.velocity = new Vector2(0f, -9f);
+                NPC.velocity = new Vector2(0f, -5f);
                 BodyRecoilOffset.Y = -10f;
                 burstGlowAlpha = 1f;
 
@@ -831,7 +812,7 @@ public class FreeestBird : ModNPC
 
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    int featherCount = (int)attackCount % 2 ==0 ? 6 : 7;
+                    int featherCount = (int)attackCount % 2 == 0 ? 10 : 11;
                     float spreadRad = MathHelper.ToRadians(100f);
                     int featherType = ModContent.ProjectileType<FreeFeather>();
 
@@ -1187,7 +1168,7 @@ public class FreeestBird : ModNPC
     public void Screenshot(Player target)
     {
         int volleys = 3;
-        int ringCount = Main.expertMode ? 10 : 8;
+        int ringCount = ExpertMode ? 10 : 8;
         float ringRadius = 50f;
         float ringSpeed = 12f;
         int hopCount = 4;
@@ -1367,7 +1348,11 @@ public class FreeestBird : ModNPC
 
     public void TornadoBlender(Player target)
     {
-        float stormDuration = Main.masterMode ? 1200f : 900f;
+        float stormDuration = MasterMode ? 1200f : 900f;
+        int featherColumns = 6;
+        int flapFeatherRows = 20;
+        int bgFeatherRows = 16;
+        float featherHeightSpan = 3750f;
 
         aiTimer++;
         attackTimer++;
@@ -1404,7 +1389,7 @@ public class FreeestBird : ModNPC
 
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    SpawnStormFeathers(0, 6, 14, -1);
+                    SpawnStormFeathers(0, featherColumns, flapFeatherRows, -1, featherHeightSpan);
                     NPC.netUpdate = true;
                 }
             }
@@ -1491,7 +1476,7 @@ public class FreeestBird : ModNPC
                 }
 
                 if (Main.netMode != NetmodeID.MultiplayerClient)
-                    SpawnStormFeathers(flap, 6, 12, -1);
+                    SpawnStormFeathers(flap, featherColumns, flapFeatherRows, -1, featherHeightSpan);
             }
 
             if (attackTimer >= flapTime && Main.netMode != NetmodeID.MultiplayerClient)
@@ -1534,7 +1519,7 @@ public class FreeestBird : ModNPC
                     SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.15f, Volume = 0.85f }, NPC.Center);
             }
 
-            if (Main.masterMode && attackTimer >= 570f && attackTimer < 626f)
+            if (MasterMode && attackTimer >= 570f && attackTimer < 626f)
             {
                 float flipTimer = attackTimer - 570f;
                 SetSymmetricWingOverride(EvalFlapPose(flipTimer, 0f, 24f, 34f, 56f, WingPose.BigFlapRaise(0f)), 0.35f);
@@ -1567,7 +1552,7 @@ public class FreeestBird : ModNPC
                             nado.netUpdate = true;
                         }
 
-                        SpawnStormFeathers(0, 1, 6, blendnadoIdx, true);
+                        SpawnStormFeathers(0, 1, bgFeatherRows, blendnadoIdx, featherHeightSpan, true);
                     }
                 }
             }
@@ -1585,10 +1570,10 @@ public class FreeestBird : ModNPC
 
                     if (Main.netMode != NetmodeID.MultiplayerClient && blendnadoIdx >= 0)
                     {
-                        if (Main.masterMode && flapNum == 6)
-                            SpawnStormFeathers(0, 1, 6, blendnadoIdx, true);
-                        else if (Main.expertMode && !Main.masterMode && flapNum == 32)
-                            SpawnStormFeathers(0, 1, 6, blendnadoIdx, true);
+                        if (MasterMode && flapNum == 6)
+                            SpawnStormFeathers(0, 1, bgFeatherRows, blendnadoIdx, featherHeightSpan, true);
+                        else if (ExpertMode && !MasterMode && flapNum == 32)
+                            SpawnStormFeathers(0, 1, bgFeatherRows, blendnadoIdx, featherHeightSpan, true);
                     }
                 }
             }
@@ -1874,7 +1859,6 @@ public class FreeestBird : ModNPC
 
         if (attackTimer >= despawnEndTimer && Main.netMode != NetmodeID.MultiplayerClient)
         {
-            //remove ts later
             string message = collectedCopper > 0
                 ? $"Thank you for your valuable donation of {Main.ValueToCoins(collectedCopper)}!\nThanks to you, sand people of the third world may now receive the next barrage of missiles!"
                 : "brokeass...";
@@ -1955,6 +1939,133 @@ public class FreeestBird : ModNPC
         headLookRot = MathHelper.Lerp(headLookRot, Math.Clamp(desiredRot, -0.25f, 0.25f), 0.20f);
     }
 
+    private static float EvalTwitch(float time, float interval, float seed)
+    {
+        float shifted = time + seed;
+        float slot = MathF.Floor(shifted / interval);
+        float frac = (shifted - slot * interval) / interval;
+        float hash = MathF.Sin(slot * 127.1f + seed * 311.7f) * 43758.5453f;
+        hash -= MathF.Floor(hash);
+        if (hash < 0.35f || frac > 0.26f)
+            return 0f;
+
+        float signed = ((hash - 0.35f) / 0.65f) * 2f - 1f;
+        float env = MathF.Sin(frac / 0.26f * MathHelper.Pi);
+        return signed * env * env;
+    }
+
+    private Vector2 GetBrokenSpotWorldPosition(int spot, WingPose leftPose, WingPose rightPose)
+    {
+        Texture2D body = bodyTex.Value;
+        float scale = RenderScale;
+        Vector2 bodyWorld = GetBodyWorld(leftPose, rightPose, scale);
+
+        return spot switch
+        {
+            0 => GetNeckWorldPosition(leftPose, rightPose),
+            1 => GetWingJointWorldPosition(leftPose, rightPose, 1),
+            2 => GetWingJointWorldPosition(leftPose, rightPose, -1),
+            3 => bodyWorld + (new Vector2(body.Width * 0.33f, -body.Height * 0.22f) * scale).RotatedBy(NPC.rotation),
+            4 => bodyWorld + (new Vector2(-body.Width * 0.33f, -body.Height * 0.22f) * scale).RotatedBy(NPC.rotation),
+            5 => bodyWorld + (new Vector2(-body.Width * 0.12f, body.Height * 0.08f) * scale).RotatedBy(NPC.rotation),
+            _ => bodyWorld + (new Vector2(body.Width * 0.08f, body.Height * 0.29f) * scale).RotatedBy(NPC.rotation)
+        };
+    }
+
+    private void UpdateBrokenEffects(WingPose leftPose, WingPose rightPose)
+    {
+        if (!IsSmoking || AIState == ActionState.Transition)
+            return;
+
+        float severity = BrokenSeverity;
+        float scale = RenderScale;
+
+        int smokeChance = severity > 0.55f ? 3 : 4;
+        if (Main.rand.NextBool(smokeChance))
+        {
+            Vector2 spot = GetBrokenSpotWorldPosition(Main.rand.Next(7), leftPose, rightPose) + Main.rand.NextVector2Circular(12f, 10f);
+            bool darkSmoke = Main.rand.NextBool(3);
+            Color gasColor = darkSmoke
+                ? Color.Lerp(new Color(42, 52, 46), new Color(82, 98, 86), Main.rand.NextFloat())
+                : Color.Lerp(new Color(55, 255, 70), new Color(130, 255, 100), Main.rand.NextFloat());
+
+            ParticleSystem.SpawnParticle(
+                ParticleID.Gas,
+                spot,
+                -Vector2.UnitY.RotatedByRandom(1.25f) * Main.rand.NextFloat(0.7f, 2.1f) + NPC.velocity * 0.2f,
+                gasColor,
+                darkSmoke ? 0.65f : 0.82f,
+                Main.rand.NextFloat(0.45f, 0.80f),
+                data0: 0.032f
+            );
+        }
+
+        if (Main.rand.NextBool(severity > 0.5f ? 4 : 6))
+        {
+            Vector2 sparkPos = GetBrokenSpotWorldPosition(Main.rand.Next(7), leftPose, rightPose) + Main.rand.NextVector2Circular(7f, 7f);
+            int sputterCount = Main.rand.Next(1, 3);
+            for (int i = 0; i < sputterCount; i++)
+            {
+                Vector2 vel = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2() * Main.rand.NextFloat(5.5f, 12.5f) + new Vector2(0f, -1.8f);
+                Color sparkColor = Main.rand.NextBool(3) ? new Color(95, 255, 115) : new Color(255, 225, 110);
+                ParticleSystem.SpawnParticle(
+                    ParticleID.Streak,
+                    sparkPos,
+                    vel,
+                    sparkColor,
+                    1f,
+                    Main.rand.NextFloat(0.25f, 0.44f) * scale,
+                    data0: Main.rand.NextFloat(6f, 11f),
+                    data2: 0.28f
+                );
+            }
+        }
+
+        if (Main.rand.NextBool(Math.Max(14, (int)MathHelper.Lerp(32f, 14f, severity))))
+        {
+            Vector2 burstPos = GetBrokenSpotWorldPosition(Main.rand.Next(7), leftPose, rightPose);
+            int burstStreaks = Main.rand.Next(5, 9) + (severity > 0.5f ? 2 : 0);
+
+            for (int i = 0; i < burstStreaks; i++)
+            {
+                Vector2 vel = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2() * Main.rand.NextFloat(6.5f, 15f) + new Vector2(0f, -2.5f);
+                Color sparkColor = Main.rand.NextBool(3) ? new Color(95, 255, 115) : new Color(255, 232, 120);
+                ParticleSystem.SpawnParticle(
+                    ParticleID.Streak,
+                    burstPos + Main.rand.NextVector2Circular(5f, 5f),
+                    vel,
+                    sparkColor,
+                    1f,
+                    Main.rand.NextFloat(0.30f, 0.52f) * scale,
+                    data0: Main.rand.NextFloat(7f, 12f),
+                    data2: 0.30f
+                );
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                Color glowCol = i == 0 ? new Color(255, 250, 195) : new Color(80, 255, 100);
+                ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(
+                    ParticleID.Glowy,
+                    burstPos + Main.rand.NextVector2Circular(5f, 5f),
+                    Main.rand.NextVector2Circular(2.6f, 2.6f),
+                    glowCol,
+                    0.95f,
+                    Main.rand.NextFloat(0.32f, 0.54f) * scale,
+                    data0: 13f,
+                    data1: 2f,
+                    data2: 7f,
+                    data3: 0.88f
+                );
+            }
+
+            headLookRot = Math.Clamp(headLookRot + Main.rand.NextFloat(0.18f, 0.34f) * (Main.rand.NextBool() ? 1f : -1f), -0.5f, 0.5f);
+            BodyRecoilOffset += Main.rand.NextVector2Circular(3.8f, 3.8f);
+            if (Main.rand.NextBool(2))
+                eyeGlowBlend = MathF.Max(eyeGlowBlend, Main.rand.NextFloat(0.55f, 0.95f));
+        }
+    }
+
     private static WingPose EvalFlapPose(float timer, float start, float raiseEnd, float slamEnd, float end, WingPose recoverPose)
     {
         if (timer <= raiseEnd)
@@ -2009,6 +2120,31 @@ public class FreeestBird : ModNPC
         rightPose = rightWingOverrideBlend > 0.001f
             ? (rightWingOverrideBlend >= 0.999f ? rightWingOverride : WingPose.Lerp(basePose, rightWingOverride, rightWingOverrideBlend))
             : basePose;
+
+        if (IsSmoking && AIState != ActionState.Transition)
+        {
+            float amp = 0.65f + 0.65f * BrokenSeverity;
+            float droop = MathHelper.ToRadians(4f + 5f * BrokenSeverity);
+
+            float lInnerTwitch = EvalTwitch(HoverTimer, 27f, 3.1f) * 0.22f * amp;
+            float lOuterTwitch = EvalTwitch(HoverTimer, 21f, 11.7f) * 0.34f * amp;
+            float rInnerTwitch = EvalTwitch(HoverTimer, 23f, 19.4f) * 0.26f * amp;
+            float rOuterTwitch = EvalTwitch(HoverTimer, 18f, 29.2f) * 0.38f * amp;
+            float tailTwitch = EvalTwitch(HoverTimer, 25f, 41.8f) * 0.22f * amp;
+
+            leftPose.InnerElev += lInnerTwitch;
+            leftPose.OuterElev += lOuterTwitch;
+            leftPose.InnerSweep += lInnerTwitch * 0.5f;
+
+            rightPose.InnerElev += rInnerTwitch - droop;
+            rightPose.OuterElev += rOuterTwitch - droop * 1.25f;
+            rightPose.InnerSweep += rInnerTwitch * 0.5f;
+
+            leftPose.TailSway += tailTwitch;
+            rightPose.TailSway += tailTwitch;
+            leftPose.TailFlop += tailTwitch * 1.2f;
+            rightPose.TailFlop += tailTwitch * 1.2f;
+        }
     }
 
     private Vector2 GetBodyWorld(WingPose leftPose, WingPose rightPose, float scale)
@@ -2035,23 +2171,24 @@ public class FreeestBird : ModNPC
         return GetBodyWorld(leftPose, rightPose, scale) + new Vector2(0f, -bodyTex.Value.Height * 0.33f * scale).RotatedBy(NPC.rotation);
     }
 
-    private Vector2 GetWingJointWorldPosition(WingPose leftPose, WingPose rightPose)
+    private Vector2 GetWingJointWorldPosition(WingPose leftPose, WingPose rightPose, int side = 1)
     {
+        WingPose pose = side == -1 ? leftPose : rightPose;
         Texture2D body = bodyTex.Value;
         Texture2D innerWing = innerWingTex.Value;
         float scale = RenderScale;
         Vector2 bodyWorld = GetBodyWorld(leftPose, rightPose, scale);
 
-        float pinch = MathF.Max(0f, rightPose.Depth);
-        Vector2 shoulderWorld = bodyWorld + (new Vector2(body.Width * (0.36f - 0.05f * pinch), -body.Height * (0.24f - 0.04f * pinch)) * scale).RotatedBy(NPC.rotation);
+        float pinch = MathF.Max(0f, pose.Depth);
+        Vector2 shoulderWorld = bodyWorld + (new Vector2(side * body.Width * (0.36f - 0.05f * pinch), -body.Height * (0.24f - 0.04f * pinch)) * scale).RotatedBy(NPC.rotation);
 
-        float baseScale = scale * 1.15f * (1f + 0.12f * rightPose.Depth);
-        float innerRot = NPC.rotation - rightPose.InnerElev;
-        Vector2 innerScale = new Vector2(MathF.Max(0.28f, MathF.Abs(MathF.Cos(rightPose.InnerSweep))), 1f - 0.22f * rightPose.UpFold) * baseScale;
-        float foldT = Utils.GetLerpValue(MathHelper.ToRadians(60f), MathHelper.ToRadians(90f), rightPose.OuterSweep, true);
+        float baseScale = scale * 1.15f * (1f + 0.12f * pose.Depth);
+        float innerRot = NPC.rotation - side * pose.InnerElev;
+        Vector2 innerScale = new Vector2(MathF.Max(0.28f, MathF.Abs(MathF.Cos(pose.InnerSweep))), 1f - 0.22f * pose.UpFold) * baseScale;
+        float foldT = Utils.GetLerpValue(MathHelper.ToRadians(60f), MathHelper.ToRadians(90f), pose.OuterSweep, true);
 
         return shoulderWorld + new Vector2(
-            innerWing.Width * MathHelper.Lerp(0.78f, 0.86f, foldT) * innerScale.X,
+            side * innerWing.Width * MathHelper.Lerp(0.78f, 0.86f, foldT) * innerScale.X,
             -innerWing.Height * 0.02f * innerScale.Y
         ).RotatedBy(innerRot);
     }
@@ -2163,33 +2300,36 @@ public class FreeestBird : ModNPC
         blendnadoIdx = -1;
     }
 
-    private void SpawnStormFeathers(int col, int totalCols, int rows, int nadoIdx, bool inBackground = false)
+    private void SpawnStormFeathers(int col, int totalCols, int rows, int nadoIdx, float heightSpan, bool inBackground = false)
     {
         int type = ModContent.ProjectileType<StormFeather>();
         float baseAngle = tornadoBaseAngle + MathHelper.TwoPi * col / totalCols + Main.rand.NextFloat(-0.15f, 0.15f);
         if (inBackground)
             baseAngle = -MathHelper.PiOver2 + Main.rand.NextFloat(-0.8f, 0.8f);
 
-        int third = rows / 3;
-        int gap1 = Main.rand.Next(third);
-        int gap2 = inBackground ? -1 : Main.rand.Next(third, third * 2);
-        int gap3 = Main.rand.Next(third * 2, rows);
-        float spacing = rows > 1 ? 1440f / (rows - 1) : 0f;
+        float spacing = rows > 1 ? heightSpan / (rows - 1) : 0f;
+        int groupSize = inBackground ? 5 : 4;
 
-        for (int r = 0; r < rows; r++)
+        for (int start = 0; start < rows; start += groupSize)
         {
-            if (r == gap1 || r == gap2 || r == gap3)
-                continue;
+            int end = Math.Min(start + groupSize, rows);
+            int gap = Main.rand.Next(start, end);
 
-            int side = Main.rand.NextBool() ? 1 : -1;
-            Vector2 spawnPos = NPC.Center + new Vector2(side * Main.rand.NextFloat(80f, 160f), Main.rand.NextFloat(-35f, 45f));
-            Vector2 vel = new(side * Main.rand.NextFloat(6f, 12f), Main.rand.NextFloat(-4f, 2f));
-            float rowY = -60f - r * spacing + Main.rand.NextFloat(-16f, 16f);
-            float angle = baseAngle + Main.rand.NextFloat(-0.08f, 0.08f);
+            for (int r = start; r < end; r++)
+            {
+                if (r == gap)
+                    continue;
 
-            Projectile proj = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), spawnPos, vel, type, ProjectileDamage(30), 0f, -1, nadoIdx, angle, rowY);
-            if (proj.ModProjectile is StormFeather feather)
-                feather.SetupOrbit(Main.rand.NextFloat(-35f, 35f), Main.rand.NextFloat(-0.25f, 0.25f), inBackground);
+                int side = Main.rand.NextBool() ? 1 : -1;
+                Vector2 spawnPos = NPC.Center + new Vector2(side * Main.rand.NextFloat(80f, 160f), Main.rand.NextFloat(-35f, 45f));
+                Vector2 vel = new(side * Main.rand.NextFloat(6f, 12f), Main.rand.NextFloat(-4f, 2f));
+                float rowY = -60f - r * spacing + Main.rand.NextFloat(-16f, 16f);
+                float angle = baseAngle + Main.rand.NextFloat(-0.08f, 0.08f);
+
+                Projectile proj = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), spawnPos, vel, type, ProjectileDamage(30), 0f, -1, nadoIdx, angle, rowY);
+                if (proj.ModProjectile is StormFeather feather)
+                    feather.SetupOrbit(Main.rand.NextFloat(-35f, 35f), Main.rand.NextFloat(-0.25f, 0.25f), inBackground);
+            }
         }
     }
     #endregion
@@ -2205,7 +2345,7 @@ public class FreeestBird : ModNPC
         Color bodyColor = Color.Lerp(drawColor, drawColor.MultiplyRGBA(new Color(100, 125, 114)), screenshotDepthBlend * 0.72f);
 
         float slowPulse = 0.5f + 0.5f * MathF.Sin(time * 4f);
-        float auraIntensity = ((IsSmoking ? 0.36f : 0.18f) + burstGlowAlpha * 0.45f) * MathHelper.Lerp(1f, 0.65f, screenshotDepthBlend);
+        float auraIntensity = ((IsSmoking ? 0.34f + 0.14f * BrokenSeverity : 0.18f) + burstGlowAlpha * 0.45f) * MathHelper.Lerp(1f, 0.65f, screenshotDepthBlend);
         float auraScale = (MathHelper.Lerp(1.1f, 1.32f, slowPulse) + burstGlowAlpha * 0.65f) * scale;
         spriteBatch.Draw(glowBall, GetBodyWorld(leftPose, rightPose, scale) - screenPos, null, new Color(55, 255, 75, 0) * auraIntensity, 0f, glowOrigin, auraScale, SpriteEffects.None, 0f);
 
@@ -2254,22 +2394,30 @@ public class FreeestBird : ModNPC
             }
         }
 
-        DrawBird(spriteBatch, screenPos, NPC.Center + BodyRecoilOffset, NPC.rotation, leftPose, rightPose, headLookRot, facingRight, scale, bodyColor, explodeCharge * explodeFade);
+        float brokenShake = IsSmoking && AIState != ActionState.Transition ? MathF.Abs(EvalTwitch(HoverTimer, 29f, 53.6f)) * (0.25f + 0.25f * BrokenSeverity) : 0f;
+        float shakeStrength = MathF.Max(explodeCharge * explodeFade, brokenShake);
+        DrawBird(spriteBatch, screenPos, NPC.Center + BodyRecoilOffset, NPC.rotation, leftPose, rightPose, headLookRot, facingRight, scale, bodyColor, shakeStrength);
 
         if (IsSmoking && AIState != ActionState.Transition)
         {
-            float leakPulse = 0.5f + 0.5f * MathF.Sin(time * 8f);
-            Color leakOuter = new Color(55, 255, 70, 0) * MathHelper.Lerp(0.32f, 0.62f, leakPulse);
-            Color leakCore = new Color(210, 255, 200, 0) * MathHelper.Lerp(0.18f, 0.42f, leakPulse);
+            float severity = BrokenSeverity;
+            int[] leakSpots = [0, 1, 4, 6];
+            for (int i = 0; i < leakSpots.Length; i++)
+            {
+                if (i >= 2 && severity < 0.25f * (i - 1))
+                    continue;
 
-            Vector2 neckScreen = GetNeckWorldPosition(leftPose, rightPose) - screenPos;
-            Vector2 jointScreen = GetWingJointWorldPosition(leftPose, rightPose) - screenPos;
+                float flicker = 0.5f + 0.5f * MathF.Sin(time * (7.5f + i * 2.3f) + i * 1.9f);
+                float sputter = MathF.Sin(time * (23f + i * 5f)) > 0.75f ? 1.35f : 1f;
+                float sizeMult = i == 0 ? 1f : (i == 1 ? 0.85f : 0.70f);
+                Vector2 spotScreen = GetBrokenSpotWorldPosition(leakSpots[i], leftPose, rightPose) - screenPos;
 
-            spriteBatch.Draw(glowBall, neckScreen, null, leakOuter, 0f, glowOrigin, MathHelper.Lerp(0.28f, 0.40f, leakPulse) * scale, SpriteEffects.None, 0f);
-            spriteBatch.Draw(glowBall, neckScreen, null, leakCore, 0f, glowOrigin, 0.16f * scale, SpriteEffects.None, 0f);
+                Color leakOuter = new Color(55, 255, 70, 0) * (MathHelper.Lerp(0.24f, 0.56f, flicker) * sputter);
+                Color leakCore = new Color(210, 255, 200, 0) * (MathHelper.Lerp(0.14f, 0.38f, flicker) * sputter);
 
-            spriteBatch.Draw(glowBall, jointScreen, null, leakOuter, 0f, glowOrigin, MathHelper.Lerp(0.24f, 0.34f, leakPulse) * scale, SpriteEffects.None, 0f);
-            spriteBatch.Draw(glowBall, jointScreen, null, leakCore, 0f, glowOrigin, 0.13f * scale, SpriteEffects.None, 0f);
+                spriteBatch.Draw(glowBall, spotScreen, null, leakOuter, 0f, glowOrigin, MathHelper.Lerp(0.24f, 0.38f, flicker) * sizeMult * scale, SpriteEffects.None, 0f);
+                spriteBatch.Draw(glowBall, spotScreen, null, leakCore, 0f, glowOrigin, 0.14f * sizeMult * scale, SpriteEffects.None, 0f);
+            }
         }
 
         if (eyeGlowBlend > 0.01f)

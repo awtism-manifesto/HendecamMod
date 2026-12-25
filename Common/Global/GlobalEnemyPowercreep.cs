@@ -1,5 +1,5 @@
-﻿using HendecamMod.Content.NPCs.Bosses;
-using HendecamMod.Common.Systems;
+﻿using HendecamMod.Common.Systems;
+using HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 
 
 

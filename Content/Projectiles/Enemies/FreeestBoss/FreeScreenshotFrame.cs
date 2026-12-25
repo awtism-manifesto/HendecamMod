@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.NPCs.Bosses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -19,7 +20,7 @@ public class ScreenshotFrame : ModProjectile
     public static float BoxWidth = 1440f;
     public static float BoxHeight = 820f;
 
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public int BossIndex => (int)Projectile.ai[0];
     public int TargetIndex => (int)Projectile.ai[1];

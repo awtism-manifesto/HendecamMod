@@ -1,5 +1,5 @@
 using HendecamMod.Common.Systems;
-using HendecamMod.Content.NPCs.Bosses;
+using HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 using HendecamMod.Content.NPCs.Town.AlpineNPC;
 using Microsoft.Xna.Framework;
 using Terraria;

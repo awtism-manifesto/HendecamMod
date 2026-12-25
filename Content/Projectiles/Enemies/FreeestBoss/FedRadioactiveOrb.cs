@@ -1,12 +1,10 @@
-﻿using HendecamMod.Common.Systems.Particles;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Common.Systems.Particles;
 using HendecamMod.Common.Systems.Particles.Renderers;
-using HendecamMod.Content.NPCs.Bosses;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
-using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -14,34 +12,54 @@ namespace HendecamMod.Content.Projectiles.Enemies.FreeestBoss;
 
 public class FedRadioactiveOrb : ModProjectile
 {
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
-    private float MaxLife => Projectile.ai[0] <= 0f ? 320f : Projectile.ai[0];
-    private ref float aiTimer => ref Projectile.ai[1];
+    private float MaxLife => Projectile.ai[0] <= 0f ? 420f : Projectile.ai[0];
+    private float DashAngle => Projectile.ai[1];
+    private ref float aiTimer => ref Projectile.ai[2];
+
+    public override void SetStaticDefaults()
+    {
+        Main.projFrames[Projectile.type] = 1;
+        ProjectileID.Sets.DontAttachHideToAlpha[Type] = true;
+    }
 
     public override void SetDefaults()
     {
-        Projectile.width = 64;
-        Projectile.height = 64;
+        Projectile.width = 100;
+        Projectile.height = 100;
         Projectile.aiStyle = -1;
         Projectile.hostile = true;
         Projectile.friendly = false;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
         Projectile.penetrate = -1;
-        Projectile.timeLeft = 320;
+        Projectile.timeLeft = 420;
+        Projectile.scale = 0.78f;
     }
 
-    public override bool? CanDamage() => aiTimer >= 12f && Projectile.timeLeft > 12;
+    public override bool? CanDamage() => aiTimer >= 14f && Projectile.timeLeft > 24;
 
     public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
     {
+        Vector2 dir = DashAngle.ToRotationVector2();
+        float halfLen = 50f;
+        float proj = MathHelper.Clamp(Vector2.Dot(targetHitbox.Center.ToVector2() - Projectile.Center, dir), -halfLen, halfLen);
+        Vector2 segPoint = Projectile.Center + dir * proj;
         Vector2 closest = new(
-            MathHelper.Clamp(Projectile.Center.X, targetHitbox.Left, targetHitbox.Right),
-            MathHelper.Clamp(Projectile.Center.Y, targetHitbox.Top, targetHitbox.Bottom)
+            MathHelper.Clamp(segPoint.X, targetHitbox.Left, targetHitbox.Right),
+            MathHelper.Clamp(segPoint.Y, targetHitbox.Top, targetHitbox.Bottom)
         );
-        float radius = 38f * Projectile.scale;
-        return Vector2.DistanceSquared(Projectile.Center, closest) <= radius * radius;
+        float radius = 24f;
+        return Vector2.DistanceSquared(segPoint, closest) <= radius * radius;
+    }
+
+    private static Color RadioactiveColor() => Color.Lerp(new Color(45, 255, 65), new Color(145, 255, 35), Main.rand.NextFloat());
+
+    private static Vector2 ConnectedOffset(Vector2 dir, Vector2 perp, float alongMax, float acrossMax)
+    {
+        Vector2 unit = Main.rand.NextVector2Circular(1f, 1f);
+        return dir * (unit.X * alongMax) + perp * (unit.Y * acrossMax);
     }
 
     public override void AI()
@@ -50,97 +68,99 @@ public class FedRadioactiveOrb : ModProjectile
             Projectile.timeLeft = (int)MaxLife;
 
         aiTimer++;
-        Projectile.velocity *= 0.90f;
+        Projectile.velocity = Vector2.Zero;
 
-        float fadeIn = Utils.GetLerpValue(0f, 12f, aiTimer, true);
-        float fadeOut = Utils.GetLerpValue(0f, 18f, Projectile.timeLeft, true);
-        float lifeIntensity = fadeIn * fadeOut;
-
-        if (!Main.dedServ)
-        {
-            Lighting.AddLight(Projectile.Center, 0.45f * lifeIntensity, 1.55f * lifeIntensity, 0.35f * lifeIntensity);
-
-            if (Main.rand.NextBool(7))
-            {
-                Color col = Color.Lerp(new Color(55, 255, 75), new Color(185, 255, 130), Main.rand.NextFloat());
-                ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(
-                    ParticleID.Glowy,
-                    Projectile.Center + Main.rand.NextVector2Circular(28f, 28f),
-                    Main.rand.NextVector2Circular(1.6f, 1.6f) + new Vector2(0f, -0.9f),
-                    col,
-                    0.85f,
-                    Main.rand.NextFloat(0.28f, 0.48f),
-                    data0: 22f,
-                    data1: 4f,
-                    data2: 11f,
-                    data3: 0.94f
-                );
-            }
-
-            if (Main.rand.NextBool(12))
-            {
-                Color gasCol = Color.Lerp(new Color(45, 245, 65), new Color(140, 255, 105), Main.rand.NextFloat());
-                ParticleSystem.SpawnParticle(ParticleID.Gas, Projectile.Center + Main.rand.NextVector2Circular(22f, 22f), Main.rand.NextVector2Circular(0.9f, 0.9f), gasCol, 0.65f, Main.rand.NextFloat(0.6f, 0.95f), data0: 0.025f);
-            }
-        }
-    }
-
-    public override void OnKill(int timeLeft)
-    {
         if (Main.dedServ)
             return;
 
-        SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.5f, Volume = 0.28f }, Projectile.Center);
-        for (int i = 0; i < 8; i++)
-        {
-            Color col = Color.Lerp(new Color(65, 255, 85), new Color(215, 255, 185), Main.rand.NextFloat());
-            ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(
-                ParticleID.Glowy,
-                Projectile.Center,
-                Main.rand.NextVector2Circular(5.5f, 5.5f),
-                col,
-                0.95f,
-                Main.rand.NextFloat(0.4f, 0.65f),
-                data0: 20f,
-                data1: 2f,
-                data2: 10f,
-                data3: 0.91f
-            );
-        }
-    }
+        Vector2 dir = DashAngle.ToRotationVector2();
+        Vector2 perp = new(-dir.Y, dir.X);
 
-    public override bool PreDraw(ref Color lightColor)
-    {
-        Texture2D glowBall = FedBird.glowBallTexture.Value;
-        Texture2D tear = TextureAssets.Extra[ExtrasID.SharpTears].Value;
-        Vector2 glowOrigin = glowBall.Size() * 0.5f;
-        Vector2 tearOrigin = tear.Size() * 0.5f;
-        Vector2 drawPos = Projectile.Center - Main.screenPosition;
+        if (aiTimer == 1f)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 offset = ConnectedOffset(dir, perp, 62f, 20f);
+                Vector2 vel = offset.SafeNormalize(Vector2.Zero) * Main.rand.NextFloat(0.4f, 1.2f);
+                ParticleSystem.SpawnParticle<BeforeProjectilesParticleRendererLayered>(
+                    ParticleID.Plasma,
+                    Projectile.Center + offset,
+                    vel,
+                    RadioactiveColor(),
+                    1f,
+                    Projectile.scale * Main.rand.NextFloat(0.85f, 1.2f),
+                    data0: Main.rand.NextFloat(20f, 30f)
+                );
+            }
+        }
 
         float fadeIn = Utils.GetLerpValue(0f, 12f, aiTimer, true);
-        float fadeOut = Utils.GetLerpValue(0f, 18f, Projectile.timeLeft, true);
-        float alpha = fadeIn * fadeOut;
-        float urgent = Utils.GetLerpValue(50f, 0f, Projectile.timeLeft, true);
-        float time = Main.GlobalTimeWrappedHourly;
-        float pulse = 0.5f + 0.5f * MathF.Sin(aiTimer * (0.22f + urgent * 0.35f));
+        float fadeOut = Utils.GetLerpValue(0f, MathF.Min(30f, MaxLife * 0.3f), Projectile.timeLeft, true);
+        float fade = fadeIn * fadeOut;
+        float sizeScale = MathHelper.Lerp(0.45f, 1f, fade);
 
-        float outerScale = MathHelper.Lerp(1.15f, 1.56f, pulse) * (0.75f + 0.25f * fadeIn) * Projectile.scale;
-        float midScale = MathHelper.Lerp(0.76f, 1.02f, pulse) * Projectile.scale;
-        float coreScale = MathHelper.Lerp(0.38f, 0.52f, pulse) * Projectile.scale;
+        if (Main.rand.NextBool(2))
+        {
+            Vector2 offset = ConnectedOffset(dir, perp, 62f * sizeScale, 20f * sizeScale);
+            Vector2 vel = Main.rand.NextVector2Circular(0.45f, 0.45f);
+            ParticleSystem.SpawnParticle<BeforeProjectilesParticleRendererLayered>(
+                ParticleID.Plasma,
+                Projectile.Center + offset,
+                vel,
+                RadioactiveColor(),
+                1f,
+                Projectile.scale * Main.rand.NextFloat(0.8f, 1.15f) * sizeScale,
+                data0: Main.rand.NextFloat(20f, 30f)
+            );
+        }
 
-        Color outerCol = new Color(35, 245, 55, 0) * (0.80f * alpha);
-        Color midCol = new Color(135, 255, 95, 0) * (0.95f * alpha);
-        Color coreCol = new Color(240, 255, 225, 0) * alpha;
+        if (Main.rand.NextBool(5))
+        {
+            float ang = Main.rand.NextFloat(MathHelper.TwoPi);
+            Vector2 edgeOffset = dir * (MathF.Cos(ang) * 60f * sizeScale) + perp * (MathF.Sin(ang) * 22f * sizeScale);
+            Vector2 outward = edgeOffset.SafeNormalize(Vector2.UnitX);
+            ParticleSystem.SpawnParticle<BeforeProjectilesParticleRendererLayered>(
+                ParticleID.Plasma,
+                Projectile.Center + edgeOffset,
+                outward * Main.rand.NextFloat(0.4f, 1.1f),
+                RadioactiveColor(),
+                1f,
+                Projectile.scale * Main.rand.NextFloat(0.45f, 0.78f) * fade,
+                data0: Main.rand.NextFloat(16f, 24f)
+            );
+        }
 
-        Main.EntitySpriteDraw(glowBall, drawPos, null, outerCol, 0f, glowOrigin, outerScale, SpriteEffects.None, 0);
-        Main.EntitySpriteDraw(glowBall, drawPos, null, midCol, 0f, glowOrigin, midScale, SpriteEffects.None, 0);
-        Main.EntitySpriteDraw(glowBall, drawPos, null, coreCol, 0f, glowOrigin, coreScale, SpriteEffects.None, 0);
+        if (fade > 0.25f && Main.rand.NextBool(20))
+        {
+            Vector2 sparkDir = Main.rand.NextVector2Unit();
+            Vector2 origin = Projectile.Center + ConnectedOffset(dir, perp, 52f * sizeScale, 18f * sizeScale);
 
-        float glintRot = time * 3f + Projectile.whoAmI;
-        Vector2 glintScale = new Vector2(0.24f, MathHelper.Lerp(0.95f, 1.35f, pulse)) * Projectile.scale;
-        Main.EntitySpriteDraw(tear, drawPos, null, midCol * 0.8f, glintRot, tearOrigin, glintScale, SpriteEffects.None, 0);
-        Main.EntitySpriteDraw(tear, drawPos, null, coreCol * 0.9f, glintRot + MathHelper.PiOver2, tearOrigin, glintScale * 0.72f, SpriteEffects.None, 0);
+            ParticleSystem.SpawnParticle(
+                ParticleID.Streak,
+                origin,
+                sparkDir * Main.rand.NextFloat(2.2f, 4.8f),
+                Color.Lerp(new Color(140, 255, 95), new Color(240, 255, 210), Main.rand.NextFloat()),
+                1f,
+                Main.rand.NextFloat(0.42f, 0.75f),
+                data0: Main.rand.NextFloat(10f, 16f)
+            );
 
-        return false;
+            ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(
+                ParticleID.Glowy,
+                origin,
+                sparkDir * Main.rand.NextFloat(1.6f, 3.6f),
+                Color.Lerp(new Color(60, 255, 75), new Color(215, 255, 160), Main.rand.NextFloat()),
+                0.75f * fade,
+                Main.rand.NextFloat(0.25f, 0.45f),
+                data0: 14f,
+                data1: 1f,
+                data2: 7f,
+                data3: 0.92f
+            );
+        }
+
+        Lighting.AddLight(Projectile.Center, new Vector3(0.35f, 1.15f, 0.24f) * fade);
     }
+
+    public override bool PreDraw(ref Color lightColor) => false;
 }

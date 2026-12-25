@@ -6,30 +6,58 @@ namespace HendecamMod.Networking.Packets;
 
 public sealed class CelestialSpawnPacket : HendecamPacket
 {
-    public CelestialSpawnPacket(bool isSun, Vector2 targetPos, int damage, float knockBack, float lobotometerCost)
+    private const byte ActionRequest = 0;
+    private const byte ActionApprove = 1;
+    private const byte ActionDeny = 2;
+
+    private CelestialSpawnPacket(byte action, bool isSun, Vector2 targetPos, int damage, float knockBack, float lobotometerCost)
     {
+        Writer.Write(action);
         Writer.Write(isSun);
-        Writer.WriteVector2(targetPos);
-        Writer.Write(damage);
-        Writer.Write(knockBack);
-        Writer.Write(lobotometerCost);
+        if (action != ActionDeny)
+        {
+            Writer.WriteVector2(targetPos);
+            Writer.Write(damage);
+            Writer.Write(knockBack);
+            Writer.Write(lobotometerCost);
+        }
     }
 
-    private CelestialSpawnPacket(bool isSun, float lobotometerCost)
-    {
-        Writer.Write(isSun);
-        Writer.Write(lobotometerCost);
-    }
+    public static CelestialSpawnPacket Request(bool isSun, Vector2 targetPos, int damage, float knockBack, float lobotometerCost)
+        => new(ActionRequest, isSun, targetPos, damage, knockBack, lobotometerCost);
+
+    public static CelestialSpawnPacket Approve(bool isSun, Vector2 targetPos, int damage, float knockBack, float lobotometerCost)
+        => new(ActionApprove, isSun, targetPos, damage, knockBack, lobotometerCost);
+
+    public static CelestialSpawnPacket Deny(bool isSun)
+        => new(ActionDeny, isSun, Vector2.Zero, 0, 0f, 0f);
 
     public override void Read(BinaryReader reader, int sender)
     {
-        if (Main.dedServ)
+        byte action = reader.ReadByte();
+        bool isSun = reader.ReadBoolean();
+
+        if (action == ActionDeny)
         {
-            bool isSun = reader.ReadBoolean();
-            Vector2 targetPos = reader.ReadVector2();
-            int damage = reader.ReadInt32();
-            float knockBack = reader.ReadSingle();
-            float lobotometerCost = reader.ReadSingle();
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                return;
+
+            if (isSun)
+                TheSun.MarkSpawnPending(12u);
+            else
+                TheFuckingMoon.MarkSpawnPending(12u);
+            return;
+        }
+
+        Vector2 targetPos = reader.ReadVector2();
+        int damage = reader.ReadInt32();
+        float knockBack = reader.ReadSingle();
+        float lobotometerCost = reader.ReadSingle();
+
+        if (action == ActionRequest)
+        {
+            if (Main.netMode != NetmodeID.Server)
+                return;
 
             if (sender < 0 || sender >= Main.maxPlayers)
                 return;
@@ -38,8 +66,44 @@ public sealed class CelestialSpawnPacket : HendecamPacket
             if (player == null || !player.active || player.dead)
                 return;
 
+            bool blocked = isSun
+                ? TheSun.AnyActive() || TheSun.IsServerLocked()
+                : TheFuckingMoon.AnyActive() || TheFuckingMoon.IsServerLocked();
+
+            if (blocked)
+            {
+                NetSystem.SendPacket(Deny(isSun), toClient: sender);
+                return;
+            }
+
+            if (isSun)
+                TheSun.LockServer();
+            else
+                TheFuckingMoon.LockServer();
+
+            NetSystem.SendPacket(Approve(isSun, targetPos, damage, knockBack, lobotometerCost), toClient: sender);
+            return;
+        }
+
+        if (action == ActionApprove)
+        {
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                return;
+
+            if (isSun)
+                TheSun.ClearSpawnPending();
+            else
+                TheFuckingMoon.ClearSpawnPending();
+
+            Player player = Main.LocalPlayer;
+            if (player == null || !player.active || player.dead)
+                return;
+
             if (isSun ? TheSun.AnyActive() : TheFuckingMoon.AnyActive())
                 return;
+
+            if (lobotometerCost > 0f)
+                player.GetModPlayer<LobotometerPlayer>().AddLobotometer(lobotometerCost);
 
             int projType = isSun ? ProjectileType<TheSun>() : ProjectileType<TheFuckingMoon>();
             Projectile.NewProjectile(
@@ -49,25 +113,11 @@ public sealed class CelestialSpawnPacket : HendecamPacket
                 projType,
                 damage,
                 knockBack,
-                sender,
+                Main.myPlayer,
                 0f,
                 targetPos.X,
                 targetPos.Y
             );
-
-            NetSystem.SendPacket(new CelestialSpawnPacket(isSun, lobotometerCost), toClient: sender);
-            return;
         }
-
-        bool confirmedSun = reader.ReadBoolean();
-        float confirmedCost = reader.ReadSingle();
-
-        if (confirmedSun)
-            TheSun.ClearSpawnPending();
-        else
-            TheFuckingMoon.ClearSpawnPending();
-
-        if (confirmedCost > 0f && Main.LocalPlayer != null && Main.LocalPlayer.active)
-            Main.LocalPlayer.GetModPlayer<LobotometerPlayer>().AddLobotometer(confirmedCost);
     }
 }

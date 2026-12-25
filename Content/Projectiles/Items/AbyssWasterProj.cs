@@ -1,5 +1,4 @@
 ﻿using HendecamMod.Common.Systems;
-using HendecamMod.Common.Systems.Players;
 using HendecamMod.Content.DamageClasses;
 using Microsoft.Xna.Framework.Graphics;
 using System.IO;
@@ -69,25 +68,12 @@ public class AbyssWasterProj : ModProjectile
         for (int i = 0; i < 4; i++)
             writer.Write(ammoTypes[i]);
     }
-    private bool appliedRemoteRecoil;
+
     public override void ReceiveExtraAI(BinaryReader reader)
     {
         for (int i = 0; i < 4; i++)
             ammoTypes[i] = reader.ReadInt32();
         InitShadows();
-
-        if (!Main.dedServ && !appliedRemoteRecoil && Projectile.owner != Main.myPlayer && Projectile.owner >= 0 && Projectile.owner < Main.maxPlayers)
-        {
-            appliedRemoteRecoil = true;
-            Player owner = Main.player[Projectile.owner];
-            if (owner.active)
-            {
-                HendecamPlayer modPlayer = owner.GetModPlayer<HendecamPlayer>();
-                float recoil = 0.1f + 0.2f * BurstSet;
-                modPlayer.recoilFront = MathF.Max(modPlayer.recoilFront, recoil);
-                modPlayer.recoilBack = MathF.Max(modPlayer.recoilBack, recoil);
-            }
-        }
     }
 
     private void InitShadows()
@@ -152,9 +138,9 @@ public class AbyssWasterProj : ModProjectile
         Projectile.ArmorPenetration = Math.Max(Projectile.ArmorPenetration, armorPen);
         Projectile.timeLeft = 150 * (Projectile.extraUpdates + 1);
     }
+
     public override void AI()
     {
-
         if (!ready && (ammoTypes[0] > 0 || ammoTypes[1] > 0 || ammoTypes[2] > 0 || ammoTypes[3] > 0))
             InitShadows();
 

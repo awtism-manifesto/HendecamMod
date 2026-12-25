@@ -1,4 +1,4 @@
-﻿using HendecamMod.Content.NPCs.Bosses;
+﻿using HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -119,6 +119,13 @@ public class StormFeather : ModProjectile
         suckDelay = reader.ReadSingle();
         entryHeight = reader.ReadSingle();
         spiralSpeed = reader.ReadSingle();
+    }
+
+    private float GetOrbitRadius(float yOffset)
+    {
+        float height = MathF.Max(0f, -yOffset);
+        float funnel = 1f + MathF.Max(0f, (height - 900f) / 3100f) * 0.22f;
+        return 400f * funnel + radiusOffset;
     }
 
     private bool IsNadoFlipping()
@@ -245,8 +252,7 @@ public class StormFeather : ModProjectile
     private void SpiralUp(Projectile nadoProj, Blendnado nado)
     {
         aiTimer++;
-        float radius = 400f + radiusOffset;
-        float spiralTime = 45f + MathHelper.Clamp(-RowOffset / 1600f, 0f, 1f) * 40f;
+        float spiralTime = 45f + MathHelper.Clamp(-RowOffset / 3840f, 0f, 1f) * 45f;
         float t = MathHelper.Clamp(aiTimer / spiralTime, 0f, 1f);
 
         Vector2 prevPos = Projectile.Center;
@@ -254,6 +260,7 @@ public class StormFeather : ModProjectile
 
         float ease = MathHelper.SmoothStep(0f, 1f, t);
         currentY = MathHelper.Lerp(startY, RowOffset, ease) + MathF.Sin(aiTimer * 0.15f + flutterSeed) * (12f * (1f - t));
+        float radius = GetOrbitRadius(currentY);
         float spiralRadius = MathHelper.Lerp(250f, radius, Math.Min(1f, -currentY / 420f)) + MathF.Cos(aiTimer * 0.12f + flutterSeed) * (18f * (1f - t));
         float sin = MathF.Sin(OrbitAngle);
 
@@ -292,7 +299,7 @@ public class StormFeather : ModProjectile
 
     private void Hold(Projectile nadoProj, Blendnado nado)
     {
-        float radius = 400f + radiusOffset;
+        float radius = GetOrbitRadius(currentY);
         float cos = MathF.Cos(OrbitAngle);
         float sin = MathF.Sin(OrbitAngle);
 
@@ -331,7 +338,7 @@ public class StormFeather : ModProjectile
 
     private void Orbit(Projectile nadoProj, Blendnado nado)
     {
-        float radius = 400f + radiusOffset;
+        float radius = GetOrbitRadius(currentY);
         float prevX = MathF.Cos(OrbitAngle) * radius;
         float prevY = currentY;
 
@@ -352,7 +359,7 @@ public class StormFeather : ModProjectile
         float dx = nextX - prevX;
 
         if (nowFront)
-            currentY = MathHelper.Clamp(currentY + dx * slope, -1540f, -30f);
+            currentY = MathHelper.Clamp(currentY + dx * slope, -3880f, -30f);
         else
             currentY = MathHelper.Lerp(currentY, RowOffset, 0.06f);
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using HendecamMod.Common.Systems.Assets;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
@@ -11,7 +12,7 @@ namespace HendecamMod.Content.Projectiles.Enemies.ApacheBoss;
 
 public class RazorRotorSlash : ModProjectile
 {
-    public override string Texture => "HendecamMod/Content/NPCs/Bosses/Dartship_Rotor";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public VertexStrip TrailStrip = new();
     public ref float Timer => ref Projectile.ai[0];

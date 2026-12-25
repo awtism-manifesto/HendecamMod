@@ -11,13 +11,13 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace HendecamMod.Content.NPCs.Bosses;
+namespace HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 
 public class ElfComanche : ModNPC
 {
-    public static readonly Asset<Texture2D> bodyTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/ElfComanche");
+    public static readonly Asset<Texture2D> bodyTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/ApacheBoss/ElfComanche");
 
-    public override string Texture => "HendecamMod/Content/NPCs/Bosses/ElfComanche";
+    public override string Texture => "HendecamMod/Content/NPCs/Bosses/ApacheBoss/ElfComanche";
 
     public ref float OwnerWhoAmI => ref NPC.ai[0];
     public ref float FormationSlot => ref NPC.ai[1];

@@ -53,7 +53,7 @@ public class TheFuckingSun : ModItem
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             TheSun.MarkSpawnPending();
-            NetSystem.SendPacket(new CelestialSpawnPacket(true, Main.MouseWorld, damage, knockback, LobotometerCost));
+            NetSystem.SendPacket(CelestialSpawnPacket.Request(true, Main.MouseWorld, damage, knockback, LobotometerCost));
             return false;
         }
 

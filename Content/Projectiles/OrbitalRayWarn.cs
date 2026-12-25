@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework.Graphics;
+﻿using HendecamMod.Common.Systems.Assets;
+using Microsoft.Xna.Framework.Graphics;
 using System.Collections.Generic;
 using Terraria.Audio;
 using Terraria.GameContent;
@@ -7,7 +8,7 @@ namespace HendecamMod.Content.Projectiles;
 
 public class OrbitalRayWarn : ModProjectile
 {
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     private const float SkyHeight = 2000f;
     private const float MaxDepth = 1000f;

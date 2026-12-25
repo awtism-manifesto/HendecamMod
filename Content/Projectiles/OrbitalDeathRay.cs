@@ -1,4 +1,5 @@
 ﻿using HendecamMod.Common.Systems;
+using HendecamMod.Common.Systems.Assets;
 using HendecamMod.Common.Systems.Particles;
 using HendecamMod.Common.Utilities;
 using Microsoft.Xna.Framework.Graphics;
@@ -12,7 +13,7 @@ namespace HendecamMod.Content.Projectiles;
 
 public class OrbitalDeathRay : ModProjectile
 {
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     private const int FireTime = 120;
     private const float SkyHeight = 2000f;

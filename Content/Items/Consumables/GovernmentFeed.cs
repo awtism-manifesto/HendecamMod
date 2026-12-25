@@ -1,4 +1,4 @@
-﻿using HendecamMod.Content.NPCs.Bosses;
+﻿using HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;

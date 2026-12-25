@@ -30,14 +30,20 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
     public bool AtImpact => State == 2;
 
     private static uint pendingUntil;
+    private static uint serverLockUntil;
 
     private bool clientInit;
     private bool fromDay;
     private bool useSkySun;
-    private bool impacted;
+    private bool enteredDive;
+    private bool playedImpactVfx;
+    private bool spawnedImpactProj;
+    private bool enteredReturn;
+    private bool playedReturnEndSound;
     private bool inBG;
     private bool drewBG;
 
+    private int lastSyncedState;
     private float timer;
     private float sunScale = 1f;
     private float diveStartScale = 5.4f;
@@ -50,6 +56,8 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
     private float spinSpeed;
     private float alpha = 1f;
 
+    private Vector2 fallbackOriginOffset;
+    private Vector2 exitOffset;
     private Vector2 originPos;
     private Vector2 startPos;
     private Vector2 impactPos;
@@ -71,9 +79,19 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
         return false;
     }
 
-    public static bool IsSpawnPending() => pendingUntil > Main.GameUpdateCount && pendingUntil - Main.GameUpdateCount <= 30u;
-    public static void MarkSpawnPending() => pendingUntil = Main.GameUpdateCount + 20u;
+    public static bool IsSpawnPending() => pendingUntil > Main.GameUpdateCount && pendingUntil - Main.GameUpdateCount <= 45u;
+    public static void MarkSpawnPending(uint ticks = 30u) => pendingUntil = Main.GameUpdateCount + ticks;
     public static void ClearSpawnPending() => pendingUntil = 0u;
+
+    public static bool IsServerLocked() => serverLockUntil > Main.GameUpdateCount && serverLockUntil - Main.GameUpdateCount <= 60u;
+    public static void LockServer(uint ticks = 45u) => serverLockUntil = Main.GameUpdateCount + ticks;
+    public static void ClearServerLock() => serverLockUntil = 0u;
+
+    public static void ResetNetState()
+    {
+        pendingUntil = 0u;
+        serverLockUntil = 0u;
+    }
 
     public override void SetStaticDefaults()
     {
@@ -100,76 +118,73 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
 
     public override void SendExtraAI(BinaryWriter writer)
     {
-        writer.Write(new BitsByte(fromDay, impacted));
+        writer.Write(fromDay);
         writer.Write(timer);
-        writer.Write(spawnGlow);
         writer.Write(spinSpeed);
-        writer.Write(diveStartScale);
-        writer.Write(returnStartRot);
-        writer.WriteVector2(originPos);
-        writer.WriteVector2(startPos);
-        writer.WriteVector2(impactPos);
-        writer.WriteVector2(exitPos);
+        writer.WriteVector2(fallbackOriginOffset);
+        writer.WriteVector2(exitOffset);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
     {
-        BitsByte flags = reader.ReadByte();
-        fromDay = flags[0];
-        impacted = flags[1];
-        timer = reader.ReadSingle();
-        spawnGlow = reader.ReadSingle();
-        spinSpeed = reader.ReadSingle();
-        diveStartScale = reader.ReadSingle();
-        returnStartRot = reader.ReadSingle();
-        originPos = reader.ReadVector2();
-        startPos = reader.ReadVector2();
-        impactPos = reader.ReadVector2();
-        exitPos = reader.ReadVector2();
+        bool netFromDay = reader.ReadBoolean();
+        float netTimer = reader.ReadSingle();
+        float netSpinSpeed = reader.ReadSingle();
+        Vector2 netFallbackOrigin = reader.ReadVector2();
+        Vector2 netExitOffset = reader.ReadVector2();
+
+        if (Main.netMode == NetmodeID.MultiplayerClient && Projectile.owner == Main.myPlayer)
+            return;
+
+        fromDay = netFromDay;
+        spinSpeed = netSpinSpeed;
+        fallbackOriginOffset = netFallbackOrigin;
+        exitOffset = netExitOffset;
+        impactPos = TargetPos;
+        exitPos = TargetPos + exitOffset;
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            ClearServerLock();
+            timer = netTimer;
+            lastSyncedState = State;
+            return;
+        }
+
+        bool stateChanged = State != lastSyncedState;
+        if (!clientInit || stateChanged || MathF.Abs(timer - netTimer) > 6f)
+            timer = netTimer;
+
+        lastSyncedState = State;
     }
 
     public override void OnSpawn(IEntitySource source)
     {
         fromDay = Main.dayTime;
         spinSpeed = Main.rand.NextBool() ? 0.09f : -0.09f;
+        fallbackOriginOffset = new Vector2(Main.rand.NextFloat(-260f, 260f), -980f);
+        exitOffset = new Vector2(Main.rand.NextFloat(-240f, 240f), -1250f);
         impactPos = TargetPos;
-        exitPos = TargetPos + new Vector2(Main.rand.NextFloat(-240f, 240f), -1250f);
+        exitPos = TargetPos + exitOffset;
         State = 0;
+        lastSyncedState = 0;
         timer = 0f;
         spawnGlow = 1f;
         glowSpin = 0f;
         glowPower = 0f;
         trailCount = 0;
 
-        if (fromDay && !Main.dedServ && SkySunMoonDetour.IsSkySunOnScreen())
+        if (!Main.dedServ)
         {
-            useSkySun = true;
-            originPos = SkySunMoonDetour.GetSunSkyWorldPos();
-            startPos = originPos;
-            sunScale = SkyScale();
-            Projectile.rotation = SkySunMoonDetour.SkySunRot;
-            inBG = true;
+            InitClient();
         }
         else
         {
-            useSkySun = false;
-            originPos = TargetPos + new Vector2(Main.rand.NextFloat(-260f, 260f), -980f);
+            ClearServerLock();
+            originPos = TargetPos + fallbackOriginOffset;
             startPos = originPos;
-            sunScale = 3.8f;
-            Projectile.rotation = Main.rand.NextFloat(MathHelper.TwoPi);
-            inBG = false;
-        }
-
-        Projectile.Center = startPos;
-        Projectile.velocity = Vector2.Zero;
-
-        if (!Main.dedServ)
-        {
-            clientInit = true;
-            ClearSpawnPending();
-            Player owner = Main.player[Projectile.owner];
-            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.45f, Volume = 1f }, owner.active ? owner.Center : TargetPos);
-            LemonUtils.QuickScreenShake(startPos, 5f, 10f, 14, 6500f, "TheSunApproach");
+            Projectile.Center = startPos;
+            Projectile.velocity = Vector2.Zero;
         }
 
         Projectile.netUpdate = true;
@@ -193,39 +208,155 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
         clientInit = true;
         ClearSpawnPending();
 
-        if (State == 0 && timer <= 8f)
+        impactPos = TargetPos;
+        if (exitOffset == Vector2.Zero)
+            exitOffset = new Vector2(0f, -1250f);
+        if (fallbackOriginOffset == Vector2.Zero)
+            fallbackOriginOffset = new Vector2(0f, -980f);
+        exitPos = TargetPos + exitOffset;
+
+        if (fromDay && SkySunMoonDetour.IsSkySunOnScreen())
         {
-            if (fromDay && SkySunMoonDetour.IsSkySunOnScreen())
-            {
-                useSkySun = true;
-                originPos = SkySunMoonDetour.GetSunSkyWorldPos();
-                startPos = originPos;
-                sunScale = SkyScale();
-                Projectile.rotation = SkySunMoonDetour.SkySunRot;
-                inBG = true;
-            }
-            else
-            {
-                useSkySun = false;
-                sunScale = 3.8f;
-                inBG = false;
-            }
-
-            Projectile.Center = startPos;
-
-            Player owner = Main.player[Projectile.owner];
-            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.45f, Volume = 1f }, owner.active ? owner.Center : TargetPos);
-            LemonUtils.QuickScreenShake(startPos, 5f, 10f, 14, 6500f, "TheSunApproach");
-
-            if (Projectile.owner == Main.myPlayer && Main.netMode == NetmodeID.MultiplayerClient)
-                Projectile.netUpdate = true;
+            useSkySun = true;
+            originPos = SkySunMoonDetour.GetSunSkyWorldPos();
+            Projectile.rotation = SkySunMoonDetour.SkySunRot;
+            sunScale = SkyScale();
+            inBG = State == 0;
         }
         else
         {
-            useSkySun = fromDay && SkySunMoonDetour.HasLiveSkySun;
-            if (State == 2)
-                sunScale = maxSunScale;
+            useSkySun = false;
+            originPos = TargetPos + fallbackOriginOffset;
+            Projectile.rotation = Main.rand.NextFloat(MathHelper.TwoPi);
+            sunScale = 3.8f;
+            inBG = false;
         }
+
+        startPos = State == 0 ? originPos : PullPos(originPos, 1f);
+        diveStartScale = 5.4f;
+        Projectile.Center = State >= 2 ? impactPos : startPos;
+        Projectile.velocity = Vector2.Zero;
+
+        if (State == 0 && timer <= 10f)
+        {
+            Player owner = Main.player[Projectile.owner];
+            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.45f, Volume = 1f }, owner.active ? owner.Center : TargetPos);
+            LemonUtils.QuickScreenShake(startPos, 5f, 10f, 14, 6500f, "TheSunApproach");
+        }
+        else
+        {
+            spawnGlow = 0f;
+            if (State >= 1)
+                enteredDive = true;
+            if (State >= 2)
+            {
+                sunScale = maxSunScale;
+                glowPower = 1.75f;
+                playedImpactVfx = true;
+            }
+            if (State >= 3)
+            {
+                enteredReturn = true;
+                returnStartRot = Projectile.rotation;
+            }
+        }
+    }
+
+    private void BeginDive()
+    {
+        if (enteredDive)
+            return;
+
+        enteredDive = true;
+        bool skyLive = useSkySun && !Main.dedServ && SkySunMoonDetour.HasLiveSkySun;
+        Vector2 liveOrigin = skyLive ? SkySunMoonDetour.GetSunSkyWorldPos() : originPos;
+        startPos = PullPos(liveOrigin, 1f);
+        diveStartScale = 5.4f;
+        inBG = false;
+        trailCount = 0;
+
+        if (!Main.dedServ)
+            SoundEngine.PlaySound(SoundID.Item117 with { Pitch = -0.55f, Volume = 1.2f }, startPos);
+    }
+
+    private void BeginImpact(Color accent)
+    {
+        impactPos = TargetPos;
+        sunScale = maxSunScale;
+
+        if (!playedImpactVfx)
+        {
+            playedImpactVfx = true;
+            impactFlash = 1f;
+
+            if (!Main.dedServ)
+            {
+                SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.45f, Volume = 1.35f }, impactPos);
+                SoundEngine.PlaySound(SoundID.NPCDeath14 with { Pitch = -0.55f, Volume = 1.2f }, impactPos);
+                SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.35f, Volume = 1.1f }, impactPos);
+
+                LemonUtils.QuickScreenShake(impactPos, 30f, 13f, 40, 6500f, "TheSunImpact");
+
+                float rim = 30f * maxSunScale;
+                for (int i = 0; i < 72; i++)
+                {
+                    float ang = MathHelper.TwoPi * (i / 72f) + Main.rand.NextFloat(-0.08f, 0.08f);
+                    Vector2 dir = ang.ToRotationVector2();
+                    Color col = Color.Lerp(accent, Color.White, Main.rand.NextFloat(0.2f, 0.8f));
+
+                    ParticleSystem.SpawnParticle(ParticleID.Streak, impactPos + dir * Main.rand.NextFloat(rim * 0.15f, rim * 0.55f), dir * Main.rand.NextFloat(20f, 48f), col, 1f, Main.rand.NextFloat(1f, 1.9f), data0: Main.rand.NextFloat(14f, 24f));
+
+                    if (i % 2 == 0)
+                        ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(ParticleID.Glowy, impactPos + dir * Main.rand.NextFloat(rim * 0.1f, rim * 0.5f), dir * Main.rand.NextFloat(8f, 22f), col, 0.95f, Main.rand.NextFloat(0.75f, 1.35f), data0: 32f, data1: 2f, data2: 18f, data3: 0.91f);
+                }
+
+                for (int i = 0; i < 36; i++)
+                {
+                    Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
+                    Color col = Color.Lerp(accent, new Color(255, 100, 35), Main.rand.NextFloat(0.25f, 0.7f));
+                    ParticleSystem.SpawnParticle(ParticleID.Gas, impactPos + dir * Main.rand.NextFloat(rim * 0.25f, rim * 0.95f), dir * Main.rand.NextFloat(4.5f, 13.5f), col, 0.85f, Main.rand.NextFloat(1.6f, 2.6f), data0: 0.03f);
+                }
+            }
+        }
+
+        if (!spawnedImpactProj && Projectile.owner == Main.myPlayer)
+        {
+            spawnedImpactProj = true;
+            float baseAngle = -MathHelper.PiOver2 + Main.rand.NextFloat(-0.15f, 0.15f);
+            int beamType = ProjectileType<TheSunBeam>();
+            float sweepDir = Main.rand.NextBool(2) ? 1 : -1;
+            float beamCount = 10;
+            for (int i = 0; i < (int)beamCount; i++)
+            {
+                float angle = baseAngle + MathHelper.TwoPi * (i / beamCount);
+                Projectile.NewProjectile(
+                    Projectile.GetSource_FromThis(),
+                    impactPos,
+                    Vector2.Zero,
+                    beamType,
+                    (int)(Projectile.damage * 0.75f),
+                    Projectile.knockBack * 0.35f,
+                    Projectile.owner,
+                    angle,
+                    i % 2 == 0 ? 1f : 0f,
+                    sweepDir
+                );
+            }
+        }
+    }
+
+    private void BeginReturn()
+    {
+        if (enteredReturn)
+            return;
+
+        enteredReturn = true;
+        returnStartRot = Projectile.rotation;
+        trailCount = 0;
+        exitPos = impactPos + exitOffset;
+
+        if (!Main.dedServ)
+            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = 0.15f, Volume = 0.85f }, impactPos);
     }
 
     public override bool? CanDamage() => State == 1 || (State == 2 && timer <= 12f);
@@ -248,7 +379,7 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
 
     public override void AI()
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient && IsDuplicate())
+        if (Main.netMode == NetmodeID.Server && IsDuplicate())
         {
             Projectile.Kill();
             return;
@@ -295,15 +426,10 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
 
             if (timer >= 30f)
             {
-                startPos = Projectile.Center;
-                diveStartScale = sunScale;
-                inBG = false;
                 State = 1;
+                lastSyncedState = 1;
                 timer = 0f;
-                trailCount = 0;
-
-                if (!Main.dedServ)
-                    SoundEngine.PlaySound(SoundID.Item117 with { Pitch = -0.55f, Volume = 1.2f }, Projectile.Center);
+                BeginDive();
 
                 if (Projectile.owner == Main.myPlayer)
                     Projectile.netUpdate = true;
@@ -311,6 +437,7 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
         }
         else if (State == 1)
         {
+            BeginDive();
             inBG = false;
 
             float t = Utils.GetLerpValue(0f, 28f, timer, true);
@@ -377,71 +504,13 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
             if (timer >= 30f)
             {
                 Projectile.Center = TargetPos;
-                impactPos = TargetPos;
                 Projectile.velocity = Vector2.Zero;
-                sunScale = maxSunScale;
                 glowPower = 1.75f;
                 State = 2;
+                lastSyncedState = 2;
                 timer = 0f;
 
-                if (!impacted)
-                {
-                    impacted = true;
-                    impactFlash = 1f;
-
-                    if (!Main.dedServ)
-                    {
-                        SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.45f, Volume = 1.35f }, impactPos);
-                        SoundEngine.PlaySound(SoundID.NPCDeath14 with { Pitch = -0.55f, Volume = 1.2f }, impactPos);
-                        SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.35f, Volume = 1.1f }, impactPos);
-
-                        LemonUtils.QuickScreenShake(impactPos, 30f, 13f, 40, 6500f, "TheSunImpact");
-
-                        float rim = 30f * maxSunScale;
-                        for (int i = 0; i < 72; i++)
-                        {
-                            float ang = MathHelper.TwoPi * (i / 72f) + Main.rand.NextFloat(-0.08f, 0.08f);
-                            Vector2 dir = ang.ToRotationVector2();
-                            Color col = Color.Lerp(accent, Color.White, Main.rand.NextFloat(0.2f, 0.8f));
-
-                            ParticleSystem.SpawnParticle(ParticleID.Streak, impactPos + dir * Main.rand.NextFloat(rim * 0.15f, rim * 0.55f), dir * Main.rand.NextFloat(20f, 48f), col, 1f, Main.rand.NextFloat(1f, 1.9f), data0: Main.rand.NextFloat(14f, 24f));
-
-                            if (i % 2 == 0)
-                                ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(ParticleID.Glowy, impactPos + dir * Main.rand.NextFloat(rim * 0.1f, rim * 0.5f), dir * Main.rand.NextFloat(8f, 22f), col, 0.95f, Main.rand.NextFloat(0.75f, 1.35f), data0: 32f, data1: 2f, data2: 18f, data3: 0.91f);
-                        }
-
-                        for (int i = 0; i < 36; i++)
-                        {
-                            Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
-                            Color col = Color.Lerp(accent, new Color(255, 100, 35), Main.rand.NextFloat(0.25f, 0.7f));
-                            ParticleSystem.SpawnParticle(ParticleID.Gas, impactPos + dir * Main.rand.NextFloat(rim * 0.25f, rim * 0.95f), dir * Main.rand.NextFloat(4.5f, 13.5f), col, 0.85f, Main.rand.NextFloat(1.6f, 2.6f), data0: 0.03f);
-                        }
-                    }
-
-                    if (Projectile.owner == Main.myPlayer)
-                    {
-                        float baseAngle = -MathHelper.PiOver2 + Main.rand.NextFloat(-0.15f, 0.15f);
-                        int beamType = ProjectileType<TheSunBeam>();
-                        float sweepDir = Main.rand.NextBool(2) ? 1 : -1;
-                        float beamCount = 10;
-                        for (int i = 0; i < (int)beamCount; i++)
-                        {
-                            float angle = baseAngle + MathHelper.TwoPi * (i / beamCount);
-                            Projectile.NewProjectile(
-                                Projectile.GetSource_FromThis(),
-                                impactPos,
-                                Vector2.Zero,
-                                beamType,
-                                (int)(Projectile.damage * 0.75f),
-                                Projectile.knockBack * 0.35f,
-                                Projectile.owner,
-                                angle,
-                                i % 2 == 0 ? 1f : 0f,
-                                sweepDir
-                            );
-                        }
-                    }
-                }
+                BeginImpact(accent);
 
                 if (Projectile.owner == Main.myPlayer)
                     Projectile.netUpdate = true;
@@ -449,6 +518,7 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
         }
         else if (State == 2)
         {
+            BeginImpact(accent);
             inBG = false;
 
             float t = Utils.GetLerpValue(0f, 58f, timer, true);
@@ -473,13 +543,9 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
             if (timer >= 90f)
             {
                 State = 3;
+                lastSyncedState = 3;
                 timer = 0f;
-                returnStartRot = Projectile.rotation;
-                trailCount = 0;
-                exitPos = impactPos + new Vector2(Main.rand.NextFloat(-240f, 240f), -1250f);
-
-                if (!Main.dedServ)
-                    SoundEngine.PlaySound(SoundID.Item122 with { Pitch = 0.15f, Volume = 0.85f }, impactPos);
+                BeginReturn();
 
                 if (Projectile.owner == Main.myPlayer)
                     Projectile.netUpdate = true;
@@ -487,6 +553,7 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
         }
         else
         {
+            BeginReturn();
             float t = Utils.GetLerpValue(0f, 45f, timer, true);
             float ease = MathHelper.SmoothStep(0f, 1f, t);
             bool backToSky = useSkySun && Main.dayTime && (Main.dedServ || SkySunMoonDetour.HasLiveSkySun);
@@ -541,10 +608,14 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
             if (timer > 45f)
             {
                 Brightness = 0f;
-                if (!Main.dedServ && backToSky)
+                if (!Main.dedServ && backToSky && !playedReturnEndSound)
+                {
+                    playedReturnEndSound = true;
                     SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.2f, Volume = 0.75f }, goalPos);
+                }
 
-                Projectile.Kill();
+                if (Projectile.owner == Main.myPlayer || Main.netMode != NetmodeID.MultiplayerClient || timer > 55f)
+                    Projectile.Kill();
             }
         }
 
@@ -598,6 +669,15 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
                     }
                 }
             }
+        }
+    }
+
+    public override void OnKill(int timeLeft)
+    {
+        if (!Main.dedServ && State == 3 && !playedReturnEndSound && useSkySun && Main.dayTime && SkySunMoonDetour.HasLiveSkySun)
+        {
+            playedReturnEndSound = true;
+            SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.2f, Volume = 0.75f }, SkySunMoonDetour.GetSunSkyWorldPos());
         }
     }
 
@@ -655,7 +735,7 @@ public class TheSun : ModProjectile, ISurfaceBGDrawable
 
         if (State == 3 && useSkySun && Main.dayTime && SkySunMoonDetour.HasLiveSkySun)
         {
-            float t = Utils.GetLerpValue(0f, 46f, timer, true);
+            float t = Utils.GetLerpValue(0f, 45f, timer, true);
             float ease = MathHelper.SmoothStep(0f, 1f, t);
 
             if (bgPass)

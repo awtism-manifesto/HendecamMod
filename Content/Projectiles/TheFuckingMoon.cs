@@ -30,14 +30,20 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
     public float LightLoss { get; private set; }
 
     private static uint pendingUntil;
+    private static uint serverLockUntil;
 
     private bool clientInit;
     private bool fromNight;
     private bool useSkyMoon;
-    private bool impacted;
+    private bool enteredDive;
+    private bool playedImpactVfx;
+    private bool spawnedImpactProj;
+    private bool enteredReturn;
+    private bool playedReturnEndSound;
     private bool inBG;
     private bool drewBG;
 
+    private int lastSyncedState;
     private float timer;
     private float moonScale = 1f;
     private float diveStartScale = 3.8f;
@@ -51,6 +57,8 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
     private float spinSpeed;
     private float alpha = 1f;
 
+    private Vector2 fallbackOriginOffset;
+    private Vector2 exitOffset;
     private Vector2 originPos;
     private Vector2 startPos;
     private Vector2 impactPos;
@@ -72,9 +80,19 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
         return false;
     }
 
-    public static bool IsSpawnPending() => pendingUntil > Main.GameUpdateCount && pendingUntil - Main.GameUpdateCount <= 30u;
-    public static void MarkSpawnPending() => pendingUntil = Main.GameUpdateCount + 20u;
+    public static bool IsSpawnPending() => pendingUntil > Main.GameUpdateCount && pendingUntil - Main.GameUpdateCount <= 45u;
+    public static void MarkSpawnPending(uint ticks = 30u) => pendingUntil = Main.GameUpdateCount + ticks;
     public static void ClearSpawnPending() => pendingUntil = 0u;
+
+    public static bool IsServerLocked() => serverLockUntil > Main.GameUpdateCount && serverLockUntil - Main.GameUpdateCount <= 60u;
+    public static void LockServer(uint ticks = 45u) => serverLockUntil = Main.GameUpdateCount + ticks;
+    public static void ClearServerLock() => serverLockUntil = 0u;
+
+    public static void ResetNetState()
+    {
+        pendingUntil = 0u;
+        serverLockUntil = 0u;
+    }
 
     public override void SetStaticDefaults()
     {
@@ -101,78 +119,73 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
 
     public override void SendExtraAI(BinaryWriter writer)
     {
-        writer.Write(new BitsByte(fromNight, impacted));
+        writer.Write(fromNight);
         writer.Write(timer);
-        writer.Write(spawnGlow);
         writer.Write(spinSpeed);
-        writer.Write(diveStartScale);
-        writer.Write(returnStartRot);
-        writer.WriteVector2(originPos);
-        writer.WriteVector2(startPos);
-        writer.WriteVector2(impactPos);
-        writer.WriteVector2(exitPos);
+        writer.WriteVector2(fallbackOriginOffset);
+        writer.WriteVector2(exitOffset);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
     {
-        BitsByte flags = reader.ReadByte();
-        fromNight = flags[0];
-        impacted = flags[1];
-        timer = reader.ReadSingle();
-        spawnGlow = reader.ReadSingle();
-        spinSpeed = reader.ReadSingle();
-        diveStartScale = reader.ReadSingle();
-        returnStartRot = reader.ReadSingle();
-        originPos = reader.ReadVector2();
-        startPos = reader.ReadVector2();
-        impactPos = reader.ReadVector2();
-        exitPos = reader.ReadVector2();
+        bool netFromNight = reader.ReadBoolean();
+        float netTimer = reader.ReadSingle();
+        float netSpinSpeed = reader.ReadSingle();
+        Vector2 netFallbackOrigin = reader.ReadVector2();
+        Vector2 netExitOffset = reader.ReadVector2();
+
+        if (Main.netMode == NetmodeID.MultiplayerClient && Projectile.owner == Main.myPlayer)
+            return;
+
+        fromNight = netFromNight;
+        spinSpeed = netSpinSpeed;
+        fallbackOriginOffset = netFallbackOrigin;
+        exitOffset = netExitOffset;
+        impactPos = TargetPos;
+        exitPos = TargetPos + exitOffset;
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            ClearServerLock();
+            timer = netTimer;
+            lastSyncedState = State;
+            return;
+        }
+
+        bool stateChanged = State != lastSyncedState;
+        if (!clientInit || stateChanged || MathF.Abs(timer - netTimer) > 6f)
+            timer = netTimer;
+
+        lastSyncedState = State;
     }
 
     public override void OnSpawn(IEntitySource source)
     {
         fromNight = !Main.dayTime;
         spinSpeed = Main.rand.NextBool() ? 0.11f : -0.11f;
+        fallbackOriginOffset = new Vector2(Main.rand.NextFloat(-240f, 240f), -840f);
+        exitOffset = new Vector2(Main.rand.NextFloat(-220f, 220f), -1080f);
         impactPos = TargetPos;
-        exitPos = TargetPos + new Vector2(Main.rand.NextFloat(-220f, 220f), -1080f);
+        exitPos = TargetPos + exitOffset;
         State = 0;
+        lastSyncedState = 0;
         timer = 0f;
         spawnGlow = 1f;
         glowSpin = 0f;
         glowPower = 0f;
         trailCount = 0;
 
-        if (fromNight && !Main.dedServ && SkySunMoonDetour.IsSkyMoonOnScreen())
+        if (!Main.dedServ)
         {
-            useSkyMoon = true;
-            originPos = SkySunMoonDetour.GetSkyWorldPos();
-            startPos = originPos;
-            moonScale = SkyScale();
-            Projectile.rotation = SkySunMoonDetour.SkyMoonRot;
-            fullPhaseBlend = 0f;
-            inBG = true;
+            InitClient();
         }
         else
         {
-            useSkyMoon = false;
-            originPos = TargetPos + new Vector2(Main.rand.NextFloat(-240f, 240f), -840f);
+            ClearServerLock();
+            originPos = TargetPos + fallbackOriginOffset;
             startPos = originPos;
-            moonScale = 2.6f;
-            Projectile.rotation = Main.rand.NextFloat(MathHelper.TwoPi);
-            fullPhaseBlend = 1f;
-            inBG = false;
-        }
-
-        Projectile.Center = startPos;
-        Projectile.velocity = Vector2.Zero;
-
-        if (!Main.dedServ)
-        {
-            clientInit = true;
-            ClearSpawnPending();
-            Player owner = Main.player[Projectile.owner];
-            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.35f, Volume = 0.9f }, owner.active ? owner.Center : TargetPos);
-            LemonUtils.QuickScreenShake(startPos, 4f, 9f, 12, 6000f, "TheFuckingMoonApproach");
+            Projectile.Center = startPos;
+            Projectile.velocity = Vector2.Zero;
         }
 
         Projectile.netUpdate = true;
@@ -196,42 +209,148 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
         clientInit = true;
         ClearSpawnPending();
 
-        if (State == 0 && timer <= 8f)
+        impactPos = TargetPos;
+        if (exitOffset == Vector2.Zero)
+            exitOffset = new Vector2(0f, -1080f);
+        if (fallbackOriginOffset == Vector2.Zero)
+            fallbackOriginOffset = new Vector2(0f, -840f);
+        exitPos = TargetPos + exitOffset;
+
+        if (fromNight && SkySunMoonDetour.IsSkyMoonOnScreen())
         {
-            if (fromNight && SkySunMoonDetour.IsSkyMoonOnScreen())
-            {
-                useSkyMoon = true;
-                originPos = SkySunMoonDetour.GetSkyWorldPos();
-                startPos = originPos;
-                moonScale = SkyScale();
-                Projectile.rotation = SkySunMoonDetour.SkyMoonRot;
-                fullPhaseBlend = 0f;
-                inBG = true;
-            }
-            else
-            {
-                useSkyMoon = false;
-                moonScale = 2.6f;
-                fullPhaseBlend = 1f;
-                inBG = false;
-            }
-
-            Projectile.Center = startPos;
-
-            Player owner = Main.player[Projectile.owner];
-            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.35f, Volume = 0.9f }, owner.active ? owner.Center : TargetPos);
-            LemonUtils.QuickScreenShake(startPos, 4f, 9f, 12, 6000f, "TheFuckingMoonApproach");
-
-            if (Projectile.owner == Main.myPlayer && Main.netMode == NetmodeID.MultiplayerClient)
-                Projectile.netUpdate = true;
+            useSkyMoon = true;
+            originPos = SkySunMoonDetour.GetSkyWorldPos();
+            Projectile.rotation = SkySunMoonDetour.SkyMoonRot;
+            moonScale = SkyScale();
+            fullPhaseBlend = State == 0 ? 0f : 1f;
+            inBG = State == 0;
         }
         else
         {
-            useSkyMoon = fromNight && SkySunMoonDetour.HasLiveSkyMoon;
+            useSkyMoon = false;
+            originPos = TargetPos + fallbackOriginOffset;
+            Projectile.rotation = Main.rand.NextFloat(MathHelper.TwoPi);
+            moonScale = 2.6f;
             fullPhaseBlend = 1f;
-            if (State == 2)
-                moonScale = maxMoonScale;
+            inBG = false;
         }
+
+        startPos = State == 0 ? originPos : PullPos(originPos, 1f);
+        diveStartScale = 3.8f;
+        Projectile.Center = State >= 2 ? impactPos : startPos;
+        Projectile.velocity = Vector2.Zero;
+
+        if (State == 0 && timer <= 10f)
+        {
+            Player owner = Main.player[Projectile.owner];
+            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = -0.35f, Volume = 0.9f }, owner.active ? owner.Center : TargetPos);
+            LemonUtils.QuickScreenShake(startPos, 4f, 9f, 12, 6000f, "TheFuckingMoonApproach");
+        }
+        else
+        {
+            spawnGlow = 0f;
+            if (State >= 1)
+                enteredDive = true;
+            if (State >= 2)
+            {
+                moonScale = maxMoonScale;
+                glowPower = 1.5f;
+                playedImpactVfx = true;
+            }
+            if (State >= 3)
+            {
+                enteredReturn = true;
+                returnStartRot = Projectile.rotation;
+            }
+        }
+    }
+
+    private void BeginDive()
+    {
+        if (enteredDive)
+            return;
+
+        enteredDive = true;
+        bool skyLive = useSkyMoon && !Main.dedServ && SkySunMoonDetour.HasLiveSkyMoon;
+        Vector2 liveOrigin = skyLive ? SkySunMoonDetour.GetSkyWorldPos() : originPos;
+        startPos = PullPos(liveOrigin, 1f);
+        diveStartScale = 3.8f;
+        inBG = false;
+        trailCount = 0;
+
+        if (!Main.dedServ)
+            SoundEngine.PlaySound(SoundID.Item117 with { Pitch = -0.5f, Volume = 1.1f }, startPos);
+    }
+
+    private void BeginImpact(Color accent)
+    {
+        impactPos = TargetPos;
+        moonScale = maxMoonScale;
+
+        if (!playedImpactVfx)
+        {
+            playedImpactVfx = true;
+            impactFlash = 1f;
+
+            if (!Main.dedServ)
+            {
+                SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.4f, Volume = 1.25f }, impactPos);
+                SoundEngine.PlaySound(SoundID.NPCDeath14 with { Pitch = -0.5f, Volume = 1.1f }, impactPos);
+                SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.3f, Volume = 1f }, impactPos);
+
+                LemonUtils.QuickScreenShake(impactPos, 24f, 12f, 34, 5500f, "TheFuckingMoonImpact");
+
+                float rim = 24f * maxMoonScale;
+                for (int i = 0; i < 60; i++)
+                {
+                    float ang = MathHelper.TwoPi * (i / 60f) + Main.rand.NextFloat(-0.08f, 0.08f);
+                    Vector2 dir = ang.ToRotationVector2();
+                    Color col = Color.Lerp(accent, Color.White, Main.rand.NextFloat(0.15f, 0.75f));
+
+                    ParticleSystem.SpawnParticle(ParticleID.Streak, impactPos + dir * Main.rand.NextFloat(rim * 0.15f, rim * 0.55f), dir * Main.rand.NextFloat(16f, 40f), col, 1f, Main.rand.NextFloat(0.85f, 1.65f), data0: Main.rand.NextFloat(12f, 20f));
+
+                    if (i % 2 == 0)
+                        ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(ParticleID.Glowy, impactPos + dir * Main.rand.NextFloat(rim * 0.1f, rim * 0.5f), dir * Main.rand.NextFloat(6f, 18f), col, 0.95f, Main.rand.NextFloat(0.6f, 1.1f), data0: 30f, data1: 2f, data2: 16f, data3: 0.91f);
+                }
+
+                for (int i = 0; i < 30; i++)
+                {
+                    Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
+                    Color col = Color.Lerp(accent, Color.SlateGray, Main.rand.NextFloat(0.3f, 0.7f));
+                    ParticleSystem.SpawnParticle(ParticleID.Gas, impactPos + dir * Main.rand.NextFloat(rim * 0.25f, rim * 0.95f), dir * Main.rand.NextFloat(3.5f, 11.5f), col, 0.8f, Main.rand.NextFloat(1.3f, 2.2f), data0: 0.03f);
+                }
+            }
+        }
+
+        if (!spawnedImpactProj && Projectile.owner == Main.myPlayer)
+        {
+            spawnedImpactProj = true;
+            Projectile.NewProjectile(
+                Projectile.GetSource_FromThis(),
+                impactPos,
+                Vector2.Zero,
+                ProjectileType<MoonExplosion>(),
+                (int)(Projectile.damage * 2f),
+                Projectile.knockBack,
+                Projectile.owner,
+                0f,
+                400f
+            );
+        }
+    }
+
+    private void BeginReturn()
+    {
+        if (enteredReturn)
+            return;
+
+        enteredReturn = true;
+        returnStartRot = Projectile.rotation;
+        trailCount = 0;
+        exitPos = impactPos + exitOffset;
+
+        if (!Main.dedServ)
+            SoundEngine.PlaySound(SoundID.Item122 with { Pitch = 0.25f, Volume = 0.75f }, impactPos);
     }
 
     public override bool? CanDamage() => State == 1 || (State == 2 && timer <= 8f);
@@ -253,7 +372,7 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
 
     public override void AI()
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient && IsDuplicate())
+        if (Main.netMode == NetmodeID.Server && IsDuplicate())
         {
             Projectile.Kill();
             return;
@@ -300,15 +419,10 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
 
             if (timer >= 28f)
             {
-                startPos = Projectile.Center;
-                diveStartScale = moonScale;
-                inBG = false;
                 State = 1;
+                lastSyncedState = 1;
                 timer = 0f;
-                trailCount = 0;
-
-                if (!Main.dedServ)
-                    SoundEngine.PlaySound(SoundID.Item117 with { Pitch = -0.5f, Volume = 1.1f }, Projectile.Center);
+                BeginDive();
 
                 if (Projectile.owner == Main.myPlayer)
                     Projectile.netUpdate = true;
@@ -316,6 +430,7 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
         }
         else if (State == 1)
         {
+            BeginDive();
             inBG = false;
             LightLoss = fromNight ? 1f : 0f;
             fullPhaseBlend = 1f;
@@ -383,62 +498,13 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
             if (timer >= 26f)
             {
                 Projectile.Center = TargetPos;
-                impactPos = TargetPos;
                 Projectile.velocity = Vector2.Zero;
-                moonScale = maxMoonScale;
                 glowPower = 1.5f;
                 State = 2;
+                lastSyncedState = 2;
                 timer = 0f;
 
-                if (!impacted)
-                {
-                    impacted = true;
-                    impactFlash = 1f;
-
-                    if (!Main.dedServ)
-                    {
-                        SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.4f, Volume = 1.25f }, impactPos);
-                        SoundEngine.PlaySound(SoundID.NPCDeath14 with { Pitch = -0.5f, Volume = 1.1f }, impactPos);
-                        SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Pitch = -0.3f, Volume = 1f }, impactPos);
-
-                        LemonUtils.QuickScreenShake(impactPos, 24f, 12f, 34, 5500f, "TheFuckingMoonImpact");
-
-                        float rim = 24f * maxMoonScale;
-                        for (int i = 0; i < 60; i++)
-                        {
-                            float ang = MathHelper.TwoPi * (i / 60f) + Main.rand.NextFloat(-0.08f, 0.08f);
-                            Vector2 dir = ang.ToRotationVector2();
-                            Color col = Color.Lerp(accent, Color.White, Main.rand.NextFloat(0.15f, 0.75f));
-
-                            ParticleSystem.SpawnParticle(ParticleID.Streak, impactPos + dir * Main.rand.NextFloat(rim * 0.15f, rim * 0.55f), dir * Main.rand.NextFloat(16f, 40f), col, 1f, Main.rand.NextFloat(0.85f, 1.65f), data0: Main.rand.NextFloat(12f, 20f));
-
-                            if (i % 2 == 0)
-                                ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(ParticleID.Glowy, impactPos + dir * Main.rand.NextFloat(rim * 0.1f, rim * 0.5f), dir * Main.rand.NextFloat(6f, 18f), col, 0.95f, Main.rand.NextFloat(0.6f, 1.1f), data0: 30f, data1: 2f, data2: 16f, data3: 0.91f);
-                        }
-
-                        for (int i = 0; i < 30; i++)
-                        {
-                            Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
-                            Color col = Color.Lerp(accent, Color.SlateGray, Main.rand.NextFloat(0.3f, 0.7f));
-                            ParticleSystem.SpawnParticle(ParticleID.Gas, impactPos + dir * Main.rand.NextFloat(rim * 0.25f, rim * 0.95f), dir * Main.rand.NextFloat(3.5f, 11.5f), col, 0.8f, Main.rand.NextFloat(1.3f, 2.2f), data0: 0.03f);
-                        }
-                    }
-
-                    if (Projectile.owner == Main.myPlayer)
-                    {
-                        Projectile.NewProjectile(
-                            Projectile.GetSource_FromThis(),
-                            impactPos,
-                            Vector2.Zero,
-                            ProjectileType<MoonExplosion>(),
-                            (int)(Projectile.damage * 2f),
-                            Projectile.knockBack,
-                            Projectile.owner,
-                            0f,
-                            400f
-                        );
-                    }
-                }
+                BeginImpact(accent);
 
                 if (Projectile.owner == Main.myPlayer)
                     Projectile.netUpdate = true;
@@ -446,6 +512,7 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
         }
         else if (State == 2)
         {
+            BeginImpact(accent);
             inBG = false;
             LightLoss = fromNight ? 1f : 0f;
             fullPhaseBlend = 1f;
@@ -470,13 +537,9 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
             if (timer >= 22f)
             {
                 State = 3;
+                lastSyncedState = 3;
                 timer = 0f;
-                returnStartRot = Projectile.rotation;
-                trailCount = 0;
-                exitPos = impactPos + new Vector2(Main.rand.NextFloat(-220f, 220f), -1100f);
-
-                if (!Main.dedServ)
-                    SoundEngine.PlaySound(SoundID.Item122 with { Pitch = 0.25f, Volume = 0.75f }, impactPos);
+                BeginReturn();
 
                 if (Projectile.owner == Main.myPlayer)
                     Projectile.netUpdate = true;
@@ -484,6 +547,7 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
         }
         else
         {
+            BeginReturn();
             float t = Utils.GetLerpValue(0f, 42f, timer, true);
             float ease = MathHelper.SmoothStep(0f, 1f, t);
             bool backToSky = useSkyMoon && !Main.dayTime && (Main.dedServ || SkySunMoonDetour.HasLiveSkyMoon);
@@ -539,10 +603,14 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
             if (timer > 42f)
             {
                 LightLoss = 0f;
-                if (!Main.dedServ && backToSky)
+                if (!Main.dedServ && backToSky && !playedReturnEndSound)
+                {
+                    playedReturnEndSound = true;
                     SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.25f, Volume = 0.7f }, goalPos);
+                }
 
-                Projectile.Kill();
+                if (Projectile.owner == Main.myPlayer || Main.netMode != NetmodeID.MultiplayerClient || timer > 52f)
+                    Projectile.Kill();
             }
         }
 
@@ -574,6 +642,15 @@ public class TheFuckingMoon : ModProjectile, ISurfaceBGDrawable
                     }
                 }
             }
+        }
+    }
+
+    public override void OnKill(int timeLeft)
+    {
+        if (!Main.dedServ && State == 3 && !playedReturnEndSound && useSkyMoon && !Main.dayTime && SkySunMoonDetour.HasLiveSkyMoon)
+        {
+            playedReturnEndSound = true;
+            SoundEngine.PlaySound(SoundID.Item29 with { Pitch = 0.25f, Volume = 0.7f }, SkySunMoonDetour.GetSkyWorldPos());
         }
     }
 

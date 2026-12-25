@@ -47,7 +47,7 @@ public static class NetExtensions // from overhaul. credits to Mirsario
     }
     public static void TryWriteSenderPlayer(this BinaryWriter writer, Player player)
     {
-        if (Main.dedServ)
+        if (Main.netMode == NetmodeID.Server)
         {
             writer.Write((byte)player.whoAmI);
         }
@@ -57,6 +57,12 @@ public static class NetExtensions // from overhaul. credits to Mirsario
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             sender = reader.ReadByte();
+        }
+
+        if (sender < 0 || sender >= Main.maxPlayers)
+        {
+            player = null;
+            return false;
         }
 
         player = Main.player[sender];

@@ -49,6 +49,9 @@ public class PlasmaRifle2 : ModItem
     public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
     {
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+
+        modPlayer.recoilFront = 0.125f;
+        modPlayer.recoilBack = 0.125f;
         Vector2 muzzleOffset = Vector2.Normalize(velocity) * 10f;
         position += muzzleOffset;
 
@@ -58,13 +61,6 @@ public class PlasmaRifle2 : ModItem
 
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {
-        if (player.ItemAnimationJustStarted)
-        {
-            HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-
-            modPlayer.recoilFront = 0.125f;
-            modPlayer.recoilBack = 0.125f;
-        }
         PlasmaRifle.Hold(player);
     }
 

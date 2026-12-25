@@ -47,7 +47,7 @@ public class TheMoon : ModItem
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             TheFuckingMoon.MarkSpawnPending();
-            NetSystem.SendPacket(new CelestialSpawnPacket(false, Main.MouseWorld, damage, knockback, LobotometerCost));
+            NetSystem.SendPacket(CelestialSpawnPacket.Request(false, Main.MouseWorld, damage, knockback, LobotometerCost));
             return false;
         }
 

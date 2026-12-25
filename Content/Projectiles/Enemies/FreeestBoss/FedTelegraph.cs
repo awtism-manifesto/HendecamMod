@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using HendecamMod.Common.Systems.Assets;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -12,7 +13,7 @@ namespace HendecamMod.Content.Projectiles.Enemies.FreeestBoss;
 
 public class FedTelegraph : ModProjectile
 {
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     private ref float aiTimer => ref Projectile.ai[0];
     private float RayLength => Projectile.ai[1] == 0f ? 2800f : Projectile.ai[1];

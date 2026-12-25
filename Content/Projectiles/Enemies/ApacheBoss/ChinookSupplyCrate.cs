@@ -1,5 +1,5 @@
 ﻿using HendecamMod.Common.Systems.Particles;
-using HendecamMod.Content.NPCs.Bosses;
+using HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;

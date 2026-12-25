@@ -16,7 +16,7 @@ namespace HendecamMod.Common.Systems.Players;
 public partial class HendecamPlayer
 {
 
-    public float lastSlotsMinion = 0; 
+    public float lastSlotsMinion = 0;
 
     private void ApplyBuffImmunities(int[] buffs)
     {
@@ -325,16 +325,102 @@ public partial class HendecamPlayer
         base.PostUpdateEquips();
     }
 
+    public override void SyncPlayer(int toWho, int fromWho, bool newPlayer)
+    {
+        Vector2 offset = HasAimOffset
+            ? AimOffset
+            : (!Main.dedServ && Player.IsLocalPlayer()
+                ? Main.MouseWorld - Player.MountedCenter
+                : new Vector2(Player.direction * 32f, 0f));
+
+        NetSystem.SendPacket(new MousePositionPacket(Player, offset, false, 0f, 0f), ignoreClient: fromWho, toClient: toWho);
+    }
+
+    public void ApplySyncedAim(Vector2 aimOffset, bool hasRecoil, float rFront, float rBack)
+    {
+        bool sideFlipped = HasAimOffset && (aimOffset.X < 0f) != (AimOffset.X < 0f);
+        targetAimOffset = aimOffset;
+
+        if (!HasAimOffset || sideFlipped || hasRecoil)
+        {
+            AimOffset = aimOffset;
+            HasAimOffset = true;
+        }
+
+        if (hasRecoil)
+        {
+            recoilFront = rFront;
+            recoilBack = rBack;
+        }
+
+        MousePosition = Player.MountedCenter + AimOffset;
+    }
+
+    public Vector2 GetAimDirection(Player player)
+    {
+        if (!Main.dedServ && player.IsLocalPlayer())
+            return (Main.MouseWorld - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
+
+        if (HasAimOffset)
+            return AimOffset.SafeNormalize(Vector2.UnitX * player.direction);
+
+        if (MousePosition != Vector2.Zero)
+            return (MousePosition - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction);
+
+        return Vector2.UnitX * player.direction;
+    }
+
     public void UpdateMouse()
     {
-        if (Player.IsLocalPlayer())
+        if (!Main.dedServ && Player.IsLocalPlayer())
         {
-            mousePosPrev = MousePosition;
             MousePosition = Main.MouseWorld;
-            if (Main.netMode == NetmodeID.MultiplayerClient && mousePosPrev != MousePosition)
+            AimOffset = MousePosition - Player.MountedCenter;
+            HasAimOffset = true;
+        }
+        else if (HasAimOffset)
+        {
+            AimOffset = Vector2.Lerp(AimOffset, targetAimOffset, 0.45f);
+            MousePosition = Player.MountedCenter + AimOffset;
+        }
+    }
+
+    public override void PostUpdate()
+    {
+        if (!Main.dedServ && Player.IsLocalPlayer())
+        {
+            MousePosition = Main.MouseWorld;
+            AimOffset = MousePosition - Player.MountedCenter;
+            HasAimOffset = true;
+
+            if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                NetSystem.SendPacket(new MousePositionPacket(Player));
+                bool recoilSpiked = recoilFront > recoilFrontBase + 0.001f || recoilBack > recoilBackBase + 0.001f;
+                float distSq = Vector2.DistanceSquared(AimOffset, lastSentAimOffset);
+                float angleDiff = MathF.Abs(MathHelper.WrapAngle(AimOffset.ToRotation() - lastSentAimOffset.ToRotation()));
+                bool sideFlipped = sentInitialAim && (AimOffset.X < 0f) != (lastSentAimOffset.X < 0f);
+                bool aimChanged = distSq > 16f || angleDiff > 0.025f;
+
+                if (mouseSyncTimer > 0)
+                    mouseSyncTimer--;
+
+                if (!sentInitialAim || recoilSpiked || sideFlipped || Player.ItemAnimationJustStarted || (aimChanged && mouseSyncTimer == 0))
+                {
+                    sentInitialAim = true;
+                    lastSentAimOffset = AimOffset;
+                    mouseSyncTimer = 2;
+                    NetSystem.SendPacket(new MousePositionPacket(Player, AimOffset, recoilSpiked, recoilFront, recoilBack));
+                }
             }
+        }
+        else if (HasAimOffset)
+        {
+            MousePosition = Player.MountedCenter + AimOffset;
+        }
+
+        if (FrontGunLayer.ShouldHoldGun(Player, Player.HeldItem))
+        {
+            FrontGunLayer.Hold(Player);
         }
     }
 
@@ -359,7 +445,7 @@ public partial class HendecamPlayer
 
     public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
     {
-        if(hotWax)
+        if (hotWax)
             target.AddBuff(BuffID.OnFire3, 600);
     }
 

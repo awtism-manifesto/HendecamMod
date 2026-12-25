@@ -1,4 +1,4 @@
-using HendecamMod.Content.NPCs.Bosses;
+using HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 using Terraria.Achievements;
 using Terraria.GameContent.Achievements;
 

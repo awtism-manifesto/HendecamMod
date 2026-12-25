@@ -68,12 +68,6 @@ public class PulsePistols : ModItem
     }
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {
-        if (player.ItemAnimationJustStarted)
-        {
-            HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-            modPlayer.recoilFront = 0.2f;
-            modPlayer.recoilBack = 0.2f;
-        }
         Hold(player);
     }
     public override void HoldStyle(Player player, Rectangle heldItemFrame)
@@ -84,7 +78,8 @@ public class PulsePistols : ModItem
     {
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
         attackCycle = ++attackCycle % 2;
-        
+        modPlayer.recoilFront = 0.2f;
+        modPlayer.recoilBack = 0.2f;
         const int NumProjectiles = 2; // The number of projectiles that this gun will shoot.
         
         Vector2 muzzleOffset = Vector2.Normalize(velocity) * 40f;

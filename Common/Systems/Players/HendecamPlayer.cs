@@ -168,10 +168,16 @@ public partial class HendecamPlayer : ModPlayer
     public float recoilFront = 0f;
     public float recoilBack = 0f;
 
-    
-
     public Vector2 MousePosition { get; set; }
-    private Vector2 mousePosPrev;
+    public Vector2 AimOffset { get; private set; }
+    public bool HasAimOffset { get; private set; }
+
+    private Vector2 targetAimOffset;
+    private Vector2 lastSentAimOffset;
+    private bool sentInitialAim;
+    private int mouseSyncTimer;
+    private float recoilFrontBase;
+    private float recoilBackBase;
 
     public void Screenshake(int dur, Vector2 power, Vector2 anchor)
     {
@@ -258,9 +264,11 @@ public partial class HendecamPlayer : ModPlayer
         if (shakeDuration > 0)
             shakeDuration--;
         if (recoilFront > 0f)
-            recoilFront -= 0.02f;
+            recoilFront = MathF.Max(0f, recoilFront - 0.02f);
         if (recoilBack > 0f)
-            recoilBack -= 0.02f;
+            recoilBack = MathF.Max(0f, recoilBack - 0.02f);
+        recoilFrontBase = recoilFront;
+        recoilBackBase = recoilBack;
     }
 
     public override void UpdateDead()

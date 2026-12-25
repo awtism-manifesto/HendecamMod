@@ -33,6 +33,48 @@ public sealed class FrontGunLayer : PlayerDrawLayer
         }
     }
 
+    public static bool IsRegistered(int type) => ItemLayerData != null && ItemLayerData.Contains(type);
+
+    public static bool ShouldHoldGun(Player player, Item heldItem)
+    {
+        if (heldItem == null || heldItem.type <= ItemID.None)
+            return false;
+
+        if (!IsRegistered(heldItem.type) && !BackGunLayer.IsRegistered(heldItem.type))
+            return false;
+
+        if (player.JustDroppedAnItem || player.frozen || player.pulley || !player.CanVisuallyHoldItem(heldItem) || player.dead || (player.wet && heldItem.noWet))
+            return false;
+
+        return true;
+    }
+
+    public static Vector2 GetSyncedMouse(Player player, HendecamPlayer modPlayer)
+    {
+        if (!Main.dedServ && player.IsLocalPlayer())
+            return Main.MouseWorld;
+
+        if (modPlayer.HasAimOffset)
+            return player.MountedCenter + modPlayer.AimOffset;
+
+        if (modPlayer.MousePosition != Vector2.Zero)
+            return modPlayer.MousePosition;
+
+        return player.MountedCenter + new Vector2(player.direction * 32f, 0f);
+    }
+
+    public static void Hold(Player player)
+    {
+        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+        Vector2 aimDir = modPlayer.GetAimDirection(player);
+
+        player.direction = aimDir.X < 0f ? -1 : 1;
+
+        float rotation = (aimDir * player.direction).ToRotation();
+        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilFront * player.direction - MathHelper.PiOver2 * player.direction);
+        player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilBack * player.direction - MathHelper.PiOver2 * player.direction);
+    }
+
     public override void Load()
     {
         ItemLayerData = [];
@@ -53,22 +95,12 @@ public sealed class FrontGunLayer : PlayerDrawLayer
         Player drawPlayer = drawInfo.drawPlayer;
         Item heldItem = drawInfo.heldItem;
 
-        if (drawInfo.shadow != 0f || drawPlayer.JustDroppedAnItem || drawPlayer.frozen || drawPlayer.pulley || !drawPlayer.CanVisuallyHoldItem(heldItem) || heldItem.type <= ItemID.None || drawPlayer.dead || drawPlayer.wet && heldItem.noWet)
+        if (drawInfo.headOnlyRender || drawInfo.shadow != 0f || drawPlayer.JustDroppedAnItem || drawPlayer.frozen || drawPlayer.pulley || !drawPlayer.CanVisuallyHoldItem(heldItem) || heldItem.type <= ItemID.None || drawPlayer.dead || drawPlayer.wet && heldItem.noWet)
         {
             return false;
         }
 
-        return true;
-    }
-
-    internal static Vector2 GetSyncedMouse(Player player, HendecamPlayer modPlayer)
-    {
-        if (modPlayer.MousePosition == Vector2.Zero)
-        {
-            return player.MountedCenter + new Vector2(player.direction * 32f, 0f);
-        }
-
-        return modPlayer.MousePosition;
+        return IsRegistered(heldItem.type);
     }
 
     protected override void Draw(ref PlayerDrawSet drawInfo)
@@ -78,21 +110,7 @@ public sealed class FrontGunLayer : PlayerDrawLayer
 
         Item heldItem = drawInfo.heldItem;
 
-        if (ItemLayerData == null)
-        {
-            return;
-        }
-
-        bool valid = false;
-        foreach (var type in ItemLayerData)
-        {
-            if (type == heldItem.type)
-            {
-                valid = true;
-                break;
-            }
-        }
-        if (!valid)
+        if (!IsRegistered(heldItem.type))
         {
             return;
         }
@@ -114,8 +132,8 @@ public sealed class FrontGunLayer : PlayerDrawLayer
             position += new Vector2(drawPlayer.direction, drawPlayer.gravDir);
         }
 
-        Vector2 mouse = GetSyncedMouse(drawPlayer, modPlayer);
-        float rotation = ((mouse - drawPlayer.MountedCenter).SafeNormalize(Vector2.UnitX * drawPlayer.direction) * drawPlayer.direction).ToRotation();
+        Vector2 aimDir = modPlayer.GetAimDirection(drawPlayer);
+        float rotation = (aimDir * drawPlayer.direction).ToRotation();
 
         Vector2 origin = new(0f, texture.Height);
         SpriteEffects effects = SpriteEffects.None;
@@ -131,7 +149,7 @@ public sealed class FrontGunLayer : PlayerDrawLayer
         }
 
         float adjustedItemScale = drawPlayer.GetAdjustedItemScale(heldItem);
-        Vector2 offset = heldItem.ModItem?.HoldoutOffset() ?? new Vector2();
+        Vector2 offset = heldItem.ModItem?.HoldoutOffset() ?? Vector2.Zero;
 
         DrawData drawData = new(texture, position, sourceRectangle, drawColor, rotation - modPlayer.recoilFront * drawPlayer.direction * drawPlayer.gravDir, origin + new Vector2((offset.X - 4f) * drawPlayer.direction, (offset.Y - 4f) * drawPlayer.gravDir), adjustedItemScale, effects, 0f);
         drawInfo.DrawDataCache.Add(drawData);
@@ -150,6 +168,8 @@ public sealed class BackGunLayer : PlayerDrawLayer
             ItemLayerData.Add(type);
         }
     }
+
+    public static bool IsRegistered(int type) => ItemLayerData != null && ItemLayerData.Contains(type);
 
     public override void Load()
     {
@@ -171,12 +191,12 @@ public sealed class BackGunLayer : PlayerDrawLayer
         Player drawPlayer = drawInfo.drawPlayer;
         Item heldItem = drawInfo.heldItem;
 
-        if (drawInfo.shadow != 0f || drawPlayer.JustDroppedAnItem || drawPlayer.frozen || drawPlayer.pulley || !drawPlayer.CanVisuallyHoldItem(heldItem) || heldItem.type <= ItemID.None || drawPlayer.dead || drawPlayer.wet && heldItem.noWet)
+        if (drawInfo.headOnlyRender || drawInfo.shadow != 0f || drawPlayer.JustDroppedAnItem || drawPlayer.frozen || drawPlayer.pulley || !drawPlayer.CanVisuallyHoldItem(heldItem) || heldItem.type <= ItemID.None || drawPlayer.dead || drawPlayer.wet && heldItem.noWet)
         {
             return false;
         }
 
-        return true;
+        return IsRegistered(heldItem.type);
     }
 
     protected override void Draw(ref PlayerDrawSet drawInfo)
@@ -186,21 +206,7 @@ public sealed class BackGunLayer : PlayerDrawLayer
 
         Item heldItem = drawInfo.heldItem;
 
-        if (ItemLayerData == null)
-        {
-            return;
-        }
-
-        bool valid = false;
-        foreach (var type in ItemLayerData)
-        {
-            if (type == heldItem.type)
-            {
-                valid = true;
-                break;
-            }
-        }
-        if (!valid)
+        if (!IsRegistered(heldItem.type))
         {
             return;
         }
@@ -222,8 +228,8 @@ public sealed class BackGunLayer : PlayerDrawLayer
             position += new Vector2(drawPlayer.direction, drawPlayer.gravDir);
         }
 
-        Vector2 mouse = FrontGunLayer.GetSyncedMouse(drawPlayer, modPlayer);
-        float rotation = ((mouse - drawPlayer.MountedCenter).SafeNormalize(Vector2.UnitX * drawPlayer.direction) * drawPlayer.direction).ToRotation();
+        Vector2 aimDir = modPlayer.GetAimDirection(drawPlayer);
+        float rotation = (aimDir * drawPlayer.direction).ToRotation();
 
         Vector2 origin = new(0f, texture.Height);
         SpriteEffects effects = SpriteEffects.None;
@@ -239,7 +245,7 @@ public sealed class BackGunLayer : PlayerDrawLayer
         }
 
         float adjustedItemScale = drawPlayer.GetAdjustedItemScale(heldItem);
-        Vector2 offset = heldItem.ModItem?.HoldoutOffset() ?? new Vector2();
+        Vector2 offset = heldItem.ModItem?.HoldoutOffset() ?? Vector2.Zero;
 
         DrawData drawData = new(texture, position, sourceRectangle, drawColor, rotation - modPlayer.recoilBack * drawPlayer.direction * drawPlayer.gravDir, origin + new Vector2(offset.X * drawPlayer.direction, offset.Y * drawPlayer.gravDir), adjustedItemScale, effects, 0f);
         drawInfo.DrawDataCache.Add(drawData);

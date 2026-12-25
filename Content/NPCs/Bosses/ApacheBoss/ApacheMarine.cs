@@ -12,15 +12,15 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace HendecamMod.Content.NPCs.Bosses;
+namespace HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 
 public class DartshipMarine : ModNPC
 {
-    public static readonly Asset<Texture2D> marineTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/Dartship_Marine");
-    public static readonly Asset<Texture2D> armTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/Dartship_Marine_Arm");
-    public static readonly Asset<Texture2D> ropeTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/Dartship_Rope");
+    public static readonly Asset<Texture2D> marineTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/ApacheBoss/Dartship_Marine");
+    public static readonly Asset<Texture2D> armTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/ApacheBoss/Dartship_Marine_Arm");
+    public static readonly Asset<Texture2D> ropeTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/ApacheBoss/Dartship_Rope");
 
-    public override string Texture => "HendecamMod/Content/NPCs/Bosses/Dartship_Marine";
+    public override string Texture => "HendecamMod/Content/NPCs/Bosses/ApacheBoss/Dartship_Marine";
 
     public static bool ExpertMode => Main.expertMode;
     public static bool MasterMode => Main.masterMode;

@@ -268,17 +268,7 @@ public class AbyssWaster : ModItem
         return false;
     }
 
-    public static void Hold(Player player)
-    {
-        HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-        Vector2 mouse = FrontGunLayer.GetSyncedMouse(player, modPlayer);
-
-        player.direction = mouse.X < player.Center.X ? -1 : 1;
-
-        float rotation = ((mouse - player.MountedCenter).SafeNormalize(Vector2.UnitX * player.direction) * player.direction).ToRotation();
-        player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilFront * player.direction - MathHelper.PiOver2 * player.direction);
-        player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, rotation * player.gravDir - modPlayer.recoilBack * player.direction - MathHelper.PiOver2 * player.direction);
-    }
+    public static void Hold(Player player) => FrontGunLayer.Hold(player);
 
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {

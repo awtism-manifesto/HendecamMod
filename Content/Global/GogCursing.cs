@@ -1,12 +1,11 @@
 ﻿using HendecamMod.Common.Systems;
 using HendecamMod.Content.Items.Placeables;
-using HendecamMod.Content.NPCs.Bosses;
-
+using HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 using HendecamMod.Content.Tiles.Blocks;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Terraria.ObjectData; 
+using Terraria.ObjectData;
 
 namespace HendecamMod.Content.Global;
 

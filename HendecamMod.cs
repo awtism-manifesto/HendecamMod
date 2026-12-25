@@ -21,6 +21,8 @@ public class HendecamMod : Mod
     public static HendecamMod Instance;
     public HendecamMod() => Instance = this;
 
+    public const byte NetSystemChannel = byte.MaxValue;
+
     public const string MiscShadersFolderPath = "Assets/Shaders/Misc/";
     public const string ArmorShadersFolderPath = "Assets/Shaders/Armor/";
     public const string ScreenShadersFolderPath = "Assets/Shaders/Screen/";
@@ -176,8 +178,6 @@ public class HendecamMod : Mod
         ArmorShaders?.Clear();
         Instance = null;
     }
-
-    public const byte NetSystemChannel = byte.MaxValue;
 
     public override void HandlePacket(BinaryReader reader, int whoAmI)
     {

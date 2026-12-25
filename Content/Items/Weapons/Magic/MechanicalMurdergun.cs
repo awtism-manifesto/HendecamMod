@@ -81,6 +81,7 @@ public class MechanicalMurdergun : ModItem
         }
 
         HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
+        modPlayer.recoilFront = 0.125f;
 
         Vector2 muzzleOffset = Vector2.Normalize(velocity) * 10f;
         position += muzzleOffset;
@@ -146,12 +147,6 @@ public class MechanicalMurdergun : ModItem
     public override void UseStyle(Player player, Rectangle heldItemFrame)
     {
         Hold(player);
-
-        if (player.ItemAnimationJustStarted)
-        {
-            HendecamPlayer modPlayer = player.GetModPlayer<HendecamPlayer>();
-            modPlayer.recoilFront = 0.125f;
-        }
 
     }
 

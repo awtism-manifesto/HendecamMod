@@ -1,6 +1,7 @@
-﻿using HendecamMod.Common.Systems.Particles;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Common.Systems.Particles;
 using HendecamMod.Common.Systems.Particles.Renderers;
-using HendecamMod.Content.NPCs.Bosses;
+using HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -18,7 +19,7 @@ namespace HendecamMod.Content.Projectiles.Enemies.FreeestBoss;
 
 public class HoloArrow : ModProjectile
 {
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public MiscShaderData Shader => GameShaders.Misc["MagicMissile"];
     public VertexStrip TrailStrip = new();

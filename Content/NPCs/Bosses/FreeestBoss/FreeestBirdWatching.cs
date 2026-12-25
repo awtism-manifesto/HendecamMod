@@ -11,7 +11,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace HendecamMod.Content.NPCs.Bosses;
+namespace HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 
 public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
 {
@@ -110,7 +110,7 @@ public class FreeestBirdWatching : ModNPC, ISurfaceBGDrawable
     private bool drawnInSurfaceBG;
     private bool playedLaunchRoar;
 
-    public override string Texture => "HendecamMod/Content/NPCs/Bosses/FreeestBird";
+    public override string Texture => "HendecamMod/Content/NPCs/Bosses/FreeestBoss/FreeestBird";
 
     public SurfaceBGLayer BackgroundLayer => SurfaceBGLayer.BeforeClose;
 

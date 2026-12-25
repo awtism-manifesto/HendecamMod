@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using HendecamMod.Content.Items.Consumables;
-using HendecamMod.Content.NPCs.Bosses;
-
+using HendecamMod.Content.NPCs.Bosses.ApacheBoss;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace HendecamMod.Common.Systems;

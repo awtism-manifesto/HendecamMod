@@ -1,4 +1,5 @@
-﻿using HendecamMod.Common.Systems.Particles;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Common.Systems.Particles;
 using HendecamMod.Common.Systems.Particles.Renderers;
 using HendecamMod.Content.DamageClasses;
 using HendecamMod.Content.Projectiles.Enemies.FreeestBoss;
@@ -15,21 +16,21 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace HendecamMod.Content.NPCs.Bosses;
+namespace HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 
 public class PlayerHologram : ModNPC
 {
     public static readonly Asset<Texture2D> glowBallTexture = ModContent.Request<Texture2D>("HendecamMod/Assets/Textures/Misc/GlowBall");
-    public static readonly Asset<Texture2D> meleeWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/HoloWeapon_Melee");
-    public static readonly Asset<Texture2D> rangedWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/HoloWeapon_Ranged");
-    public static readonly Asset<Texture2D> rangedBowTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/HoloWeapon_RangedBow");
-    public static readonly Asset<Texture2D> magicWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/HoloWeapon_Magic");
-    public static readonly Asset<Texture2D> stupidWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/HoloWeapon_Stupid");
+    public static readonly Asset<Texture2D> meleeWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/HoloWeapon_Melee");
+    public static readonly Asset<Texture2D> rangedWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/HoloWeapon_Ranged");
+    public static readonly Asset<Texture2D> rangedBowTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/HoloWeapon_RangedBow");
+    public static readonly Asset<Texture2D> magicWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/HoloWeapon_Magic");
+    public static readonly Asset<Texture2D> stupidWeaponTexture = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/HoloWeapon_Stupid");
 
     public const float FrameWidth = 68f;
     public const float FrameHeight = 84f;
 
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public enum ActionState
     {

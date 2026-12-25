@@ -1,4 +1,5 @@
-﻿using HendecamMod.Content.NPCs.Bosses;
+﻿using HendecamMod.Common.Systems.Assets;
+using HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -15,7 +16,7 @@ namespace HendecamMod.Content.Projectiles.Enemies.FreeestBoss;
 
 public class HologramProj : ModProjectile
 {
-    public override string Texture => "Terraria/Images/MagicPixel";
+    public override string Texture => HendecamTextures.BlankTexturePath;
 
     public VertexStrip TrailStrip = new();
 

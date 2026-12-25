@@ -17,6 +17,7 @@ public abstract class HendecamPacket : IDisposable // once again, most of this i
     public abstract void Read(BinaryReader reader, int sender);
     public void WriteAndDispose(BinaryWriter writer)
     {
+        Writer.Flush();
         writer.Write(stream.ToArray());
 
         Dispose();

@@ -16,20 +16,20 @@ using Terraria.Graphics.Shaders;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace HendecamMod.Content.NPCs.Bosses;
+namespace HendecamMod.Content.NPCs.Bosses.FreeestBoss;
 
 [AutoloadBossHead]
 public class FedBird : ModNPC
 {
-    private static readonly Asset<Texture2D> bodyTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Body");
-    private static readonly Asset<Texture2D> bodyGlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Body_Glow");
-    private static readonly Asset<Texture2D> joint1Tex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Joint1");
-    private static readonly Asset<Texture2D> joint1GlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Joint1_Glow");
-    private static readonly Asset<Texture2D> joint2Tex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Joint2");
-    private static readonly Asset<Texture2D> flamethrowerTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Flamethrower");
-    private static readonly Asset<Texture2D> flamethrowerGlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Flamethrower_Glow");
-    private static readonly Asset<Texture2D> gunTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Gun");
-    private static readonly Asset<Texture2D> gunGlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/MechBird_Gun_Glow");
+    private static readonly Asset<Texture2D> bodyTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Body");
+    private static readonly Asset<Texture2D> bodyGlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Body_Glow");
+    private static readonly Asset<Texture2D> joint1Tex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Joint1");
+    private static readonly Asset<Texture2D> joint1GlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Joint1_Glow");
+    private static readonly Asset<Texture2D> joint2Tex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Joint2");
+    private static readonly Asset<Texture2D> flamethrowerTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Flamethrower");
+    private static readonly Asset<Texture2D> flamethrowerGlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Flamethrower_Glow");
+    private static readonly Asset<Texture2D> gunTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Gun");
+    private static readonly Asset<Texture2D> gunGlowTex = ModContent.Request<Texture2D>("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Gun_Glow");
     public static readonly Asset<Texture2D> glowBallTexture = ModContent.Request<Texture2D>("HendecamMod/Assets/Textures/Misc/GlowBall");
     private static Asset<Texture2D> joint2GlowTex;
 
@@ -38,9 +38,14 @@ public class FedBird : ModNPC
 
     private const int PartCount = 7;
     private const byte AllPartsMask = (1 << PartCount) - 1;
+    private const int DashLinesPerSet = 3;
 
-    public override string Texture => "HendecamMod/Content/NPCs/Bosses/MechBird_Body";
-    public override string BossHeadTexture => "HendecamMod/Content/NPCs/Bosses/FreeestBird_Head_Boss2";
+    public static bool ExpertMode => Main.expertMode;
+    public static bool MasterMode => Main.masterMode;
+    public static bool LegendaryMode => (Main.getGoodWorld || Main.zenithWorld) && Main.masterMode;
+
+    public override string Texture => "HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Body";
+    public override string BossHeadTexture => "HendecamMod/Content/NPCs/Bosses/FreeestBoss/FreeestBird_Head_Boss2";
 
     public enum ActionState
     {
@@ -48,6 +53,7 @@ public class FedBird : ModNPC
         Chase,
         Hologram,
         ThrusterDash,
+        ChemTrail,
         Despawn
     }
 
@@ -71,7 +77,7 @@ public class FedBird : ModNPC
     private bool headLeanRight;
     private bool aimLeftWeapon;
     private bool aimRightWeapon;
-    private bool isDashingUp;
+    private bool isDashing;
     private bool foldLimbs;
 
     private byte fixedPartsMask;
@@ -89,7 +95,6 @@ public class FedBird : ModNPC
     private float weldFlash;
     private float weldRetract;
     private float thrusterBoost;
-    private float dashTargetX;
 
     private float leftUpperAngle;
     private float leftForeAngle;
@@ -103,6 +108,10 @@ public class FedBird : ModNPC
     private Vector2 weldTargetWorld;
     private Vector2 aimTargetPos;
     private Vector2 prevWorldCenter;
+
+    private readonly Vector2[] dashStarts = new Vector2[DashLinesPerSet];
+    private readonly Vector2[] dashDirs = new Vector2[DashLinesPerSet];
+    private readonly float[] dashLengths = new float[DashLinesPerSet];
 
     private readonly Vector2[] dashOldPositions = new Vector2[24];
     private readonly float[] dashOldRotations = new float[24];
@@ -124,7 +133,7 @@ public class FedBird : ModNPC
 
     public override void Load()
     {
-        ModContent.RequestIfExists("HendecamMod/Content/NPCs/Bosses/MechBird_Joint2_Glow", out joint2GlowTex);
+        ModContent.RequestIfExists("HendecamMod/Content/NPCs/Bosses/FreeestBoss/MechBird_Joint2_Glow", out joint2GlowTex);
         if (!Main.dedServ)
         {
             Shader = new MiscShaderData(Main.VertexPixelShaderRef, "MagicMissile")
@@ -198,28 +207,31 @@ public class FedBird : ModNPC
         cooldownSlot = ImmunityCooldownID.Bosses;
         if (AIState is ActionState.Intro or ActionState.Hologram or ActionState.Despawn)
             return false;
-        if (AIState == ActionState.ThrusterDash && AttackStep == 2f)
-            return false;
         return true;
     }
 
     public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
     {
-        if (AIState == ActionState.ThrusterDash && isDashingUp)
+        if (AIState == ActionState.ThrusterDash && isDashing)
             modifiers.FinalDamage *= 1.25f;
     }
 
     public override void SendExtraAI(BinaryWriter writer)
     {
-        writer.Write(new BitsByte(hasReachedPlayer, isWelding, headLeanRight, isDashingUp, foldLimbs));
+        writer.Write(new BitsByte(hasReachedPlayer, isWelding, headLeanRight, isDashing, foldLimbs));
         writer.Write(fixedPartsMask);
         writer.Write(currentWeldPart);
         writer.Write((byte)dashCount);
         writer.Write((short)screenshotFrameIdx);
         writer.Write(HoverTimer);
-        writer.Write(dashTargetX);
         writer.WriteVector2(screenshotBoxCenter);
         writer.WriteVector2(hoverOffset);
+        for (int i = 0; i < DashLinesPerSet; i++)
+        {
+            writer.WriteVector2(dashStarts[i]);
+            writer.WriteVector2(dashDirs[i]);
+            writer.Write(dashLengths[i]);
+        }
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -228,16 +240,21 @@ public class FedBird : ModNPC
         hasReachedPlayer = flags[0];
         isWelding = flags[1];
         headLeanRight = flags[2];
-        isDashingUp = flags[3];
+        isDashing = flags[3];
         foldLimbs = flags[4];
         fixedPartsMask = reader.ReadByte();
         currentWeldPart = reader.ReadByte();
         dashCount = reader.ReadByte();
         screenshotFrameIdx = reader.ReadInt16();
         HoverTimer = reader.ReadSingle();
-        dashTargetX = reader.ReadSingle();
         screenshotBoxCenter = reader.ReadVector2();
         hoverOffset = reader.ReadVector2();
+        for (int i = 0; i < DashLinesPerSet; i++)
+        {
+            dashStarts[i] = reader.ReadVector2();
+            dashDirs[i] = reader.ReadVector2();
+            dashLengths[i] = reader.ReadSingle();
+        }
 
         if (HoverTimer <= 2f)
         {
@@ -253,7 +270,7 @@ public class FedBird : ModNPC
         aiTimer = AttackTimer = AttackStep = HoverTimer = 0f;
         screenshotFrameIdx = -1;
         dashCount = 0;
-        hasReachedPlayer = isWelding = aimLeftWeapon = aimRightWeapon = isDashingUp = foldLimbs = false;
+        hasReachedPlayer = isWelding = aimLeftWeapon = aimRightWeapon = isDashing = foldLimbs = false;
         headLeanRight = Main.rand.NextBool();
         fixedPartsMask = Main.rand.NextBool() ? (byte)(1 << 6) : (byte)0;
         prevFixedPartsMask = fixedPartsMask;
@@ -261,6 +278,13 @@ public class FedBird : ModNPC
 
         for (int i = 0; i < PartCount; i++)
             partFixBlend[i] = IsPartFixed(i) ? 1f : 0f;
+
+        for (int i = 0; i < DashLinesPerSet; i++)
+        {
+            dashStarts[i] = NPC.Center;
+            dashDirs[i] = Vector2.UnitX;
+            dashLengths[i] = 1000f;
+        }
 
         ResetTrails();
         trailAlpha = thrusterBoost = 1f;
@@ -288,9 +312,9 @@ public class FedBird : ModNPC
 
     public int ProjectileDamage(int damage)
     {
-        if (Main.masterMode)
+        if (MasterMode)
             return (int)(damage / 3.5f);
-        if (Main.expertMode)
+        if (ExpertMode)
             return (int)(damage / 2.5f);
         return damage;
     }
@@ -298,11 +322,10 @@ public class FedBird : ModNPC
     public override void AI()
     {
         HoverTimer++;
-        isWelding = aimLeftWeapon = aimRightWeapon = isDashingUp = foldLimbs = false;
+        isWelding = aimLeftWeapon = aimRightWeapon = isDashing = foldLimbs = false;
         weldRetract = 0f;
         targetTrailAlpha = 0f;
         thrusterBoost = MathHelper.Lerp(thrusterBoost, MathHelper.Clamp(NPC.velocity.Length() / 14f, 0f, 1.4f), 0.18f);
-        NPC.dontTakeDamage = AIState is ActionState.Intro or ActionState.Hologram or ActionState.Despawn || (AIState == ActionState.ThrusterDash && AttackStep == 2f);
 
         if (AIState == ActionState.Despawn)
         {
@@ -317,8 +340,11 @@ public class FedBird : ModNPC
                 case ActionState.Chase: Chase(player); break;
                 case ActionState.Hologram: Hologram(player); break;
                 case ActionState.ThrusterDash: ThrusterDash(player); break;
+                case ActionState.ChemTrail: ChemTrail(player); break;
             }
         }
+
+        NPC.dontTakeDamage = AIState is ActionState.Intro or ActionState.Hologram or ActionState.Despawn;
 
         if (Vector2.DistanceSquared(NPC.Center, prevWorldCenter) > 420f * 420f)
             ResetTrails();
@@ -419,23 +445,58 @@ public class FedBird : ModNPC
 
     private void ThrusterDash(Player target)
     {
-        int totalDashes = Main.masterMode ? 5 : (Main.expertMode ? 4 : 3);
-        float offscreenY = 920f;
-        float laneBottomPad = 1150f;
-        float laneLength = 2800f;
+        int totalSets = MasterMode ? 3 : 2;
+        float dashSpeed = MasterMode ? 84f : (ExpertMode ? 80f : 76f);
+        float telegraphInterval = 14f;
+        float telegraphLead = 24f;
+        float lanePauseTicks = 5f;
+        float orbSpacing = 105f;
+        float poolLifetime = 420f;
 
         aiTimer++;
         AttackTimer++;
 
         if (AttackStep == 0f)
         {
-            float telegraphTick = 20f;
-            float launchTick = 62f;
+            foldLimbs = true;
+            thrusterBoost = MathHelper.Lerp(thrusterBoost, 2.0f, 0.16f);
+
+            if (AttackTimer == 1f && Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                dashDirs[0] = PickFirstDashDir();
+                NPC.netUpdate = true;
+            }
+
+            Vector2 flankGoal = target.Center - dashDirs[0] * 680f;
+            MoveMechanical(flankGoal, 36f, 2.0f, stopRadius: 16f);
+            NPC.rotation = StepAngle(NPC.rotation, (target.Center - NPC.Center).ToRotation() + MathHelper.PiOver2, 0.14f);
+
+            bool ready = Vector2.DistanceSquared(NPC.Center, flankGoal) <= 85f * 85f;
+            if (Main.netMode != NetmodeID.MultiplayerClient && ((AttackTimer >= 12f && ready) || AttackTimer >= 36f))
+            {
+                AttackStep = 1f;
+                AttackTimer = 0f;
+                NPC.netUpdate = true;
+            }
+
+            return;
+        }
+
+        if (AttackStep == 1f)
+        {
+            float firstTeleTick = 6f;
+            float secondTeleTick = firstTeleTick + telegraphInterval;
+            float thirdTeleTick = secondTeleTick + telegraphInterval;
+            float launchTick = thirdTeleTick + telegraphLead;
 
             foldLimbs = true;
-            thrusterBoost = MathHelper.Lerp(thrusterBoost, 2.5f, 0.16f);
-            BrakeMechanical(1.5f);
-            NPC.rotation = StepAngle(NPC.rotation, 0f, 0.08f);
+            thrusterBoost = MathHelper.Lerp(thrusterBoost, 2.6f, 0.18f);
+            BrakeMechanical(1.8f);
+
+            float aimRot = AttackTimer < firstTeleTick
+                ? (target.Center - NPC.Center).ToRotation() + MathHelper.PiOver2
+                : dashDirs[0].ToRotation() + MathHelper.PiOver2;
+            NPC.rotation = StepAngle(NPC.rotation, aimRot, 0.16f);
 
             if (!Main.dedServ)
             {
@@ -461,23 +522,54 @@ public class FedBird : ModNPC
                 }
             }
 
-            if (AttackTimer == telegraphTick)
+            if (AttackTimer == firstTeleTick)
             {
                 burstGlowAlpha = 0.85f;
                 if (!Main.dedServ)
-                    SoundEngine.PlaySound(SoundID.Item15 with { Pitch = 0.35f, Volume = 0.9f }, GetEyeWorldPosition());
+                    SoundEngine.PlaySound(SoundID.Item15 with { Pitch = 0.2f, Volume = 0.9f }, GetEyeWorldPosition());
 
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    Vector2 laneStart = new(NPC.Center.X, MathF.Max(NPC.Center.Y, target.Center.Y) + laneBottomPad);
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), laneStart, -Vector2.UnitY, ModContent.ProjectileType<FedTelegraph>(), 0, 0f, -1, 0f, laneLength, launchTick - telegraphTick);
+                    BuildDashLane(0, target.Center);
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), dashStarts[0], dashDirs[0], ModContent.ProjectileType<FedTelegraph>(), 0, 0f, -1, 0f, dashLengths[0], launchTick - firstTeleTick + 6f);
+                    NPC.netUpdate = true;
+                }
+            }
+
+            if (AttackTimer == secondTeleTick)
+            {
+                burstGlowAlpha = 0.9f;
+                if (!Main.dedServ)
+                    SoundEngine.PlaySound(SoundID.Item15 with { Pitch = 0.35f, Volume = 0.92f }, GetEyeWorldPosition());
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    BuildDashLane(1, target.Center);
+                    float dash0Ticks = MathF.Ceiling(dashLengths[0] / dashSpeed) + lanePauseTicks;
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), dashStarts[1], dashDirs[1], ModContent.ProjectileType<FedTelegraph>(), 0, 0f, -1, 0f, dashLengths[1], (launchTick - secondTeleTick) + dash0Ticks + 6f);
+                    NPC.netUpdate = true;
+                }
+            }
+
+            if (AttackTimer == thirdTeleTick)
+            {
+                burstGlowAlpha = 1f;
+                if (!Main.dedServ)
+                    SoundEngine.PlaySound(SoundID.Item15 with { Pitch = 0.5f, Volume = 0.95f }, GetEyeWorldPosition());
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    BuildDashLane(2, target.Center);
+                    float dash0Ticks = MathF.Ceiling(dashLengths[0] / dashSpeed) + lanePauseTicks;
+                    float dash1Ticks = MathF.Ceiling(dashLengths[1] / dashSpeed) + lanePauseTicks;
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), dashStarts[2], dashDirs[2], ModContent.ProjectileType<FedTelegraph>(), 0, 0f, -1, 0f, dashLengths[2], (launchTick - thirdTeleTick) + dash0Ticks + dash1Ticks + 6f);
                     NPC.netUpdate = true;
                 }
             }
 
             if (AttackTimer >= launchTick && Main.netMode != NetmodeID.MultiplayerClient)
             {
-                AttackStep = 1f;
+                AttackStep = 2f;
                 AttackTimer = 0f;
                 NPC.netUpdate = true;
             }
@@ -485,81 +577,98 @@ public class FedBird : ModNPC
             return;
         }
 
-        if (AttackStep == 1f)
+        if (AttackStep == 2f)
         {
-            foldLimbs = true;
-            isDashingUp = true;
-            targetTrailAlpha = 0.85f;
-            thrusterBoost = 3.2f;
-            NPC.rotation = 0f;
+            int lane = dashCount % DashLinesPerSet;
+            Vector2 dir = dashDirs[lane];
+            Vector2 laneEnd = dashStarts[lane] + dir * dashLengths[lane];
+            float laneDuration = MathF.Ceiling(dashLengths[lane] / dashSpeed);
 
-            if (AttackTimer == 1f)
+            foldLimbs = true;
+            thrusterBoost = 3.2f;
+
+            if (AttackTimer <= laneDuration)
             {
-                NPC.velocity = new Vector2(0f, -24f);
-                BodyRecoilOffset.Y = 12f;
-                burstGlowAlpha = 1f;
+                isDashing = true;
+                targetTrailAlpha = 0.9f;
+                NPC.rotation = dir.ToRotation() + MathHelper.PiOver2;
+
+                if (AttackTimer == 1f)
+                {
+                    dashTrailCount = 0;
+                    NPC.Center = dashStarts[lane];
+                    BodyRecoilOffset = -dir * 12f;
+                    burstGlowAlpha = 1f;
+
+                    if (!Main.dedServ)
+                    {
+                        SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.25f + lane * 0.08f, Volume = 1f }, NPC.Center);
+                        SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.25f + lane * 0.08f, Volume = 0.85f }, NPC.Center);
+                        SpawnDashRing(NPC.Center, NPC.rotation);
+                    }
+
+                    if (Main.netMode != NetmodeID.MultiplayerClient)
+                        NPC.netUpdate = true;
+                }
+                else if (AttackTimer == 8f && !Main.dedServ)
+                {
+                    SpawnDashRing(NPC.Center, NPC.rotation);
+                }
+
+                Vector2 toEnd = laneEnd - NPC.Center;
+                float remaining = toEnd.Length();
+                NPC.velocity = remaining <= dashSpeed ? toEnd : dir * dashSpeed;
 
                 if (!Main.dedServ)
                 {
-                    SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -0.25f, Volume = 1f }, NPC.Center);
-                    SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.3f, Volume = 0.85f }, NPC.Center);
-                    SpawnDashRing(NPC.Center);
+                    if (Main.rand.NextBool(2))
+                    {
+                        Vector2 pos = NPC.Center + new Vector2(Main.rand.NextFloat(-26f, 26f), 65f).RotatedBy(NPC.rotation);
+                        Vector2 vel = new Vector2(Main.rand.NextFloat(-1.2f, 1.2f), Main.rand.NextFloat(10f, 18f)).RotatedBy(NPC.rotation);
+                        ParticleSystem.SpawnParticle(ParticleID.Streak, pos, vel, Color.Lerp(new Color(60, 255, 85), new Color(225, 255, 210), Main.rand.NextFloat()), 0.9f, Main.rand.NextFloat(0.45f, 0.72f), data0: 9f);
+                    }
+
+                    if (Main.rand.NextBool(2))
+                    {
+                        Vector2 gasPos = NPC.Center + new Vector2(Main.rand.NextFloat(-22f, 22f), 78f).RotatedBy(NPC.rotation);
+                        Vector2 gasVel = new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(2f, 5f)).RotatedBy(NPC.rotation);
+                        ParticleSystem.SpawnParticle(ParticleID.Gas, gasPos, gasVel, Color.Lerp(new Color(50, 255, 70), new Color(165, 255, 130), Main.rand.NextFloat()), 0.8f, Main.rand.NextFloat(0.65f, 1.05f), data0: 0.03f);
+                    }
                 }
 
-                if (Main.netMode != NetmodeID.MultiplayerClient)
-                    NPC.netUpdate = true;
+                int prevOrb = (int)(((AttackTimer - 1f) * dashSpeed) / orbSpacing);
+                int currOrb = (int)((AttackTimer * dashSpeed) / orbSpacing);
+                if (Main.netMode != NetmodeID.MultiplayerClient && (AttackTimer == 1f || currOrb > prevOrb))
+                {
+                    Vector2 bottomPos = NPC.Center + new Vector2(0f, NPC.height * 0.5f * NPC.scale).RotatedBy(NPC.rotation);
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), bottomPos, Vector2.Zero, ModContent.ProjectileType<FedRadioactiveOrb>(), ProjectileDamage(34), 0f, -1, poolLifetime, dir.ToRotation(), 0f);
+                }
             }
             else
             {
-                NPC.velocity.X = 0f;
-                NPC.velocity.Y = MathF.Max(NPC.velocity.Y * 1.13f, -66f);
-
-                if (AttackTimer == 10f && !Main.dedServ)
-                    SpawnDashRing(NPC.Center);
+                NPC.velocity = Vector2.Zero;
+                float nextRot = lane + 1 < DashLinesPerSet
+                    ? dashDirs[lane + 1].ToRotation() + MathHelper.PiOver2
+                    : (target.Center - NPC.Center).ToRotation() + MathHelper.PiOver2;
+                NPC.rotation = StepAngle(NPC.rotation, nextRot, 0.35f);
             }
 
-            if (!Main.dedServ)
-            {
-                if (Main.rand.NextBool(2))
-                {
-                    Vector2 pos = NPC.Center + new Vector2(Main.rand.NextFloat(-26f, 26f), 65f);
-                    Vector2 vel = new(Main.rand.NextFloat(-1.2f, 1.2f), Main.rand.NextFloat(10f, 18f));
-                    ParticleSystem.SpawnParticle(ParticleID.Streak, pos, vel, Color.Lerp(new Color(60, 255, 85), new Color(225, 255, 210), Main.rand.NextFloat()), 0.9f, Main.rand.NextFloat(0.45f, 0.72f), data0: 9f);
-                }
-
-                if (Main.rand.NextBool(2))
-                {
-                    Vector2 gasPos = NPC.Center + new Vector2(Main.rand.NextFloat(-22f, 22f), 78f);
-                    ParticleSystem.SpawnParticle(ParticleID.Gas, gasPos, new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(2f, 5f)), Color.Lerp(new Color(50, 255, 70), new Color(165, 255, 130), Main.rand.NextFloat()), 0.8f, Main.rand.NextFloat(0.65f, 1.05f), data0: 0.03f);
-                }
-            }
-
-            if (Main.netMode != NetmodeID.MultiplayerClient && AttackTimer >= 4f && AttackTimer % 4f == 0f)
-            {
-                Vector2 orbPos = NPC.Center + new Vector2(Main.rand.NextFloat(-14f, 14f), 48f);
-                Vector2 orbVel = new(Main.rand.NextFloat(-0.5f, 0.5f), Main.rand.NextFloat(0.8f, 1.8f));
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), orbPos, orbVel, ModContent.ProjectileType<FedRadioactiveOrb>(), ProjectileDamage(34), 0f, -1, 320f, 0f);
-            }
-
-            bool offscreenAbove = NPC.Center.Y <= target.Center.Y - offscreenY;
-            if (Main.netMode != NetmodeID.MultiplayerClient && (offscreenAbove || AttackTimer >= 46f))
+            if (Main.netMode != NetmodeID.MultiplayerClient && AttackTimer >= laneDuration + lanePauseTicks)
             {
                 dashCount++;
-                ResetTrails();
 
-                if (dashCount < totalDashes)
+                if (dashCount % DashLinesPerSet != 0)
                 {
-                    float leadX = MathHelper.Clamp(target.velocity.X * 22f, -260f, 260f);
-                    dashTargetX = target.Center.X + leadX;
-                    NPC.Center = new Vector2(dashTargetX, target.Center.Y + offscreenY);
-                    NPC.velocity = Vector2.Zero;
-                    AttackStep = 2f;
+                    AttackTimer = 0f;
+                }
+                else if (dashCount < totalSets * DashLinesPerSet)
+                {
+                    float distSq = Vector2.DistanceSquared(NPC.Center, target.Center);
+                    AttackStep = distSq >= 460f * 460f && distSq <= 920f * 920f ? 1f : 0f;
                     AttackTimer = 0f;
                 }
                 else
                 {
-                    NPC.Center = new Vector2(target.Center.X, target.Center.Y - offscreenY);
-                    NPC.velocity = new Vector2(0f, 22f);
                     AttackStep = 3f;
                     AttackTimer = 0f;
                 }
@@ -570,52 +679,122 @@ public class FedBird : ModNPC
             return;
         }
 
-        if (AttackStep == 2f)
-        {
-            float telegraphTick = 5f;
-            float launchTick = 45f;
-
-            foldLimbs = true;
-            thrusterBoost = 2.8f;
-            NPC.velocity = Vector2.Zero;
-            NPC.rotation = 0f;
-
-            if (AttackTimer == telegraphTick)
-            {
-                if (Main.netMode != NetmodeID.MultiplayerClient)
-                {
-                    float leadX = MathHelper.Clamp(target.velocity.X * 18f, -240f, 240f);
-                    dashTargetX = target.Center.X + leadX;
-                    NPC.Center = new Vector2(dashTargetX, target.Center.Y + offscreenY);
-                    Vector2 laneStart = new(dashTargetX, target.Center.Y + laneBottomPad);
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), laneStart, -Vector2.UnitY, ModContent.ProjectileType<FedTelegraph>(), 0, 0f, -1, 0f, laneLength, launchTick - telegraphTick);
-                    NPC.netUpdate = true;
-                }
-
-                if (!Main.dedServ)
-                    SoundEngine.PlaySound(SoundID.Item15 with { Pitch = 0.25f + dashCount * 0.08f, Volume = 0.95f }, new Vector2(dashTargetX, target.Center.Y));
-            }
-
-            if (AttackTimer >= launchTick && Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                AttackStep = 1f;
-                AttackTimer = 0f;
-                NPC.netUpdate = true;
-            }
-
-            return;
-        }
-
         targetTrailAlpha = MathHelper.Clamp(NPC.velocity.Length() / 16f, 0f, 0.7f);
         MoveMechanical(target.Center + new Vector2(0f, -380f), 26f, 1.2f);
 
-        if (AttackTimer >= 48f && Main.netMode != NetmodeID.MultiplayerClient)
+        if (AttackTimer >= 42f && Main.netMode != NetmodeID.MultiplayerClient)
             SwitchState(ActionState.Chase);
+    }
+    private static Vector2 PickFirstDashDir() =>
+    Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
+
+    private void BuildDashLane(int laneIndex, Vector2 targetPos)
+    {
+        bool directOpener = (dashCount / DashLinesPerSet) % 2 == 0;
+
+        if (laneIndex == 0)
+        {
+            Vector2 p0 = NPC.Center;
+            Vector2 toTarget = targetPos - p0;
+            float dist0 = toTarget.Length();
+            Vector2 u = dist0 > 1f ? toTarget / dist0 : dashDirs[0];
+            Vector2 dir0;
+            float len0;
+
+            if (directOpener)
+            {
+                dir0 = u;
+                len0 = MathHelper.Clamp(dist0, 480f, 920f) + Main.rand.NextFloat(860f, 1020f);
+            }
+            else
+            {
+                Vector2 perpU = new(-u.Y, u.X);
+                float side = Main.rand.NextBool() ? 1f : -1f;
+                Vector2 passPoint = targetPos - perpU * (side * Main.rand.NextFloat(220f, 300f));
+                dir0 = (passPoint - p0).SafeNormalize(u);
+                len0 = Vector2.Distance(p0, passPoint) + Main.rand.NextFloat(860f, 1040f);
+            }
+
+            dashStarts[0] = p0;
+            dashDirs[0] = dir0;
+            dashLengths[0] = len0;
+            return;
+        }
+
+        if (laneIndex == 1)
+        {
+            Vector2 p0 = dashStarts[0];
+            Vector2 dir0 = dashDirs[0];
+            Vector2 p1 = p0 + dir0 * dashLengths[0];
+            Vector2 perp0 = new(-dir0.Y, dir0.X);
+
+            float playerSide = Vector2.Dot(targetPos - p0, perp0);
+            float side = MathF.Abs(playerSide) > 20f ? MathF.Sign(playerSide) : (Main.rand.NextBool() ? 1f : -1f);
+            Vector2 p2;
+
+            if (directOpener)
+            {
+                Vector2 mid0 = p0 + dir0 * (dashLengths[0] * Main.rand.NextFloat(0.28f, 0.48f));
+                p2 = mid0 + perp0 * (side * Main.rand.NextFloat(940f, 1180f));
+            }
+            else
+            {
+                float alongTarget = MathHelper.Clamp(Vector2.Dot(targetPos - p0, dir0), 260f, dashLengths[0] - 420f);
+                Vector2 foot = p0 + dir0 * (alongTarget - Main.rand.NextFloat(180f, 360f));
+                p2 = foot + perp0 * (side * Main.rand.NextFloat(880f, 1080f));
+            }
+
+            Vector2 v1 = p2 - p1;
+            float len1 = v1.Length();
+            dashStarts[1] = p1;
+            dashDirs[1] = len1 > 1f ? v1 / len1 : -dir0;
+            dashLengths[1] = len1;
+            return;
+        }
+
+        Vector2 start0 = dashStarts[0];
+        Vector2 d0 = dashDirs[0];
+        Vector2 p0Perp = new(-d0.Y, d0.X);
+        Vector2 p2Pos = dashStarts[1] + dashDirs[1] * dashLengths[1];
+        float p2Side = MathF.Sign(Vector2.Dot(p2Pos - start0, p0Perp));
+        if (p2Side == 0f)
+            p2Side = 1f;
+
+        if (directOpener)
+        {
+            Vector2 crossPoint = start0 + d0 * Main.rand.NextFloat(40f, 240f);
+            Vector2 v2 = crossPoint - p2Pos;
+            float dist2 = v2.Length();
+            dashStarts[2] = p2Pos;
+            dashDirs[2] = dist2 > 1f ? v2 / dist2 : -d0;
+            dashLengths[2] = dist2 + Main.rand.NextFloat(340f, 500f);
+        }
+        else
+        {
+            Vector2 toTarget2 = targetPos - p2Pos;
+            float dist2 = toTarget2.Length();
+            Vector2 dir2 = dist2 > 1f ? toTarget2 / dist2 : -d0;
+
+            if (Vector2.Dot(dir2, p0Perp * p2Side) >= -0.25f)
+            {
+                Vector2 fallbackCross = start0 + d0 * (dashLengths[0] * 0.28f);
+                toTarget2 = fallbackCross - p2Pos;
+                dist2 = toTarget2.Length();
+                dir2 = dist2 > 1f ? toTarget2 / dist2 : -d0;
+            }
+
+            dashStarts[2] = p2Pos;
+            dashDirs[2] = dir2;
+            dashLengths[2] = MathHelper.Clamp(dist2, 520f, 1050f) + Main.rand.NextFloat(820f, 980f);
+        }
+    }
+    private void ChemTrail(Player target)
+    {
     }
 
     private void Hologram(Player target)
     {
-        float partWeldTimer = 10f;
+        float partWeldTimer = 300f;
 
         aiTimer++;
         AttackTimer++;
@@ -809,6 +988,64 @@ public class FedBird : ModNPC
     private Vector2 GetBodyWorld(float scale) => NPC.Center + BodyRecoilOffset + new Vector2(0f, GetHoverBob(scale));
     private bool IsPartFixed(int part) => (fixedPartsMask & (1 << part)) != 0;
 
+    private Vector2 PickFirstDashDir(Player target)
+    {
+        float xDir = MathF.Abs(target.Center.X - NPC.Center.X) > 40f
+            ? MathF.Sign(target.Center.X - NPC.Center.X)
+            : (Main.rand.NextBool() ? 1f : -1f);
+
+        if (Main.rand.NextBool(3))
+            return new Vector2(xDir, 0f);
+
+        float tilt = MathHelper.ToRadians(Main.rand.NextFloat(26f, 40f));
+        float ySign = Main.rand.NextBool() ? 1f : -1f;
+        return new Vector2(xDir * MathF.Cos(tilt), ySign * MathF.Sin(tilt)).SafeNormalize(Vector2.UnitX);
+    }
+
+    private void BuildConnectedDashSet(Vector2 anchor, float overshoot)
+    {
+        Vector2 p0 = NPC.Center;
+        Vector2 toAnchor = anchor - p0;
+        float dist0 = toAnchor.Length();
+        Vector2 dir0 = dist0 > 1f ? toAnchor / dist0 : dashDirs[0];
+        float len0 = MathHelper.Clamp(dist0, 260f, 820f) + overshoot;
+        Vector2 p1 = p0 + dir0 * len0;
+
+        dashStarts[0] = p0;
+        dashDirs[0] = dir0;
+        dashLengths[0] = len0;
+
+        Vector2 p2;
+        if (MathF.Abs(dir0.Y) < 0.25f)
+        {
+            float xSign = -MathF.Sign(dir0.X == 0f ? 1f : dir0.X);
+            float ySign = Main.rand.NextBool() ? 1f : -1f;
+            p2 = new Vector2(anchor.X + xSign * 440f, anchor.Y + ySign * 340f);
+        }
+        else
+        {
+            float dx = p1.X - anchor.X;
+            float xSign = MathF.Abs(dx) > 40f ? -MathF.Sign(dx) : (Main.rand.NextBool() ? 1f : -1f);
+            p2 = new Vector2(anchor.X + xSign * MathF.Max(MathF.Abs(dx), 420f), p1.Y);
+        }
+
+        Vector2 dir1 = (p2 - p1).SafeNormalize(Vector2.UnitX);
+        float len1 = Vector2.Distance(p1, p2);
+
+        dashStarts[1] = p1;
+        dashDirs[1] = dir1;
+        dashLengths[1] = len1;
+
+        Vector2 toAnchor2 = anchor - p2;
+        float dist2 = toAnchor2.Length();
+        Vector2 dir2 = dist2 > 1f ? toAnchor2 / dist2 : -dir0;
+        float len2 = dist2 + overshoot;
+
+        dashStarts[2] = p2;
+        dashDirs[2] = dir2;
+        dashLengths[2] = len2;
+    }
+
     private void ResetTrails()
     {
         trailCount = 0;
@@ -816,17 +1053,18 @@ public class FedBird : ModNPC
         Array.Fill(dashOldPositions, Vector2.Zero);
     }
 
-    private void SpawnDashRing(Vector2 center)
+    private void SpawnDashRing(Vector2 center, float bodyRot)
     {
         int ringCount = 24;
         for (int i = 0; i < ringCount; i++)
         {
             float ang = MathHelper.TwoPi * (i / (float)ringCount);
-            Vector2 dir = new(MathF.Cos(ang) * 12f, MathF.Sin(ang) * 4f + 4f);
+            Vector2 localDir = new(MathF.Cos(ang) * 12f, MathF.Sin(ang) * 4f + 4f);
+            Vector2 dir = localDir.RotatedBy(bodyRot);
             Color col = i % 3 == 0 ? new Color(220, 255, 200) : new Color(55, 255, 75);
-            ParticleSystem.SpawnParticle(ParticleID.Streak, center + new Vector2(dir.X * 1.4f, 22f), dir, col, 1f, Main.rand.NextFloat(0.45f, 0.72f), data0: 10f);
+            ParticleSystem.SpawnParticle(ParticleID.Streak, center + new Vector2(localDir.X * 1.4f, 22f).RotatedBy(bodyRot), dir, col, 1f, Main.rand.NextFloat(0.45f, 0.72f), data0: 10f);
             if (i % 2 == 0)
-                ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(ParticleID.Glowy, center + new Vector2(dir.X, 22f), dir * 0.5f, col, 0.9f, Main.rand.NextFloat(0.32f, 0.5f), data0: 18f, data1: 2f, data2: 9f, data3: 0.92f);
+                ParticleSystem.SpawnParticle<AfterDustParticleRendererGlowy>(ParticleID.Glowy, center + new Vector2(localDir.X, 22f).RotatedBy(bodyRot), dir * 0.5f, col, 0.9f, Main.rand.NextFloat(0.32f, 0.5f), data0: 18f, data1: 2f, data2: 9f, data3: 0.92f);
         }
     }
 
@@ -1035,7 +1273,7 @@ public class FedBird : ModNPC
         bool overdrive = AIState == ActionState.ThrusterDash && AttackStep <= 2f;
         float power = 1f + MathF.Min(thrusterBoost, 2.6f) * 0.35f;
         float opacity = MathHelper.Lerp(1.55f, 0.95f, darkDepthBlend);
-        float flameLife = isDashingUp ? 4f : (overdrive ? 5.5f : 7f);
+        float flameLife = isDashing ? 4f : (overdrive ? 5.5f : 7f);
 
         for (int side = -1; side <= 1; side += 2)
         {
@@ -1072,8 +1310,8 @@ public class FedBird : ModNPC
             ? new Color(225, 255, 225)
             : Color.Lerp(new Color(40, 255, 75), new Color(135, 255, 115), Main.rand.NextFloat());
 
-        float spread = isDashingUp ? 0.03f : 0.08f;
-        float inherit = isDashingUp ? 0.72f : 0.38f;
+        float spread = isDashing ? 0.03f : 0.08f;
+        float inherit = isDashing ? 0.72f : 0.38f;
         Vector2 vel = dir.RotatedByRandom(spread) * (speed * Main.rand.NextFloat(0.92f, 1.08f)) + NPC.velocity * inherit;
         ParticleSystem.SpawnParticle(ParticleID.Flame, pos, vel, color, opacity, scale, data0: MathF.Max(3f, life * Main.rand.NextFloat(0.9f, 1.08f)));
     }
@@ -1183,14 +1421,14 @@ public class FedBird : ModNPC
         if (Main.dedServ)
             return;
 
-        if (isDashingUp)
+        if (isDashing)
         {
             for (int i = dashOldPositions.Length - 1; i > 0; i--)
             {
                 dashOldPositions[i] = dashOldPositions[i - 1];
                 dashOldRotations[i] = dashOldRotations[i - 1];
             }
-            dashOldPositions[0] = GetBodyWorld(RenderScale) + new Vector2(0f, bodyTex.Value.Height * 0.42f * RenderScale);
+            dashOldPositions[0] = GetBodyWorld(RenderScale) + new Vector2(0f, bodyTex.Value.Height * 0.42f * RenderScale).RotatedBy(NPC.rotation);
             dashOldRotations[0] = NPC.rotation + MathHelper.PiOver2;
             dashTrailCount = Math.Min(dashTrailCount + 1, dashOldPositions.Length);
         }
@@ -1335,7 +1573,7 @@ public class FedBird : ModNPC
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
         }
 
-        float slowPulse = 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * (isDashingUp ? 20f : 4f));
+        float slowPulse = 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * (isDashing ? 20f : 4f));
         float auraIntensity = (0.32f + burstGlowAlpha * 0.45f + eyeOverdriveBlend * 0.3f) * MathHelper.Lerp(1f, 0.6f, darkDepthBlend);
         spriteBatch.Draw(glowBall, GetBodyWorld(scale) - screenPos, null, new Color(55, 255, 75, 0) * auraIntensity, 0f, glowBall.Size() * 0.5f, (MathHelper.Lerp(1.05f, 1.3f, slowPulse) + burstGlowAlpha * 0.6f + eyeOverdriveBlend * 0.35f) * scale, SpriteEffects.None, 0f);
 
@@ -1345,7 +1583,7 @@ public class FedBird : ModNPC
             {
                 float progress = 1f - (i + 1f) / (trailCount + 1f);
                 TrailSnapshot s = trail[i];
-                Color snapTint = isDashingUp
+                Color snapTint = isDashing
                     ? Color.Lerp(bodyColor, new Color(95, 255, 115, 0), 0.5f) * (progress * progress * 0.48f * trailAlpha)
                     : bodyColor * (progress * progress * 0.5f * trailAlpha);
 
